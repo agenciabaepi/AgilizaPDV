@@ -42,7 +42,7 @@ function instantScrollTo(el: HTMLElement, left: number) {
 }
 
 /** Velocidade da rolagem automática (px por segundo). */
-const AUTOPLAY_PX_POR_SEGUNDO = 70
+const AUTOPLAY_PX_POR_SEGUNDO = 30
 /** Depois que o cliente mexe no carrossel, espera isso antes de voltar a andar sozinho. */
 const AUTOPLAY_RETOMAR_MS = 3000
 
