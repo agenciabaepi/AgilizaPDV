@@ -15,6 +15,7 @@ import { splitLojaOnlineBannersBySlot } from '../../lib/loja-online-types'
 import { LojaOnlineBannerCarousel } from './LojaOnlineBannerCarousel'
 import { LojaOnlineFeaturedSection } from './LojaOnlineFeaturedSection'
 import { LojaOnlineCategoriasSection } from './LojaOnlineCategoriasSection'
+import { LojaOnlineMarcasSection } from './LojaOnlineMarcasSection'
 import { LojaOnlineColecoesSection } from './LojaOnlineColecoesSection'
 import { LojaOnlineCategoriasMenu } from './LojaOnlineCategoriasMenu'
 import { LojaOnlineMenuDrawer } from './LojaOnlineMenuDrawer'
@@ -318,6 +319,8 @@ export function LojaOnlineLayout() {
       <main className="loja-store-main">
         <Outlet context={{ search }} />
       </main>
+
+      {!hideHomeVitrines && <LojaOnlineMarcasSection search={search} />}
 
       <LojaOnlineFooter />
       {showFreteBar ? <LojaOnlineFreteGratisBar progress={freteGratis} /> : null}

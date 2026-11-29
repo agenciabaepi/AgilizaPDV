@@ -41,6 +41,11 @@ function instantScrollTo(el: HTMLElement, left: number) {
   el.style.scrollBehavior = behavior
 }
 
+/** Velocidade da rolagem automática (px por segundo). */
+const AUTOPLAY_PX_POR_SEGUNDO = 70
+/** Depois que o cliente mexe no carrossel, espera isso antes de voltar a andar sozinho. */
+const AUTOPLAY_RETOMAR_MS = 3000
+
 function getTrackSizes(el: HTMLDivElement) {
   const firstCard = el.querySelector<HTMLElement>('.loja-joog-cat-card')
   const gap = parseFloat(getComputedStyle(el).columnGap || getComputedStyle(el).gap) || 12
@@ -90,6 +95,9 @@ export function LojaOnlineCategoriasSection({ search }: { search: string }) {
   const trackRef = useRef<HTMLDivElement>(null)
   const jumpingRef = useRef(false)
   const indexRef = useRef(0)
+  /** Rolagem automática pausada até este instante (interação do cliente). */
+  const autoplayPausaAteRef = useRef(0)
+  const autoplayHoverRef = useRef(false)
 
   const show = isStoreHomeVitrine(pathname, search, categoriaId)
   const loop = categorias.length > 1
@@ -143,8 +151,22 @@ export function LojaOnlineCategoriasSection({ search }: { search: string }) {
     if (!el) return
     const next = readMetrics(el, categorias.length, loop)
     indexRef.current = next.activePage
-    setMetrics(next)
+    setMetrics((prev) =>
+      prev.activePage === next.activePage &&
+      prev.pageCount === next.pageCount &&
+      prev.scrollStep === next.scrollStep &&
+      prev.setWidth === next.setWidth
+        ? prev
+        : next
+    )
   }, [categorias.length, loop])
+
+  const pausarAutoplay = useCallback(() => {
+    autoplayPausaAteRef.current = performance.now() + AUTOPLAY_RETOMAR_MS
+    // Devolve o encaixe por card enquanto o cliente navega.
+    const el = trackRef.current
+    if (el) el.style.scrollSnapType = ''
+  }, [])
 
   const wrapToMiddleSet = useCallback(() => {
     const el = trackRef.current
@@ -226,10 +248,71 @@ export function LojaOnlineCategoriasSection({ search }: { search: string }) {
     }
   }, [refresh, scrollToIndex, wrapToMiddleSet, categorias.length])
 
+  // Rolagem automática contínua (loop infinito), pausando quando o cliente interage.
+  useEffect(() => {
+    const el = trackRef.current
+    if (!el || !loop || !show || prefersReducedMotion()) return
+
+    let pos = el.scrollLeft
+    let last = performance.now()
+    let rodando = false
+    let frame = 0
+
+    const tick = (now: number) => {
+      const dt = Math.min(64, now - last)
+      last = now
+      const { setWidth } = readMetrics(el, categorias.length, true)
+      // Só anda se as categorias não couberem todas na tela (senão o loop mostraria buraco).
+      const podeAndar =
+        setWidth > el.clientWidth && !autoplayHoverRef.current && now >= autoplayPausaAteRef.current
+
+      if (podeAndar) {
+        if (!rodando || Math.abs(el.scrollLeft - pos) > 2) pos = el.scrollLeft
+        rodando = true
+        el.style.scrollSnapType = 'none'
+        pos += (AUTOPLAY_PX_POR_SEGUNDO * dt) / 1000
+        if (pos >= setWidth * 2) pos -= setWidth
+        else if (pos < setWidth) pos += setWidth
+        el.scrollLeft = pos
+      } else {
+        rodando = false
+      }
+      frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+
+    const onEnter = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse') autoplayHoverRef.current = true
+    }
+    const onLeave = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse') autoplayHoverRef.current = false
+    }
+    el.addEventListener('pointerenter', onEnter)
+    el.addEventListener('pointerleave', onLeave)
+    el.addEventListener('pointerdown', pausarAutoplay)
+    el.addEventListener('touchstart', pausarAutoplay, { passive: true })
+    el.addEventListener('touchmove', pausarAutoplay, { passive: true })
+    el.addEventListener('wheel', pausarAutoplay, { passive: true })
+    el.addEventListener('focusin', pausarAutoplay)
+
+    return () => {
+      cancelAnimationFrame(frame)
+      el.style.scrollSnapType = ''
+      el.removeEventListener('pointerenter', onEnter)
+      el.removeEventListener('pointerleave', onLeave)
+      el.removeEventListener('pointerdown', pausarAutoplay)
+      el.removeEventListener('touchstart', pausarAutoplay)
+      el.removeEventListener('touchmove', pausarAutoplay)
+      el.removeEventListener('wheel', pausarAutoplay)
+      el.removeEventListener('focusin', pausarAutoplay)
+    }
+  }, [loop, show, loaded, categorias.length, pausarAutoplay])
+
   const scrollByStep = useCallback(
     (dir: -1 | 1) => {
       const el = trackRef.current
       if (!el) return
+      pausarAutoplay()
       const wrapped = wrapToMiddleSet()
       const run = () => {
         const { scrollStep } = getTrackSizes(el)
@@ -238,11 +321,12 @@ export function LojaOnlineCategoriasSection({ search }: { search: string }) {
       if (wrapped) requestAnimationFrame(run)
       else run()
     },
-    [wrapToMiddleSet]
+    [wrapToMiddleSet, pausarAutoplay]
   )
 
   const goToPage = (page: number) => {
     if (categorias.length <= 1) return
+    pausarAutoplay()
     const current = indexRef.current
     if (loop) {
       let delta = page - current

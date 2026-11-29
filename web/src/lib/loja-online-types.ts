@@ -328,6 +328,8 @@ export type LojaOnlineStoreConfig = {
   loja_online_categorias_carrossel_ids?: string | null
   /** JSON do menu de categorias do topo (ver loja-online-menu.ts) */
   loja_online_menu_json?: string | null
+  /** JSON do carrossel de marcas da home (ver loja-online-marcas.ts) */
+  loja_online_marcas_json?: string | null
   loja_online_cards_config_json: string | null
   loja_online_seo_titulo: string | null
   loja_online_seo_descricao: string | null

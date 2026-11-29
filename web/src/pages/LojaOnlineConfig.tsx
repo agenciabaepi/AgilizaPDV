@@ -23,6 +23,7 @@ import {
   Truck,
   Link2,
   LayoutGrid,
+  BadgeCheck,
   FileText,
   Search,
   BarChart3,
@@ -130,6 +131,16 @@ import {
   type LojaOnlineMenuConfig,
 } from '../lib/loja-online-menu'
 import { LojaOnlineMenuEditor } from '../components/loja-online/LojaOnlineMenuEditor'
+import {
+  LOJA_ONLINE_MARCAS_PADRAO,
+  parseLojaOnlineMarcasConfig,
+  serializeLojaOnlineMarcasConfig,
+  type LojaOnlineMarcasConfig,
+} from '../lib/loja-online-marcas'
+import {
+  LojaOnlineMarcasEditor,
+  type MarcasEditorMarca,
+} from '../components/loja-online/LojaOnlineMarcasEditor'
 import { fetchLojaOnlineCategorias, fetchLojaOnlineProdutoCategoriaIds } from '../lib/loja-online-api'
 import { buildLojaOnlineMenuCategorias } from '../lib/loja-online-categorias'
 import { subirBase64EmTexto } from '../lib/produto-midias-storage'
@@ -271,6 +282,9 @@ export function LojaOnlineConfig() {
     useState<LojaOnlineCategoriasCarrossel>('marcadas')
   const [categoriasCarrosselIds, setCategoriasCarrosselIds] = useState<string[]>([])
   const [menuConfig, setMenuConfig] = useState<LojaOnlineMenuConfig>(LOJA_ONLINE_MENU_PADRAO)
+  const [marcasConfig, setMarcasConfig] = useState<LojaOnlineMarcasConfig>(LOJA_ONLINE_MARCAS_PADRAO)
+  const [marcasCadastro, setMarcasCadastro] = useState<MarcasEditorMarca[]>([])
+  const [marcasCarregando, setMarcasCarregando] = useState(false)
   /** Grupos que o menu automático mostra hoje (ponto de partida do modo personalizado). */
   const [menuAutomaticoIds, setMenuAutomaticoIds] = useState<string[] | null>(null)
   const [categoriaTree, setCategoriaTree] = useState<CategoriaTreeNode[]>([])
@@ -397,6 +411,9 @@ export function LojaOnlineConfig() {
           setMenuConfig(
             parseLojaOnlineMenuConfig((c as { loja_online_menu_json?: string | null }).loja_online_menu_json)
           )
+          setMarcasConfig(
+            parseLojaOnlineMarcasConfig((c as { loja_online_marcas_json?: string | null }).loja_online_marcas_json)
+          )
           setHeaderMobile(parseLojaOnlineHeaderMobile(c.loja_online_header_mobile))
           setCorHeader(
             normalizeLojaOnlineHexColor(
@@ -482,6 +499,28 @@ export function LojaOnlineConfig() {
     }
     loadConfig()
   }, [isAdmin, empresaId, navigate, loadConfig])
+
+  useEffect(() => {
+    if (section !== 'marcas' || !empresaId) return
+    const api = window.electronAPI?.marcas
+    if (!api?.list) return
+    let cancelled = false
+    setMarcasCarregando(true)
+    api
+      .list(empresaId)
+      .then((list) => {
+        if (!cancelled) setMarcasCadastro(list ?? [])
+      })
+      .catch(() => {
+        if (!cancelled) setMarcasCadastro([])
+      })
+      .finally(() => {
+        if (!cancelled) setMarcasCarregando(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [section, empresaId])
 
   useEffect(() => {
     if ((section !== 'catalogo' && section !== 'menu') || !empresaId) return
@@ -845,6 +884,9 @@ export function LojaOnlineConfig() {
       const bannersJson = await subirBase64EmTexto(JSON.stringify(banners), empresaId)
       const bannersSalvos = JSON.parse(bannersJson) as typeof banners
       const logoHeaderSalvo = await subirBase64EmTexto(logoHeader, empresaId)
+      // Logos novos das marcas vão para o Storage; no JSON fica só a URL.
+      const marcasJson = await subirBase64EmTexto(serializeLojaOnlineMarcasConfig(marcasConfig), empresaId)
+      setMarcasConfig(parseLojaOnlineMarcasConfig(marcasJson))
       const checkoutOfertaJson = await subirBase64EmTexto(
         serializeLojaOnlineCheckoutOferta(checkoutOferta),
         empresaId
@@ -894,6 +936,7 @@ export function LojaOnlineConfig() {
         loja_online_categorias_carrossel_ids: serializeLojaOnlineCategoriasCarrosselIds(categoriasCarrosselIds),
         loja_online_cards_config_json: serializeLojaOnlineCardsConfig(cardsConfig),
         loja_online_menu_json: serializeLojaOnlineMenuConfig(menuConfig),
+        loja_online_marcas_json: marcasJson,
         loja_online_header_mobile: headerMobile,
         loja_online_seo_titulo: seoTitulo.trim() || null,
         loja_online_seo_descricao: seoDescricao.trim() || null,
@@ -1605,6 +1648,28 @@ export function LojaOnlineConfig() {
                       )}
                     </div>
                   )}
+                </CardBody>
+              </Card>
+            </>
+          )}
+
+          {section === 'marcas' && (
+            <>
+              <LojaAdminSectionIntro section="marcas" />
+              <Card className="page-card config-loja-card loja-online-grid-full">
+                <CardHeader><span><BadgeCheck size={20} /> Carrossel de marcas</span></CardHeader>
+                <CardBody className="loja-online-card-body">
+                  <p className="loja-online-hint">
+                    Aparece na home da loja, abaixo dos produtos, com os logos passando automaticamente. Ao
+                    clicar num logo, o cliente vê os produtos daquela marca. As marcas vêm de{' '}
+                    <strong>Cadastro → Marcas</strong>. Prefira logos em PNG com fundo transparente.
+                  </p>
+                  <LojaOnlineMarcasEditor
+                    value={marcasConfig}
+                    onChange={setMarcasConfig}
+                    marcas={marcasCadastro}
+                    carregando={marcasCarregando}
+                  />
                 </CardBody>
               </Card>
             </>

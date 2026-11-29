@@ -9,7 +9,11 @@ import {
   fetchLojaOnlineVendidosResumoBatch,
 } from '../../lib/loja-online-api'
 import { scheduleLojaOnlineIdle } from '../../lib/loja-online-catalog-cache'
-import type { LojaOnlineCategoria, LojaOnlineProduto } from '../../lib/loja-online-types'
+import {
+  getLojaOnlineProdutoMarcaNome,
+  type LojaOnlineCategoria,
+  type LojaOnlineProduto,
+} from '../../lib/loja-online-types'
 import { useLojaOnlineStore } from '../../hooks/useLojaOnlineStore'
 import { useLojaOnlineCatalogView } from '../../hooks/useLojaOnlineCatalogView'
 import { useLojaOnlineSeo } from '../../hooks/useLojaOnlineSeo'
@@ -38,6 +42,7 @@ export function LojaOnlineBuscaPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const q = searchParams.get('q') ?? ''
   const categoriaId = searchParams.get('categoria') ?? ''
+  const marcaId = searchParams.get('marca') ?? ''
   const sort = (searchParams.get('ordem') as SortKey) || 'nome'
   const precoMin = searchParams.get('preco_min') ?? ''
   const precoMax = searchParams.get('preco_max') ?? ''
@@ -111,12 +116,24 @@ export function LojaOnlineBuscaPage() {
       if (categoriaId === '__sem__') list = list.filter((p) => !p.categoria_id)
       else list = list.filter((p) => p.categoria_id === categoriaId)
     }
+    if (marcaId) list = list.filter((p) => p.marca_id === marcaId)
     const min = precoMin ? Number(precoMin.replace(',', '.')) : null
     const max = precoMax ? Number(precoMax.replace(',', '.')) : null
     if (min != null && !Number.isNaN(min)) list = list.filter((p) => p.preco >= min)
     if (max != null && !Number.isNaN(max)) list = list.filter((p) => p.preco <= max)
     return sortProdutos(list, sort)
-  }, [produtos, q, categoriaId, sort, precoMin, precoMax])
+  }, [produtos, q, categoriaId, marcaId, sort, precoMin, precoMax])
+
+  const marcasOpcoes = useMemo(() => {
+    const porId = new Map<string, string>()
+    for (const p of produtos) {
+      if (!p.marca_id || porId.has(p.marca_id)) continue
+      porId.set(p.marca_id, getLojaOnlineProdutoMarcaNome(p) ?? 'Marca')
+    }
+    return [...porId.entries()]
+      .map(([id, nome]) => ({ id, nome }))
+      .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
+  }, [produtos])
 
   useEffect(() => {
     const termo = q.trim()
@@ -180,6 +197,17 @@ export function LojaOnlineBuscaPage() {
             <option value="__sem__">Sem categoria</option>
           </select>
         </label>
+        {(marcasOpcoes.length > 0 || marcaId) && (
+          <label>
+            <span>Marca</span>
+            <select value={marcaId} onChange={(e) => updateParam('marca', e.target.value)}>
+              <option value="">Todas</option>
+              {marcasOpcoes.map((m) => (
+                <option key={m.id} value={m.id}>{m.nome}</option>
+              ))}
+            </select>
+          </label>
+        )}
         <label>
           <span>Ordenar</span>
           <select value={sort} onChange={(e) => updateParam('ordem', e.target.value)}>

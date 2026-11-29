@@ -23,6 +23,7 @@ import {
   Smartphone,
   Handshake,
   Menu,
+  BadgeCheck,
 } from 'lucide-react'
 import { createElement } from 'react'
 
@@ -38,6 +39,7 @@ export type LojaOnlineAdminSectionId =
   | 'aparencia'
   | 'cabecalho'
   | 'menu'
+  | 'marcas'
   | 'banners'
   | 'faixa'
   | 'catalogo'
@@ -222,6 +224,16 @@ export const LOJA_ONLINE_ADMIN_NAV_GROUPS: LojaOnlineAdminNavGroup[] = [
         intro: {
           title: 'Categorias',
           description: 'Menu de categorias abaixo do cabeçalho e carrossel de categorias da home.',
+        },
+      },
+      {
+        id: 'marcas',
+        path: '/loja-online/marcas',
+        label: 'Marcas',
+        icon: icon(createElement(BadgeCheck, { size: 18 })),
+        intro: {
+          title: 'Marcas que trabalhamos',
+          description: 'Carrossel com os logos das marcas na home da loja. Ative, escolha as marcas e envie os logos.',
         },
       },
       {

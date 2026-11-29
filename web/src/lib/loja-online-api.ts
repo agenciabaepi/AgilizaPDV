@@ -104,6 +104,7 @@ const STORE_SELECT = `
   loja_online_categorias_carrossel,
   loja_online_categorias_carrossel_ids,
   loja_online_menu_json,
+  loja_online_marcas_json,
   loja_online_cards_config_json,
   loja_online_seo_titulo, loja_online_seo_descricao,
   loja_online_politica_privacidade, loja_online_termos_uso,
@@ -204,6 +205,7 @@ async function fetchLojaOnlineStoreNetwork(
       'loja_online_logo_header_size',
       'loja_online_logo_header',
       'loja_online_header_mobile',
+      'loja_online_marcas_json',
     ]
     for (const col of optionalCols) {
       attempt = attempt.replace(new RegExp(`\\s*${col},`, 'g'), '')

@@ -3,9 +3,11 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
   Check,
   ChevronDown,
+  ChevronRight,
   CirclePlus,
   Flame,
   Heart,
+  Home,
   Info,
   Package,
   Palette,
@@ -16,6 +18,9 @@ import {
 import { capaModelosFromSkus, isCapaCustomProduto } from '../../capa-custom/lib/capa-catalogo'
 import {
   fetchLojaOnlineAvaliacoes,
+  fetchLojaOnlineAvaliacoesResumoBatch,
+  fetchLojaOnlineCategorias,
+  fetchLojaOnlineProdutos,
   fetchLojaOnlineFavoritoIds,
   fetchLojaOnlineProduto,
   fetchLojaOnlineProdutoVariacoes,
@@ -28,8 +33,14 @@ import {
   resolveLojaOnlineSeloPrecoPct,
   resolveLojaOnlineSeloPrecoTipo,
   type LojaOnlineAvaliacao,
+  type LojaOnlineCategoria,
   type LojaOnlineProduto,
 } from '../../lib/loja-online-types'
+import {
+  buildLojaOnlineCategoriaCaminho,
+  buildLojaOnlineProdutosRelacionados,
+} from '../../lib/loja-online-categorias'
+import { LojaOnlineFeaturedCarousel } from '../../components/loja-online/LojaOnlineFeaturedCarousel'
 import { plainProdutoDescricao, renderProdutoDescricao } from '../../lib/produto-descricao'
 import { formatCurrency } from '../../lib/loja-online'
 import { useLojaOnlineStore } from '../../hooks/useLojaOnlineStore'
@@ -51,7 +62,7 @@ import { setLojaOnlineBehaviorProduto, trackLojaOnlineBehavior, trackLojaOnlineC
 
 export function LojaOnlineProdutoPage() {
   const { produtoId } = useParams<{ produtoId: string }>()
-  const { store, link, mostrarPreco, titulo, slug, capaPersonalizadaAtiva } = useLojaOnlineStore()
+  const { store, link, mostrarPreco, titulo, slug, capaPersonalizadaAtiva, ocultarSemEstoque } = useLojaOnlineStore()
   const { addItem, openCart } = useLojaOnlineCart()
   const { cliente } = useLojaOnlineClienteAuth()
   const navigate = useNavigate()
@@ -69,6 +80,21 @@ export function LojaOnlineProdutoPage() {
   const variacoesRef = useRef<HTMLDivElement>(null)
   const descricaoRef = useRef<HTMLDivElement>(null)
   const [variacaoLabel, setVariacaoLabel] = useState('')
+  const [categorias, setCategorias] = useState<LojaOnlineCategoria[]>([])
+  const [catalogo, setCatalogo] = useState<LojaOnlineProduto[]>([])
+  const [relacionadosAvaliacoes, setRelacionadosAvaliacoes] = useState<
+    Map<string, { media: number; total: number }>
+  >(() => new Map())
+
+  const categoriaCaminho = useMemo(
+    () => buildLojaOnlineCategoriaCaminho(produto?.categoria_id, categorias),
+    [produto?.categoria_id, categorias]
+  )
+
+  const relacionados = useMemo(
+    () => (produto ? buildLojaOnlineProdutosRelacionados(produto, catalogo, categorias) : []),
+    [produto, catalogo, categorias]
+  )
 
   const midias = useMemo(
     () => (produto ? parseLojaOnlineMidias(produto.loja_online_imagens_json, produto.imagem) : []),
@@ -137,6 +163,33 @@ export function LojaOnlineProdutoPage() {
       cancelled = true
     }
   }, [store?.empresa_id, produtoId])
+
+  // Categorias e catálogo (cacheados) para o caminho da categoria e os produtos relacionados.
+  useEffect(() => {
+    if (!store?.empresa_id) return
+    let cancelled = false
+    fetchLojaOnlineCategorias(store.empresa_id)
+      .then((cats) => !cancelled && setCategorias(cats))
+      .catch(() => null)
+    fetchLojaOnlineProdutos(store.empresa_id, ocultarSemEstoque)
+      .then((prods) => !cancelled && setCatalogo(prods))
+      .catch(() => null)
+    return () => {
+      cancelled = true
+    }
+  }, [store?.empresa_id, ocultarSemEstoque])
+
+  const relacionadosKey = relacionados.map((p) => p.id).join(',')
+  useEffect(() => {
+    if (!store?.empresa_id || !relacionadosKey) return
+    let cancelled = false
+    fetchLojaOnlineAvaliacoesResumoBatch(store.empresa_id, relacionadosKey.split(','))
+      .then((av) => !cancelled && setRelacionadosAvaliacoes(av))
+      .catch(() => null)
+    return () => {
+      cancelled = true
+    }
+  }, [store?.empresa_id, relacionadosKey])
 
   useEffect(() => {
     if (!store?.empresa_id || !cliente?.id || !produtoId) return
@@ -304,6 +357,22 @@ export function LojaOnlineProdutoPage() {
 
   return (
     <div className="loja-store-page loja-galaxy-pdp loja-joog-pdp">
+      <nav className="loja-joog-cat-breadcrumb loja-joog-pdp-breadcrumb" aria-label="Caminho da categoria">
+        <Link to={link()} className="loja-joog-cat-breadcrumb-home" aria-label="Início">
+          <Home size={16} strokeWidth={2} />
+        </Link>
+        {categoriaCaminho.map((cat) => (
+          <span key={cat.id} className="loja-joog-pdp-breadcrumb-item">
+            <ChevronRight size={14} strokeWidth={2} aria-hidden />
+            <Link to={`${link()}?categoria=${encodeURIComponent(cat.id)}`}>{cat.nome}</Link>
+          </span>
+        ))}
+        <span className="loja-joog-pdp-breadcrumb-item loja-joog-pdp-breadcrumb-atual">
+          <ChevronRight size={14} strokeWidth={2} aria-hidden />
+          <span aria-current="page">{produto.nome}</span>
+        </span>
+      </nav>
+
       <div className="loja-galaxy-pdp-grid loja-joog-pdp-grid">
         <div className="loja-galaxy-pdp-media loja-joog-pdp-media">
           <div className="loja-joog-pdp-gallery-wrap">
@@ -587,6 +656,16 @@ export function LojaOnlineProdutoPage() {
           <h2>Sobre este item</h2>
           <div className="loja-galaxy-pdp-desc-body">{renderProdutoDescricao(produto.descricao)}</div>
         </div>
+      )}
+
+      {relacionados.length > 0 && (
+        <section className="loja-joog-home-shelf loja-joog-pdp-relacionados" aria-label="Produtos relacionados">
+          <LojaOnlineFeaturedCarousel
+            produtos={relacionados}
+            avaliacoes={relacionadosAvaliacoes}
+            title="Produtos relacionados"
+          />
+        </section>
       )}
 
       {store?.empresa_id && produtoId && (
