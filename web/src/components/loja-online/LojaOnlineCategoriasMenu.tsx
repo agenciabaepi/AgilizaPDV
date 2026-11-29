@@ -10,11 +10,13 @@ export function LojaOnlineCategoriasMenu({
   menuCategorias,
   temSemCategoria,
   loading,
+  mostrarTodos = true,
 }: {
   hidden?: boolean
   menuCategorias: LojaOnlineMenuCategoria[]
   temSemCategoria: boolean
   loading: boolean
+  mostrarTodos?: boolean
 }) {
   const { link } = useLojaOnlineStore()
   const [searchParams] = useSearchParams()
@@ -30,12 +32,14 @@ export function LojaOnlineCategoriasMenu({
   return (
     <nav className="loja-store-catbar" aria-label="Categorias">
       <div className="loja-store-catbar-inner">
-        <Link
-          to={linkTo(null)}
-          className={`loja-store-catbar-link${!ativa ? ' is-active' : ''}`}
-        >
-          Todos
-        </Link>
+        {mostrarTodos && (
+          <Link
+            to={linkTo(null)}
+            className={`loja-store-catbar-link${!ativa ? ' is-active' : ''}`}
+          >
+            Todos
+          </Link>
+        )}
         {menuCategorias.map((cat) => (
           <Link
             key={cat.id}

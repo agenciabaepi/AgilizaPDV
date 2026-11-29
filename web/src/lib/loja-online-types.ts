@@ -326,6 +326,8 @@ export type LojaOnlineStoreConfig = {
   loja_online_categorias_carrossel?: string | null
   /** JSON array de IDs quando o modo é selecionadas */
   loja_online_categorias_carrossel_ids?: string | null
+  /** JSON do menu de categorias do topo (ver loja-online-menu.ts) */
+  loja_online_menu_json?: string | null
   loja_online_cards_config_json: string | null
   loja_online_seo_titulo: string | null
   loja_online_seo_descricao: string | null
