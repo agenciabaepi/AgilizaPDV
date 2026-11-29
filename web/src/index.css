@@ -12641,6 +12641,31 @@ html.landing-route body::-webkit-scrollbar-thumb:hover {
   color: var(--color-primary);
 }
 /* Editor do menu de categorias da loja online */
+/* Editor do carrossel de marcas (Configurações da loja › Marcas) */
+.loja-marcas-editor { display: flex; flex-direction: column; gap: var(--space-4); }
+.loja-marcas-editor-titulo { display: flex; flex-direction: column; gap: 6px; font-size: var(--text-sm); font-weight: 600; max-width: 420px; }
+.loja-marcas-editor-erro { margin: 0; color: var(--color-danger, #dc2626); font-size: var(--text-sm); }
+.loja-marcas-editor-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.loja-marcas-editor-item {
+  display: flex; align-items: center; gap: var(--space-3); padding: 8px 10px;
+  border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface);
+}
+.loja-marcas-editor-logo-btn {
+  width: 112px; height: 56px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border: 1px dashed var(--color-border); border-radius: var(--radius-md); background: #fff; color: var(--color-text-secondary);
+  font-size: 12px; cursor: pointer; padding: 6px;
+}
+.loja-marcas-editor-logo-btn.has-logo { border-style: solid; }
+.loja-marcas-editor-logo-btn:hover { border-color: var(--color-primary); color: var(--color-primary); }
+.loja-marcas-editor-logo-btn img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.loja-marcas-editor-nome { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.loja-marcas-editor-nome strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.loja-marcas-editor-aviso { font-size: 12px; color: var(--color-warning, #b45309); }
+.loja-marcas-editor-acoes { flex-shrink: 0; display: flex; gap: 2px; }
+.loja-marcas-editor-acoes .is-danger { color: var(--color-danger, #dc2626); }
+.loja-marcas-editor-add { display: flex; gap: var(--space-2); align-items: center; }
+.loja-marcas-editor-add select { flex: 1; min-width: 0; }
+.loja-marcas-editor-add .btn { flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; }
 .loja-menu-editor { display: flex; flex-direction: column; gap: var(--space-4); margin-top: var(--space-4); }
 .loja-menu-editor-modos { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-3); }
 .loja-menu-editor-modo {
@@ -18070,6 +18095,8 @@ html.loja-store-route #root::-webkit-scrollbar {
 .loja-joog-cats {
   background: #fff;
   padding: 20px 0 14px;
+  /* a faixa vai até a borda da tela; sem barra de rolagem horizontal na página */
+  overflow-x: clip;
 }
 .loja-joog-cats-inner {
   max-width: var(--loja-store-content-max);
@@ -18087,6 +18114,7 @@ html.loja-store-route #root::-webkit-scrollbar {
 }
 .loja-joog-cats-slider {
   position: relative;
+  container-type: inline-size;
 }
 .loja-joog-cats-track {
   display: flex;
@@ -18102,6 +18130,12 @@ html.loja-store-route #root::-webkit-scrollbar {
   scrollbar-width: none;
   padding: 4px 2px 8px;
   cursor: grab;
+  /* Sangra até as bordas da tela (sem corte seco no limite do conteúdo); o snap
+     continua alinhando o primeiro card visível com o começo do conteúdo. */
+  --cats-bleed: max(0px, calc((100vw - 100cqw) / 2));
+  margin-inline: calc(-1 * var(--cats-bleed));
+  padding-inline: var(--cats-bleed);
+  scroll-padding-inline: var(--cats-bleed);
 }
 .loja-joog-cats-track:active {
   cursor: grabbing;
@@ -18280,6 +18314,39 @@ html.loja-store-route #root::-webkit-scrollbar {
 .loja-joog-cat-breadcrumb span[aria-current='page'] {
   color: #0a0a0a;
   font-weight: 600;
+}
+/* Caminho da categoria na página do produto */
+.loja-joog-pdp-breadcrumb {
+  flex-wrap: wrap;
+  row-gap: 4px;
+  min-width: 0;
+}
+.loja-joog-pdp-breadcrumb-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.loja-joog-pdp-breadcrumb-item a {
+  color: #525252;
+  text-decoration: none;
+}
+.loja-joog-pdp-breadcrumb-item a:hover {
+  color: #0a0a0a;
+  text-decoration: underline;
+}
+.loja-joog-pdp-breadcrumb-atual {
+  flex: 1 1 140px;
+  max-width: 100%;
+}
+.loja-joog-pdp-breadcrumb-atual span[aria-current='page'] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.loja-joog-pdp-relacionados {
+  margin-top: 32px;
 }
 .loja-joog-cat-capa {
   width: 100%;
@@ -26546,4 +26613,83 @@ div[style*="overflow: hidden"]:has(> table) {
   .produto-saude-info {
     flex-basis: calc(100% - 100px);
   }
+}
+
+/* Carrossel "Marcas que trabalhamos" (home da loja online) */
+.loja-marcas {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 24px 16px 40px;
+}
+.loja-marcas-title {
+  margin: 0 0 16px;
+  font-size: clamp(1.125rem, 2.8vw, 1.35rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--loja-ink, #0a0a0a);
+}
+.loja-marcas-viewport {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+}
+.loja-marcas-track {
+  display: flex;
+  width: max-content;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  animation: loja-marcas-scroll 40s linear infinite;
+}
+.loja-marcas-viewport:hover .loja-marcas-track,
+.loja-marcas-viewport:focus-within .loja-marcas-track {
+  animation-play-state: paused;
+}
+@keyframes loja-marcas-scroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.loja-marcas-item {
+  flex: 0 0 auto;
+  padding: 0 10px;
+}
+.loja-marcas-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 160px;
+  height: 80px;
+  padding: 14px 20px;
+  border: 1px solid #ececec;
+  border-radius: 14px;
+  background: #fff;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.loja-marcas-link img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  filter: grayscale(1);
+  opacity: 0.7;
+  transition: filter 0.2s ease, opacity 0.2s ease;
+}
+.loja-marcas-link:hover,
+.loja-marcas-link:focus-visible {
+  border-color: #d4d4d4;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+}
+.loja-marcas-link:hover img,
+.loja-marcas-link:focus-visible img {
+  filter: none;
+  opacity: 1;
+}
+@media (max-width: 767px) {
+  .loja-marcas { padding: 16px 16px 32px; }
+  .loja-marcas-item { padding: 0 6px; }
+  .loja-marcas-link { width: 120px; height: 64px; padding: 10px 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loja-marcas-viewport { overflow-x: auto; -webkit-mask-image: none; mask-image: none; }
+  .loja-marcas-track { animation: none; }
+  .loja-marcas-item[aria-hidden='true'] { display: none; }
 }

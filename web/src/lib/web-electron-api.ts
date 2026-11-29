@@ -2114,6 +2114,10 @@ export const webElectronAPI: Window['electronAPI'] = {
         const raw = (d as { loja_online_menu_json?: string | null }).loja_online_menu_json
         configUpdates.loja_online_menu_json = raw?.trim() || null
       }
+      if ((d as { loja_online_marcas_json?: string | null }).loja_online_marcas_json !== undefined) {
+        const raw = (d as { loja_online_marcas_json?: string | null }).loja_online_marcas_json
+        configUpdates.loja_online_marcas_json = raw?.trim() || null
+      }
       if (d.loja_online_cards_config_json !== undefined) {
         configUpdates.loja_online_cards_config_json = d.loja_online_cards_config_json?.trim() || null
       }
@@ -2258,6 +2262,11 @@ export const webElectronAPI: Window['electronAPI'] = {
             }
             if (msg.includes('loja_online_banner_tamanho_mobile')) {
               const { loja_online_banner_tamanho_mobile: _btm, ...rest } = attemptPayload
+              attemptPayload = rest
+              continue
+            }
+            if (msg.includes('loja_online_marcas_json')) {
+              const { loja_online_marcas_json: _mcj, ...rest } = attemptPayload
               attemptPayload = rest
               continue
             }

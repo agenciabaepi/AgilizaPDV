@@ -64,6 +64,22 @@ function resolveCategoriaCapa(categoria: LojaOnlineCategoria | null): string | n
   return categoria?.loja_online_capa?.trim() || null
 }
 
+const MAIS_VENDIDOS_LIMITE = 10
+
+/** Mais vendidos primeiro; empate (inclusive sem venda) desempata pelos mais recentes. */
+function ordenarMaisVendidos(
+  produtos: LojaOnlineProduto[],
+  vendidos: Map<string, number>
+): LojaOnlineProduto[] {
+  const recentes = sortProdutosMaisRecentes(produtos)
+  const ordemRecente = new Map(recentes.map((p, i) => [p.id, i]))
+  return [...produtos].sort(
+    (a, b) =>
+      (vendidos.get(b.id) ?? 0) - (vendidos.get(a.id) ?? 0) ||
+      (ordemRecente.get(a.id) ?? 0) - (ordemRecente.get(b.id) ?? 0)
+  )
+}
+
 export function LojaOnlineHome() {
   const { store, titulo, link, ocultarSemEstoque, banners } = useLojaOnlineStore()
   const { search } = useOutletContext<LojaOnlineOutletContext>()
@@ -83,6 +99,8 @@ export function LojaOnlineHome() {
     () => new Map()
   )
   const [vendidos, setVendidos] = useState<Map<string, number>>(() => new Map())
+  /** Vendidos já calculados (ou falharam) — antes disso a vitrine "Mais vendidos" fica em esqueleto. */
+  const [vendidosProntos, setVendidosProntos] = useState(false)
   const [loading, setLoading] = useState(() => {
     if (!store?.empresa_id) return true
     const warm = peekLojaOnlineProdutosCache(lojaProdutosCacheKey(store.empresa_id, ocultarSemEstoque, false))
@@ -116,21 +134,32 @@ export function LojaOnlineHome() {
 
         cancelIdle = scheduleLojaOnlineIdle(() => {
           if (cancelled) return
-          const ids = prods.slice(0, 48).map((p) => p.id)
-          if (ids.length === 0) return
-          void Promise.all([
-            fetchLojaOnlineAvaliacoesResumoBatch(store.empresa_id, ids),
-            fetchLojaOnlineVendidosResumoBatch(store.empresa_id, ids),
-          ])
-            .then(([av, vd]) => {
+          if (prods.length === 0) {
+            setVendidosProntos(true)
+            return
+          }
+          // Vendidos do catálogo todo (para a vitrine "Mais vendidos"); notas dos primeiros
+          // 48 cards + dos mais vendidos.
+          void fetchLojaOnlineVendidosResumoBatch(
+            store.empresa_id,
+            prods.map((p) => p.id)
+          )
+            .then(async (vd) => {
               if (cancelled) return
-              setAvaliacoes(av)
               setVendidos(vd)
+              setVendidosProntos(true)
+              const top = ordenarMaisVendidos(prods, vd).slice(0, MAIS_VENDIDOS_LIMITE)
+              const ids = [...new Set([...prods.slice(0, 48), ...top].map((p) => p.id))]
+              const av = await fetchLojaOnlineAvaliacoesResumoBatch(store.empresa_id, ids).catch(
+                () => new Map<string, { media: number; total: number }>()
+              )
+              if (!cancelled) setAvaliacoes(av)
             })
             .catch(() => {
               if (cancelled) return
               setAvaliacoes(new Map())
               setVendidos(new Map())
+              setVendidosProntos(true)
             })
         })
       })
@@ -188,6 +217,11 @@ export function LojaOnlineHome() {
   const useJoogShelf = !paginaCategoria && !search.trim()
   const filtrosAtivos = countLojaOnlineFiltrosAtivos(filtros)
 
+  const maisVendidos = useMemo(() => {
+    if (!useJoogShelf || loading) return []
+    return ordenarMaisVendidos(filtered, vendidos).slice(0, MAIS_VENDIDOS_LIMITE)
+  }, [useJoogShelf, loading, filtered, vendidos])
+
   const ultimosProdutos = useMemo(() => {
     if (!useJoogShelf || loading) return []
     return sortProdutosMaisRecentes(filtered).slice(0, 24)
@@ -229,14 +263,18 @@ export function LojaOnlineHome() {
     </p>
   ) : useJoogShelf ? (
     <>
-      <div className="loja-joog-home-shelf">
-        <LojaOnlineFeaturedCarousel
-          produtos={filtered}
-          avaliacoes={avaliacoes}
-          vendidos={vendidos}
-          title="Conheça nossos produtos"
-        />
-      </div>
+      {vendidosProntos ? (
+        <div className="loja-joog-home-shelf">
+          <LojaOnlineFeaturedCarousel
+            produtos={maisVendidos}
+            avaliacoes={avaliacoes}
+            vendidos={vendidos}
+            title="Mais vendidos"
+          />
+        </div>
+      ) : (
+        shelfSkeleton
+      )}
 
       {midBanner ? <LojaOnlineMidBanner banner={midBanner} /> : null}
 
