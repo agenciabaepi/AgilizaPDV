@@ -123,6 +123,15 @@ import {
 } from '../lib/loja-online-dominio-api'
 import { appendLojaOnlineInternalQuery } from '../lib/loja-online-internal-analytics'
 import { readBannerImagemFile } from '../lib/produto-imagem'
+import {
+  LOJA_ONLINE_MENU_PADRAO,
+  parseLojaOnlineMenuConfig,
+  serializeLojaOnlineMenuConfig,
+  type LojaOnlineMenuConfig,
+} from '../lib/loja-online-menu'
+import { LojaOnlineMenuEditor } from '../components/loja-online/LojaOnlineMenuEditor'
+import { fetchLojaOnlineCategorias, fetchLojaOnlineProdutoCategoriaIds } from '../lib/loja-online-api'
+import { buildLojaOnlineMenuCategorias } from '../lib/loja-online-categorias'
 import { subirBase64EmTexto } from '../lib/produto-midias-storage'
 
 function LojaAdminSectionIntro({ section }: { section: LojaOnlineAdminSectionId }) {
@@ -261,6 +270,9 @@ export function LojaOnlineConfig() {
   const [categoriasCarrossel, setCategoriasCarrossel] =
     useState<LojaOnlineCategoriasCarrossel>('marcadas')
   const [categoriasCarrosselIds, setCategoriasCarrosselIds] = useState<string[]>([])
+  const [menuConfig, setMenuConfig] = useState<LojaOnlineMenuConfig>(LOJA_ONLINE_MENU_PADRAO)
+  /** Grupos que o menu automático mostra hoje (ponto de partida do modo personalizado). */
+  const [menuAutomaticoIds, setMenuAutomaticoIds] = useState<string[] | null>(null)
   const [categoriaTree, setCategoriaTree] = useState<CategoriaTreeNode[]>([])
   const [cardsConfig, setCardsConfig] = useState<LojaOnlineCardsConfig>(() => defaultLojaOnlineCardsConfig())
   const [headerMobile, setHeaderMobile] = useState<LojaOnlineHeaderMobileId>('classic')
@@ -382,6 +394,9 @@ export function LojaOnlineConfig() {
             )
           )
           setCardsConfig(parseLojaOnlineCardsConfig(c.loja_online_cards_config_json))
+          setMenuConfig(
+            parseLojaOnlineMenuConfig((c as { loja_online_menu_json?: string | null }).loja_online_menu_json)
+          )
           setHeaderMobile(parseLojaOnlineHeaderMobile(c.loja_online_header_mobile))
           setCorHeader(
             normalizeLojaOnlineHexColor(
@@ -469,7 +484,7 @@ export function LojaOnlineConfig() {
   }, [isAdmin, empresaId, navigate, loadConfig])
 
   useEffect(() => {
-    if (section !== 'catalogo' || !empresaId) return
+    if ((section !== 'catalogo' && section !== 'menu') || !empresaId) return
     const api = window.electronAPI?.categorias
     if (!api?.listTree) {
       setCategoriaTree([])
@@ -488,6 +503,24 @@ export function LojaOnlineConfig() {
       cancelled = true
     }
   }, [section, empresaId])
+
+  useEffect(() => {
+    if (section !== 'menu' || !empresaId) return
+    let cancelled = false
+    Promise.all([
+      fetchLojaOnlineCategorias(empresaId),
+      fetchLojaOnlineProdutoCategoriaIds(empresaId, ocultarSemEstoque),
+    ])
+      .then(([cats, { categoriaIds }]) => {
+        if (!cancelled) setMenuAutomaticoIds(buildLojaOnlineMenuCategorias(cats, categoriaIds).map((c) => c.id))
+      })
+      .catch(() => {
+        if (!cancelled) setMenuAutomaticoIds(null)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [section, empresaId, ocultarSemEstoque])
 
   const toggleCategoriaCarrosselId = (id: string) => {
     setCategoriasCarrosselIds((prev) =>
@@ -860,6 +893,7 @@ export function LojaOnlineConfig() {
         loja_online_categorias_carrossel: categoriasCarrossel,
         loja_online_categorias_carrossel_ids: serializeLojaOnlineCategoriasCarrosselIds(categoriasCarrosselIds),
         loja_online_cards_config_json: serializeLojaOnlineCardsConfig(cardsConfig),
+        loja_online_menu_json: serializeLojaOnlineMenuConfig(menuConfig),
         loja_online_header_mobile: headerMobile,
         loja_online_seo_titulo: seoTitulo.trim() || null,
         loja_online_seo_descricao: seoDescricao.trim() || null,
@@ -1473,6 +1507,28 @@ export function LojaOnlineConfig() {
                     onCorHeaderChange={setCorHeader}
                     corMenu={corMenu}
                     onCorMenuChange={setCorMenu}
+                  />
+                </CardBody>
+              </Card>
+            </>
+          )}
+
+          {section === 'menu' && (
+            <>
+              <LojaAdminSectionIntro section="menu" />
+              <Card className="page-card config-loja-card loja-online-grid-full">
+                <CardHeader><span><LayoutGrid size={20} /> Menu de categorias</span></CardHeader>
+                <CardBody className="loja-online-card-body">
+                  <p className="loja-online-hint">
+                    É a barra com as categorias logo abaixo do cabeçalho (no celular, fica no menu lateral e
+                    também aparece no rodapé). Ao clicar, o cliente vê os produtos da categoria e das
+                    subcategorias dela.
+                  </p>
+                  <LojaOnlineMenuEditor
+                    value={menuConfig}
+                    onChange={setMenuConfig}
+                    categoriaTree={categoriaTree}
+                    menuAutomaticoIds={menuAutomaticoIds}
                   />
                 </CardBody>
               </Card>

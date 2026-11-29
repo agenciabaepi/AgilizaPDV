@@ -16,11 +16,13 @@ export function LojaOnlineMenuDrawer({
   onClose,
   menuCategorias,
   temSemCategoria,
+  mostrarTodos = true,
 }: {
   open: boolean
   onClose: () => void
   menuCategorias: LojaOnlineMenuCategoria[]
   temSemCategoria: boolean
+  mostrarTodos?: boolean
 }) {
   const { store, titulo, link, corPrimaria } = useLojaOnlineStore()
   const { cliente } = useLojaOnlineClienteAuth()
@@ -124,14 +126,16 @@ export function LojaOnlineMenuDrawer({
           <div className="loja-store-menu-drawer-section">
             <p className="loja-store-menu-drawer-label">Categorias</p>
             <nav className="loja-store-menu-drawer-list" aria-label="Categorias">
-              <Link
-                to={categoriaTo(null)}
-                className={!ativa ? 'is-active' : ''}
-                onClick={onClose}
-                tabIndex={open ? 0 : -1}
-              >
-                Todos
-              </Link>
+              {mostrarTodos && (
+                <Link
+                  to={categoriaTo(null)}
+                  className={!ativa ? 'is-active' : ''}
+                  onClick={onClose}
+                  tabIndex={open ? 0 : -1}
+                >
+                  Todos
+                </Link>
+              )}
               {menuCategorias.map((cat) => (
                 <Link
                   key={cat.id}

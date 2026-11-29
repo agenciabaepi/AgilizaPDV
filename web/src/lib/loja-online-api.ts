@@ -103,6 +103,7 @@ const STORE_SELECT = `
   loja_online_categorias_titulo,
   loja_online_categorias_carrossel,
   loja_online_categorias_carrossel_ids,
+  loja_online_menu_json,
   loja_online_cards_config_json,
   loja_online_seo_titulo, loja_online_seo_descricao,
   loja_online_politica_privacidade, loja_online_termos_uso,

@@ -22,6 +22,7 @@ import {
   Brain,
   Smartphone,
   Handshake,
+  Menu,
 } from 'lucide-react'
 import { createElement } from 'react'
 
@@ -36,6 +37,7 @@ export type LojaOnlineAdminSectionId =
   | 'seo'
   | 'aparencia'
   | 'cabecalho'
+  | 'menu'
   | 'banners'
   | 'faixa'
   | 'catalogo'
@@ -210,6 +212,16 @@ export const LOJA_ONLINE_ADMIN_NAV_GROUPS: LojaOnlineAdminNavGroup[] = [
         intro: {
           title: 'Cabeçalho',
           description: 'Modelo no celular, logo e cores do menu.',
+        },
+      },
+      {
+        id: 'menu',
+        path: '/loja-online/menu',
+        label: 'Menu de categorias',
+        icon: icon(createElement(Menu, { size: 18 })),
+        intro: {
+          title: 'Menu de categorias',
+          description: 'Quais categorias aparecem no menu abaixo do cabeçalho, em que ordem e com que nome.',
         },
       },
       {

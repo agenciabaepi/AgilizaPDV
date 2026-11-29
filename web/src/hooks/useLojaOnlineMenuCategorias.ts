@@ -7,6 +7,7 @@ import {
   buildLojaOnlineMenuCategorias,
   type LojaOnlineMenuCategoria,
 } from '../lib/loja-online-categorias'
+import { aplicarLojaOnlineMenuConfig, parseLojaOnlineMenuConfig } from '../lib/loja-online-menu'
 import { useLojaOnlineStore } from './useLojaOnlineStore'
 
 export function useLojaOnlineMenuCategorias() {
@@ -14,6 +15,8 @@ export function useLojaOnlineMenuCategorias() {
   const [menuCategorias, setMenuCategorias] = useState<LojaOnlineMenuCategoria[]>([])
   const [temSemCategoria, setTemSemCategoria] = useState(false)
   const [loading, setLoading] = useState(true)
+  const menuJson = store?.loja_online_menu_json ?? null
+  const menuConfig = useMemo(() => parseLojaOnlineMenuConfig(menuJson), [menuJson])
 
   useEffect(() => {
     if (!store?.empresa_id) return
@@ -25,8 +28,14 @@ export function useLojaOnlineMenuCategorias() {
     ])
       .then(([categorias, { categoriaIds, temSemCategoria: semCat }]) => {
         if (cancelled) return
-        setMenuCategorias(buildLojaOnlineMenuCategorias(categorias, categoriaIds))
-        setTemSemCategoria(semCat)
+        setMenuCategorias(
+          aplicarLojaOnlineMenuConfig(
+            menuConfig,
+            categorias,
+            buildLojaOnlineMenuCategorias(categorias, categoriaIds)
+          )
+        )
+        setTemSemCategoria(semCat && menuConfig.mostrar_outros)
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -34,12 +43,13 @@ export function useLojaOnlineMenuCategorias() {
     return () => {
       cancelled = true
     }
-  }, [store?.empresa_id, ocultarSemEstoque])
+  }, [store?.empresa_id, ocultarSemEstoque, menuConfig])
 
   const hasItems = menuCategorias.length > 0 || temSemCategoria
+  const mostrarTodos = menuConfig.mostrar_todos
 
   return useMemo(
-    () => ({ menuCategorias, temSemCategoria, loading, hasItems }),
-    [menuCategorias, temSemCategoria, loading, hasItems]
+    () => ({ menuCategorias, temSemCategoria, loading, hasItems, mostrarTodos }),
+    [menuCategorias, temSemCategoria, loading, hasItems, mostrarTodos]
   )
 }

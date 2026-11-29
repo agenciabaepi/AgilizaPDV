@@ -71,7 +71,12 @@ export function LojaOnlineLayout() {
   const [searchCollapsed, setSearchCollapsed] = useState(false)
   const searchFocusedRef = useRef(false)
   const closeMenu = useCallback(() => setMenuOpen(false), [])
-  const { menuCategorias, temSemCategoria, loading: categoriasLoading } = useLojaOnlineMenuCategorias()
+  const {
+    menuCategorias,
+    temSemCategoria,
+    loading: categoriasLoading,
+    mostrarTodos: menuMostrarTodos,
+  } = useLojaOnlineMenuCategorias()
   const logoHeader = resolveLojaOnlineLogoHeader(store)
   const bannersTopo = useMemo(() => splitLojaOnlineBannersBySlot(banners).topo, [banners])
 
@@ -290,6 +295,7 @@ export function LojaOnlineLayout() {
           menuCategorias={menuCategorias}
           temSemCategoria={temSemCategoria}
           loading={categoriasLoading}
+          mostrarTodos={menuMostrarTodos}
         />
         </div>
       </div>
@@ -321,6 +327,7 @@ export function LojaOnlineLayout() {
         onClose={closeMenu}
         menuCategorias={menuCategorias}
         temSemCategoria={temSemCategoria}
+        mostrarTodos={menuMostrarTodos}
       />
       <LojaOnlineCartDrawer />
     </div>
