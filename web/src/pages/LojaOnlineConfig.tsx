@@ -122,7 +122,7 @@ import {
   type LojaOnlineDominioStatus,
 } from '../lib/loja-online-dominio-api'
 import { appendLojaOnlineInternalQuery } from '../lib/loja-online-internal-analytics'
-import { readProdutoImagemFile } from '../lib/produto-imagem'
+import { readBannerImagemFile } from '../lib/produto-imagem'
 import { subirBase64EmTexto } from '../lib/produto-midias-storage'
 
 function LojaAdminSectionIntro({ section }: { section: LojaOnlineAdminSectionId }) {
@@ -203,9 +203,9 @@ function readImageFile(file: File, maxKb: number): Promise<string> {
   })
 }
 
-/** Banner: aceita arquivo grande e comprime para caber no JSON da loja. */
+/** Banner: mantém a resolução alta (vai para o Storage, não fica no JSON). */
 async function readBannerImageFile(file: File): Promise<string> {
-  return readProdutoImagemFile(file)
+  return readBannerImagemFile(file)
 }
 
 function mpCredentialMode(value: string): 'test' | 'live' | null {

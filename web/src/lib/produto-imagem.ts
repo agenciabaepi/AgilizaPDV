@@ -189,3 +189,49 @@ export async function readProdutoImagemFile(file: File): Promise<string> {
     return blobToDataUrl(jpegBlob)
   }
 }
+
+/** Banner aparece na largura da tela (até 2x em telas retina): precisa de bem mais resolução que foto de produto. */
+const BANNER_MAX_EDGE = 3840
+const BANNER_MAX_ORIGINAL_BYTES = 4 * 1024 * 1024
+const BANNER_QUALITY = 0.92
+
+/**
+ * Lê imagem de banner preservando a qualidade: se o arquivo já é JPG/PNG/WebP de tamanho razoável,
+ * sobe o original sem recomprimir; senão reduz para até 3840 px e grava com qualidade alta (WebP quando houver).
+ */
+export async function readBannerImagemFile(file: File): Promise<string> {
+  if (!isProdutoImageFile(file)) {
+    throw new Error('Arquivo inválido. Use PNG, JPG, WebP ou HEIC.')
+  }
+  if (file.size > MAX_PRODUTO_IMAGEM_BYTES) {
+    throw new Error(`Imagem muito grande. Use até ${MAX_PRODUTO_IMAGEM_BYTES / (1024 * 1024)} MB.`)
+  }
+
+  const source: Blob = isHeicFile(file) ? await heicToJpegBlob(file) : file
+  const type = (source.type || '').toLowerCase()
+  const formatoWeb = /^image\/(jpe?g|png|webp)$/.test(type)
+
+  let img: HTMLImageElement
+  try {
+    img = await loadImageFromBlob(source)
+  } catch {
+    return blobToDataUrl(source)
+  }
+  const maiorLado = Math.max(img.naturalWidth, img.naturalHeight)
+  if (formatoWeb && maiorLado <= BANNER_MAX_EDGE && source.size <= BANNER_MAX_ORIGINAL_BYTES) {
+    return blobToDataUrl(source)
+  }
+
+  const scale = Math.min(1, BANNER_MAX_EDGE / maiorLado)
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.max(1, Math.round(img.naturalWidth * scale))
+  canvas.height = Math.max(1, Math.round(img.naturalHeight * scale))
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return blobToDataUrl(source)
+  ctx.imageSmoothingEnabled = true
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+  const webp = canvas.toDataURL('image/webp', BANNER_QUALITY)
+  if (webp.startsWith('data:image/webp')) return webp
+  return canvas.toDataURL('image/jpeg', BANNER_QUALITY)
+}
