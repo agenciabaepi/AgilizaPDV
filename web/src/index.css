@@ -26693,3 +26693,26 @@ div[style*="overflow: hidden"]:has(> table) {
   .loja-marcas-track { animation: none; }
   .loja-marcas-item[aria-hidden='true'] { display: none; }
 }
+
+/* Quantidade de avaliações ao lado das estrelas (cards e página do produto) */
+.loja-joog-card-rate {
+  gap: 4px;
+}
+.loja-joog-pdp-rate {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.loja-joog-rate-count {
+  font-size: 12px;
+  line-height: 1;
+  color: #737373;
+  font-variant-numeric: tabular-nums;
+}
+.loja-joog-pdp-rate .loja-joog-rate-count {
+  font-size: 14px;
+}
+.loja-catalogo-grid--joog .loja-joog-rate-count,
+.loja-catalogo-grid--joog-3 .loja-joog-rate-count {
+  font-size: 10px;
+}

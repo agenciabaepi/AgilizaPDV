@@ -407,7 +407,15 @@ export function LojaOnlineProdutoPage() {
           <h1 className="loja-galaxy-pdp-title loja-joog-pdp-title">{produto.nome}</h1>
 
           <div className="loja-joog-pdp-rate-row">
-            <LojaOnlineGalaxyStars value={avaliacoes.length > 0 ? avaliacaoMedia : 0} size={16} />
+            <span className="loja-joog-pdp-rate">
+              <LojaOnlineGalaxyStars value={avaliacoes.length > 0 ? avaliacaoMedia : 0} size={16} />
+              <span
+                className="loja-joog-rate-count"
+                aria-label={`${avaliacoes.length} avaliaç${avaliacoes.length === 1 ? 'ão' : 'ões'}`}
+              >
+                ({avaliacoes.length})
+              </span>
+            </span>
             <span className="loja-joog-pdp-code">Cod.: {codigoProduto}</span>
           </div>
 

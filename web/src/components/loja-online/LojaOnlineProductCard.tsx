@@ -231,6 +231,12 @@ export function LojaOnlineProductCard({
 
         <div className="loja-joog-card-rate">
           <LojaOnlineGalaxyStars value={ratingValue} size={14} />
+          <span
+            className="loja-joog-rate-count"
+            aria-label={`${avaliacao?.total ?? 0} avaliaç${(avaliacao?.total ?? 0) === 1 ? 'ão' : 'ões'}`}
+          >
+            ({avaliacao?.total ?? 0})
+          </span>
         </div>
 
         {coresExibir && coresExibir.length > 0 && (
