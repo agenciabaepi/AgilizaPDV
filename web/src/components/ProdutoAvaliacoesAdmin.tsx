@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ImagePlus, Star, Trash2 } from 'lucide-react'
+import { FileArchive, ImagePlus, Pencil, Star, Trash2 } from 'lucide-react'
 import { Alert, Button, ConfirmDialog, Input } from './ui'
 import type { LojaOnlineAvaliacao, LojaOnlineMidia } from '../lib/loja-online-types'
 import { parseLojaOnlineAvaliacaoMidias } from '../lib/loja-online-types'
@@ -8,6 +8,7 @@ import {
   createLojaOnlineAvaliacaoManual,
   deleteLojaOnlineAvaliacao,
   fetchLojaOnlineAvaliacoes,
+  updateLojaOnlineAvaliacao,
 } from '../lib/loja-online-api'
 import { isProdutoImageFile, PRODUTO_MIDIA_ACCEPT, readProdutoImagemFile } from '../lib/produto-imagem'
 import {
@@ -17,6 +18,15 @@ import {
   uploadAvaliacaoMidia,
 } from '../lib/produto-midias-storage'
 import { MidiaLightbox, ReviewMidiaThumb } from './loja-online/LojaOnlineProductReviews'
+import {
+  gerarNome,
+  importarPacoteAvaliacoes,
+  lerPacoteAvaliacoes,
+  NOME_ORIGEM,
+  nomeParaAvaliacao,
+  type ModoNomes,
+  type PacoteAvaliacoes,
+} from '../lib/importar-avaliacoes'
 
 function dataUrlToJpegFile(dataUrl: string, name: string): File {
   const [meta, b64] = dataUrl.split(',')
@@ -25,6 +35,10 @@ function dataUrlToJpegFile(dataUrl: string, name: string): File {
   const bytes = new Uint8Array(bin.length)
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
   return new File([bytes], name.replace(/\.[^.]+$/, '.jpg'), { type: mime })
+}
+
+function diaIso(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
 function hojeIso(): string {
@@ -72,6 +86,13 @@ export function ProdutoAvaliacoesAdmin({ empresaId, produtoId }: { empresaId: st
   const [deleteTarget, setDeleteTarget] = useState<LojaOnlineAvaliacao | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [lightbox, setLightbox] = useState<{ midias: LojaOnlineMidia[]; index: number } | null>(null)
+  const zipRef = useRef<HTMLInputElement>(null)
+  const formRef = useRef<HTMLDivElement>(null)
+  const [editando, setEditando] = useState<LojaOnlineAvaliacao | null>(null)
+  const [pacote, setPacote] = useState<PacoteAvaliacoes | null>(null)
+  const [modoNomes, setModoNomes] = useState<ModoNomes>('sem-nome')
+  const [importando, setImportando] = useState<{ feitas: number; total: number } | null>(null)
+  const [importMsg, setImportMsg] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -132,6 +153,25 @@ export function ProdutoAvaliacoesAdmin({ empresaId, produtoId }: { empresaId: st
     }
     setSaving(true)
     try {
+      if (editando) {
+        const diaOriginal = diaIso(new Date(editando.created_at))
+        const atualizada = await updateLojaOnlineAvaliacao({
+          empresaId,
+          avaliacaoId: editando.id,
+          clienteNome: nome,
+          nota,
+          comentario: comentario.trim() || null,
+          midias: draftMidias.map(({ tipo, url }) => ({ tipo, url })),
+          createdAt: data && data !== diaOriginal ? new Date(`${data}T12:00:00`).toISOString() : null,
+        })
+        setAvaliacoes((prev) =>
+          prev
+            .map((a) => (a.id === atualizada.id ? atualizada : a))
+            .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+        )
+        limparForm()
+        return
+      }
       const createdAt = data && data !== hojeIso() ? new Date(`${data}T12:00:00`).toISOString() : null
       const av = await createLojaOnlineAvaliacaoManual({
         empresaId,
@@ -157,16 +197,84 @@ export function ProdutoAvaliacoesAdmin({ empresaId, produtoId }: { empresaId: st
     }
   }
 
+  const limparForm = () => {
+    setEditando(null)
+    setNome('')
+    setNota(5)
+    setComentario('')
+    setData(hojeIso())
+    setDraftMidias([])
+    setError(null)
+  }
+
+  const iniciarEdicao = (a: LojaOnlineAvaliacao) => {
+    setEditando(a)
+    setNome(a.cliente_nome)
+    setNota(a.nota)
+    setComentario(a.comentario ?? '')
+    setData(diaIso(new Date(a.created_at)))
+    setDraftMidias(
+      parseLojaOnlineAvaliacaoMidias(a.midias_json).map((m) => ({ ...m, localId: crypto.randomUUID() }))
+    )
+    setError(null)
+    formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
   const handleDelete = async () => {
     if (!deleteTarget) return
     setDeleting(true)
     try {
       await deleteLojaOnlineAvaliacao(empresaId, deleteTarget.id)
+      if (editando?.id === deleteTarget.id) limparForm()
       setAvaliacoes((prev) => prev.filter((a) => a.id !== deleteTarget.id))
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erro ao excluir avaliação.')
     } finally {
       setDeleting(false)
+    }
+  }
+
+  const handlePickZip = async (file: File | undefined) => {
+    if (zipRef.current) zipRef.current.value = ''
+    if (!file) return
+    setError(null)
+    setImportMsg(null)
+    try {
+      const p = await lerPacoteAvaliacoes(file)
+      if (p.avaliacoes.length === 0) throw new Error('O .zip não tem avaliações.')
+      setPacote(p)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erro ao ler o .zip.')
+    }
+  }
+
+  const handleImportar = async () => {
+    if (!pacote) return
+    setError(null)
+    setImportando({ feitas: 0, total: pacote.avaliacoes.length })
+    try {
+      const r = await importarPacoteAvaliacoes({
+        empresaId,
+        produtoId,
+        pacote,
+        modoNomes,
+        existentes: avaliacoes,
+        onProgresso: (feitas, total) => setImportando({ feitas, total }),
+      })
+      setAvaliacoes((prev) =>
+        [...r.criadas, ...prev].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+      )
+      const extras = [
+        r.repetidas ? `${r.repetidas} já existiam e foram puladas` : '',
+        r.midiasPuladas ? `${r.midiasPuladas} mídias ficaram de fora (limite de 6 por avaliação, 1 vídeo de até 80 MB)` : '',
+      ].filter(Boolean)
+      setImportMsg(`${r.criadas.length} avaliações importadas do ${NOME_ORIGEM[pacote.origem]}.${extras.length ? ` ${extras.join('; ')}.` : ''}`)
+      setPacote(null)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erro ao importar avaliações.')
+      void load()
+    } finally {
+      setImportando(null)
     }
   }
 
@@ -183,19 +291,110 @@ export function ProdutoAvaliacoesAdmin({ empresaId, produtoId }: { empresaId: st
           border: '1px solid var(--color-border)',
           borderRadius: 12,
           padding: 16,
+          marginBottom: 16,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 10,
+        }}
+      >
+        <strong>Importar da Shopee ou do Mercado Livre</strong>
+        <span className="input-hint">
+          Gere o .zip com a extensão “Agiliza – Avaliações Shopee e Mercado Livre” na página do produto e escolha o arquivo aqui.
+        </span>
+        <input
+          ref={zipRef}
+          type="file"
+          accept=".zip,application/zip"
+          hidden
+          onChange={(e) => void handlePickZip(e.target.files?.[0])}
+        />
+        {pacote ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <span>
+              {pacote.avaliacoes.length} avaliações do {NOME_ORIGEM[pacote.origem]}
+              {pacote.produtoNome ? ` de “${pacote.produtoNome}”` : ''}
+              {pacote.semNome > 0 ? ` · ${pacote.semNome} sem nome` : ''}
+            </span>
+            <div className="input-wrap" style={{ maxWidth: 420 }}>
+              <label className="input-label" htmlFor="importar-modo-nomes">Nome de quem avaliou</label>
+              <select
+                id="importar-modo-nomes"
+                className="input-el"
+                value={modoNomes}
+                onChange={(e) => setModoNomes(e.currentTarget.value as ModoNomes)}
+                disabled={importando != null}
+              >
+                <option value="sem-nome">Gerar nomes só para quem veio sem nome</option>
+                <option value="todos">Gerar nomes para todas</option>
+                <option value="nunca">Manter como veio (sem nome vira “Cliente”)</option>
+              </select>
+              <span className="input-hint">
+                Exemplos:{' '}
+                {pacote.avaliacoes
+                  .slice(0, 3)
+                  .map((a) => nomeParaAvaliacao(a, pacote.origem, modoNomes))
+                  .join(', ')}
+                . Dá para mudar depois, editando a avaliação.
+              </span>
+            </div>
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+            <Button size="sm" onClick={() => void handleImportar()} disabled={importando != null}>
+              {importando
+                ? `Importando ${importando.feitas}/${importando.total}…`
+                : `Importar ${pacote.avaliacoes.length} avaliações`}
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => setPacote(null)} disabled={importando != null}>
+              Cancelar
+            </Button>
+            </div>
+          </div>
+        ) : (
+          <div>
+            <Button
+              variant="secondary"
+              size="sm"
+              leftIcon={<FileArchive size={16} />}
+              onClick={() => zipRef.current?.click()}
+            >
+              Escolher .zip de avaliações
+            </Button>
+          </div>
+        )}
+        {importMsg && <Alert variant="success">{importMsg}</Alert>}
+      </div>
+
+      <div
+        ref={formRef}
+        style={{
+          border: `1px solid ${editando ? '#ff6900' : 'var(--color-border)'}`,
+          borderRadius: 12,
+          padding: 16,
           display: 'flex',
           flexDirection: 'column',
           gap: 12,
+          scrollMarginTop: 80,
         }}
       >
-        <strong>Adicionar avaliação manual</strong>
+        <strong>{editando ? `Editar avaliação de ${editando.cliente_nome}` : 'Adicionar avaliação manual'}</strong>
         <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 12 }} className="grid-mobile-1">
-          <Input
-            label="Nome de quem avaliou"
-            value={nome}
-            onChange={(e) => setNome(e.currentTarget.value)}
-            placeholder="Ex: Maria S."
-          />
+          <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8 }}>
+            <div style={{ flex: 1 }}>
+              <Input
+                label="Nome de quem avaliou"
+                value={nome}
+                onChange={(e) => setNome(e.currentTarget.value)}
+                placeholder="Ex: Maria S."
+              />
+            </div>
+            <Button
+              variant="secondary"
+              size="sm"
+              title="Gerar um nome"
+              onClick={() => setNome(gerarNome(crypto.randomUUID()))}
+            >
+              Gerar nome
+            </Button>
+          </div>
           <Input
             label="Data"
             type="date"
@@ -255,10 +454,15 @@ export function ProdutoAvaliacoesAdmin({ empresaId, produtoId }: { empresaId: st
           ) : null}
         </div>
         {error && <Alert variant="error">{error}</Alert>}
-        <div>
+        <div style={{ display: 'flex', gap: 8 }}>
           <Button onClick={() => void handleAdd()} disabled={saving || uploading}>
-            {saving ? 'Salvando…' : 'Adicionar avaliação'}
+            {saving ? 'Salvando…' : editando ? 'Salvar alterações' : 'Adicionar avaliação'}
           </Button>
+          {editando ? (
+            <Button variant="ghost" onClick={limparForm} disabled={saving}>
+              Cancelar edição
+            </Button>
+          ) : null}
         </div>
       </div>
 
@@ -307,6 +511,15 @@ export function ProdutoAvaliacoesAdmin({ empresaId, produtoId }: { empresaId: st
                     </div>
                   ) : null}
                 </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-label="Editar avaliação"
+                  title="Editar avaliação"
+                  onClick={() => iniciarEdicao(a)}
+                >
+                  <Pencil size={16} />
+                </Button>
                 <Button
                   variant="ghost"
                   size="sm"
