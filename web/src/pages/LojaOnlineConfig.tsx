@@ -176,7 +176,7 @@ function LojaCatCarrosselTree({
               />
               <span className="loja-cat-carrossel-tree-name">{node.nome}</span>
               <span className="loja-cat-carrossel-tree-nivel">
-                {CAT_NIVEL_LABEL[node.nivel] ?? `Nível ${node.nivel}`}
+                {CAT_NIVEL_LABEL[depth + 1] ?? `Nível ${depth + 1}`}
               </span>
               {order != null && <span className="loja-cat-carrossel-tree-order">{order}</span>}
             </label>
@@ -1532,6 +1532,81 @@ export function LojaOnlineConfig() {
                   />
                 </CardBody>
               </Card>
+              <Card className="page-card config-loja-card loja-online-grid-full">
+                <CardHeader><span><LayoutGrid size={20} /> Carrossel de categorias da home</span></CardHeader>
+                <CardBody className="loja-online-card-body">
+                  <p className="loja-online-hint">
+                    Título e conteúdo do carrossel de categorias na home. Ícone, capa e “Exibir na vitrine”
+                    ficam em <strong>Cadastro → Categorias</strong>.
+                  </p>
+                  <Input
+                    label="Título da seção"
+                    value={categoriasTitulo}
+                    onChange={(e) => setCategoriasTitulo(e.currentTarget.value)}
+                    placeholder="Ex.: Complete seu ecossistema"
+                  />
+                  <label className="input-wrap" style={{ marginTop: 16, display: 'block' }}>
+                    <span className="input-label">O que aparece no carrossel</span>
+                    <select
+                      className="input-el"
+                      value={categoriasCarrossel}
+                      onChange={(e) =>
+                        setCategoriasCarrossel(
+                          parseLojaOnlineCategoriasCarrossel(e.currentTarget.value)
+                        )
+                      }
+                    >
+                      {LOJA_ONLINE_CATEGORIAS_CARROSSEL_OPCOES.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <p className="loja-online-hint" style={{ marginTop: 8 }}>
+                    {
+                      LOJA_ONLINE_CATEGORIAS_CARROSSEL_OPCOES.find((o) => o.value === categoriasCarrossel)
+                        ?.hint
+                    }
+                  </p>
+                  {categoriasCarrossel === 'selecionadas' && (
+                    <div className="loja-cat-carrossel-picker">
+                      <div className="loja-cat-carrossel-picker-head">
+                        <p className="loja-online-subsection-title" style={{ margin: 0 }}>
+                          Selecionar itens
+                        </p>
+                        <span className="loja-online-hint" style={{ margin: 0 }}>
+                          {categoriasCarrosselIds.length} selecionado
+                          {categoriasCarrosselIds.length === 1 ? '' : 's'}
+                        </span>
+                      </div>
+                      {categoriaTree.length === 0 ? (
+                        <p className="loja-online-hint">
+                          Nenhuma categoria cadastrada. Crie grupos e categorias em Cadastro → Categorias.
+                        </p>
+                      ) : (
+                        <div className="loja-cat-carrossel-tree" role="group" aria-label="Categorias do carrossel">
+                          <LojaCatCarrosselTree
+                            nodes={categoriaTree}
+                            selectedIds={categoriasCarrosselIds}
+                            onToggle={toggleCategoriaCarrosselId}
+                          />
+                        </div>
+                      )}
+                      {categoriasCarrosselIds.length > 0 && (
+                        <button
+                          type="button"
+                          className="btn btn--secondary btn--sm"
+                          style={{ marginTop: 12 }}
+                          onClick={() => setCategoriasCarrosselIds([])}
+                        >
+                          Limpar seleção
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </CardBody>
+              </Card>
             </>
           )}
 
@@ -1815,81 +1890,6 @@ export function LojaOnlineConfig() {
           {section === 'catalogo' && (
             <>
               <LojaAdminSectionIntro section="catalogo" />
-              <Card className="page-card config-loja-card loja-online-grid-full">
-                <CardHeader><span><LayoutGrid size={20} /> Seção de categorias</span></CardHeader>
-                <CardBody className="loja-online-card-body">
-                  <p className="loja-online-hint">
-                    Título e conteúdo do carrossel de categorias na home. Ícone, capa e “Exibir na vitrine”
-                    ficam em <strong>Cadastro → Categorias</strong>.
-                  </p>
-                  <Input
-                    label="Título da seção"
-                    value={categoriasTitulo}
-                    onChange={(e) => setCategoriasTitulo(e.currentTarget.value)}
-                    placeholder="Ex.: Complete seu ecossistema"
-                  />
-                  <label className="input-wrap" style={{ marginTop: 16, display: 'block' }}>
-                    <span className="input-label">O que aparece no carrossel</span>
-                    <select
-                      className="input-el"
-                      value={categoriasCarrossel}
-                      onChange={(e) =>
-                        setCategoriasCarrossel(
-                          parseLojaOnlineCategoriasCarrossel(e.currentTarget.value)
-                        )
-                      }
-                    >
-                      {LOJA_ONLINE_CATEGORIAS_CARROSSEL_OPCOES.map((opt) => (
-                        <option key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <p className="loja-online-hint" style={{ marginTop: 8 }}>
-                    {
-                      LOJA_ONLINE_CATEGORIAS_CARROSSEL_OPCOES.find((o) => o.value === categoriasCarrossel)
-                        ?.hint
-                    }
-                  </p>
-                  {categoriasCarrossel === 'selecionadas' && (
-                    <div className="loja-cat-carrossel-picker">
-                      <div className="loja-cat-carrossel-picker-head">
-                        <p className="loja-online-subsection-title" style={{ margin: 0 }}>
-                          Selecionar itens
-                        </p>
-                        <span className="loja-online-hint" style={{ margin: 0 }}>
-                          {categoriasCarrosselIds.length} selecionado
-                          {categoriasCarrosselIds.length === 1 ? '' : 's'}
-                        </span>
-                      </div>
-                      {categoriaTree.length === 0 ? (
-                        <p className="loja-online-hint">
-                          Nenhuma categoria cadastrada. Crie grupos e categorias em Cadastro → Categorias.
-                        </p>
-                      ) : (
-                        <div className="loja-cat-carrossel-tree" role="group" aria-label="Categorias do carrossel">
-                          <LojaCatCarrosselTree
-                            nodes={categoriaTree}
-                            selectedIds={categoriasCarrosselIds}
-                            onToggle={toggleCategoriaCarrosselId}
-                          />
-                        </div>
-                      )}
-                      {categoriasCarrosselIds.length > 0 && (
-                        <button
-                          type="button"
-                          className="btn btn--secondary btn--sm"
-                          style={{ marginTop: 12 }}
-                          onClick={() => setCategoriasCarrosselIds([])}
-                        >
-                          Limpar seleção
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </CardBody>
-              </Card>
               <Card className="page-card config-loja-card loja-online-grid-full">
                 <CardHeader>
                   <span>

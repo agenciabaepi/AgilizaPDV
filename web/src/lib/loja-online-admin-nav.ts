@@ -217,11 +217,11 @@ export const LOJA_ONLINE_ADMIN_NAV_GROUPS: LojaOnlineAdminNavGroup[] = [
       {
         id: 'menu',
         path: '/loja-online/menu',
-        label: 'Menu de categorias',
+        label: 'Categorias',
         icon: icon(createElement(Menu, { size: 18 })),
         intro: {
-          title: 'Menu de categorias',
-          description: 'Quais categorias aparecem no menu abaixo do cabeçalho, em que ordem e com que nome.',
+          title: 'Categorias',
+          description: 'Menu de categorias abaixo do cabeçalho e carrossel de categorias da home.',
         },
       },
       {
