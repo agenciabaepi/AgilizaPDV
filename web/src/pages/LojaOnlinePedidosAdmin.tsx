@@ -96,7 +96,7 @@ function mensagemWhatsAppPedido(pedido: LojaOnlinePedido, itens: LojaOnlinePedid
       corpo = [rastreio ? `Código de rastreio: ${rastreio}` : '']
   }
 
-  return [`Olá${nome ? `, ${nome}` : ''}! Sobre o seu pedido #${numero}.`, ...corpo].filter(Boolean).join('\n')
+  return [`Olá${nome ? `, ${nome}` : ''}! Sobre o seu pedido #${numero}. 💙`, ...corpo].filter(Boolean).join('\n')
 }
 
 function clienteWhatsAppLink(pedido: LojaOnlinePedido, itens: LojaOnlinePedidoItem[] = []): string {
