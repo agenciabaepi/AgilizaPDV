@@ -86,6 +86,7 @@ function mapCriador(row: Record<string, unknown>): LojaOnlineUgcCriador {
     created_at: String(row.created_at ?? ''),
     updated_at: String(row.updated_at ?? ''),
     aprovado_em: (row.aprovado_em as string | null) ?? null,
+    cliente_id: (row.cliente_id as string | null | undefined) ?? null,
   }
 }
 
@@ -170,6 +171,92 @@ export async function saveLojaOnlineUgcConfig(
   if (error) throw error
 }
 
+type ContaLojaCliente = {
+  id: string
+  nome: string
+  email: string
+  telefone: string | null
+  senha_hash: string
+}
+
+const CONTA_LOJA_COLS = 'id, nome, email, telefone, senha_hash'
+
+async function fetchContaLojaPorEmail(empresaId: string, email: string): Promise<ContaLojaCliente | null> {
+  const { data } = await supabase
+    .from('loja_online_clientes')
+    .select(CONTA_LOJA_COLS)
+    .eq('empresa_id', empresaId)
+    .ilike('email', email)
+    .maybeSingle()
+  return (data as ContaLojaCliente | null) ?? null
+}
+
+async function fetchContaLojaPorId(empresaId: string, clienteId: string): Promise<ContaLojaCliente | null> {
+  const { data } = await supabase
+    .from('loja_online_clientes')
+    .select(CONTA_LOJA_COLS)
+    .eq('empresa_id', empresaId)
+    .eq('id', clienteId)
+    .maybeSingle()
+  return (data as ContaLojaCliente | null) ?? null
+}
+
+function isMissingClienteIdColumn(err: { message?: string } | null | undefined): boolean {
+  return /cliente_id/i.test(err?.message ?? '') && /column|schema cache|does not exist/i.test(err?.message ?? '')
+}
+
+/** Insere o parceiro; sem a migration da conta única, grava sem o vínculo (fica ligado só pelo e-mail). */
+async function inserirCriador(row: Record<string, unknown>): Promise<Record<string, unknown>> {
+  let { error } = await supabase.from('loja_online_ugc_criadores').insert(row)
+  if (error && 'cliente_id' in row && isMissingClienteIdColumn(error)) {
+    const { cliente_id: _c, ...semVinculo } = row
+    row = semVinculo
+    ;({ error } = await supabase.from('loja_online_ugc_criadores').insert(row))
+  }
+  if (error) throw error
+  return row
+}
+
+async function novoCriadorRow(input: {
+  empresaId: string
+  nome: string
+  email: string
+  senha_hash: string
+  telefone?: string | null
+  instagram?: string | null
+  tiktok?: string | null
+  youtube?: string | null
+  pix_chave?: string | null
+  clienteId?: string | null
+}): Promise<Record<string, unknown>> {
+  const now = new Date().toISOString()
+  const row: Record<string, unknown> = {
+    id: crypto.randomUUID(),
+    empresa_id: input.empresaId,
+    nome: input.nome,
+    email: input.email,
+    senha_hash: input.senha_hash,
+    telefone: input.telefone?.trim() || null,
+    instagram: input.instagram?.trim() || null,
+    tiktok: input.tiktok?.trim() || null,
+    youtube: input.youtube?.trim() || null,
+    pix_chave: input.pix_chave?.trim() || null,
+    codigo: await gerarCodigoUnico(input.empresaId, input.nome),
+    status: 'pendente',
+    notas_admin: null,
+    created_at: now,
+    updated_at: now,
+    aprovado_em: null,
+  }
+  if (input.clienteId) row.cliente_id = input.clienteId
+  return row
+}
+
+function assertCriadorAtivo(criador: LojaOnlineUgcCriador): void {
+  if (criador.status === 'bloqueado') throw new Error('Sua conta de parceiro está bloqueada. Fale com a loja.')
+  if (criador.status === 'rejeitado') throw new Error('Seu cadastro de parceiro foi rejeitado.')
+}
+
 export async function registerLojaOnlineUgcCriador(input: {
   empresaId: string
   nome: string
@@ -199,30 +286,28 @@ export async function registerLojaOnlineUgcCriador(input: {
     .maybeSingle()
   if (existing) throw new Error('Já existe um cadastro com este e-mail.')
 
-  const senha_hash = await hashSenhaWeb(input.senha)
-  const codigo = await gerarCodigoUnico(input.empresaId, nome)
-  const now = new Date().toISOString()
-  const row = {
-    id: crypto.randomUUID(),
-    empresa_id: input.empresaId,
-    nome,
-    email,
-    senha_hash,
-    telefone: input.telefone?.trim() || null,
-    instagram: input.instagram?.trim() || null,
-    tiktok: input.tiktok?.trim() || null,
-    youtube: input.youtube?.trim() || null,
-    pix_chave: input.pix_chave?.trim() || null,
-    codigo,
-    status: 'pendente' as const,
-    notas_admin: null,
-    created_at: now,
-    updated_at: now,
-    aprovado_em: null,
+  // Quem já tem conta na loja vira parceiro com a mesma conta (mesma senha), sem um segundo cadastro.
+  const conta = await fetchContaLojaPorEmail(input.empresaId, email)
+  if (conta && !(await verificarSenhaWeb(input.senha, conta.senha_hash))) {
+    throw new Error(
+      'Este e-mail já tem conta na loja. Use a mesma senha da loja ou entre na sua conta e ative em Minha conta › Parceiros.'
+    )
   }
 
-  const { error } = await supabase.from('loja_online_ugc_criadores').insert(row)
-  if (error) throw error
+  const row = await inserirCriador(
+    await novoCriadorRow({
+      empresaId: input.empresaId,
+      nome,
+      email,
+      senha_hash: conta ? conta.senha_hash : await hashSenhaWeb(input.senha),
+      telefone: input.telefone,
+      instagram: input.instagram,
+      tiktok: input.tiktok,
+      youtube: input.youtube,
+      pix_chave: input.pix_chave,
+      clienteId: conta?.id ?? null,
+    })
+  )
   return toSession(mapCriador(row))
 }
 
@@ -239,13 +324,102 @@ export async function loginLojaOnlineUgcCriador(input: {
     .ilike('email', email)
     .maybeSingle()
   if (error) throw error
-  if (!data) throw new Error('E-mail ou senha incorretos.')
-  const ok = await verificarSenhaWeb(input.senha, data.senha_hash as string)
+  if (!data) {
+    const conta = await fetchContaLojaPorEmail(input.empresaId, email)
+    if (conta && (await verificarSenhaWeb(input.senha, conta.senha_hash))) {
+      throw new Error(
+        'Você tem conta na loja, mas ainda não é parceiro. Entre na sua conta e ative em Minha conta › Parceiros.'
+      )
+    }
+    throw new Error('E-mail ou senha incorretos.')
+  }
+
+  // Conta única: com conta da loja vinculada, vale a senha da loja (a do parceiro fica de reserva).
+  let ok = false
+  const clienteId = (data as { cliente_id?: string | null }).cliente_id
+  if (clienteId) {
+    const conta = await fetchContaLojaPorId(input.empresaId, clienteId)
+    if (conta) ok = await verificarSenhaWeb(input.senha, conta.senha_hash)
+  }
+  if (!ok) ok = await verificarSenhaWeb(input.senha, data.senha_hash as string)
   if (!ok) throw new Error('E-mail ou senha incorretos.')
+
   const criador = mapCriador(data as Record<string, unknown>)
-  if (criador.status === 'bloqueado') throw new Error('Sua conta está bloqueada. Fale com a loja.')
-  if (criador.status === 'rejeitado') throw new Error('Seu cadastro foi rejeitado.')
+  assertCriadorAtivo(criador)
   return toSession(criador)
+}
+
+/** Parceiro ligado à conta da loja (pelo vínculo ou, sem ele, pelo e-mail). */
+export async function fetchLojaOnlineUgcCriadorDoCliente(
+  empresaId: string,
+  clienteId: string,
+  email: string
+): Promise<LojaOnlineUgcCriador | null> {
+  const porVinculo = await supabase
+    .from('loja_online_ugc_criadores')
+    .select('*')
+    .eq('empresa_id', empresaId)
+    .eq('cliente_id', clienteId)
+    .maybeSingle()
+  if (porVinculo.data) return mapCriador(porVinculo.data as Record<string, unknown>)
+  if (porVinculo.error && !isMissingClienteIdColumn(porVinculo.error)) throw porVinculo.error
+
+  const { data, error } = await supabase
+    .from('loja_online_ugc_criadores')
+    .select('*')
+    .eq('empresa_id', empresaId)
+    .ilike('email', email.trim().toLowerCase())
+    .maybeSingle()
+  if (error) throw error
+  return data ? mapCriador(data as Record<string, unknown>) : null
+}
+
+/**
+ * Cliente logado na loja vira parceiro UGC com a mesma conta.
+ * Se já existir parceiro com o mesmo e-mail, só faz o vínculo.
+ */
+export async function tornarClienteParceiroUgc(input: {
+  empresaId: string
+  clienteId: string
+  instagram?: string
+  tiktok?: string
+  youtube?: string
+  pix_chave?: string
+}): Promise<LojaOnlineUgcCriadorSession> {
+  const cfg = await fetchLojaOnlineUgcConfig(input.empresaId)
+  if (!cfg.ativo) throw new Error('O programa de parceiros está desativado nesta loja.')
+
+  const conta = await fetchContaLojaPorId(input.empresaId, input.clienteId)
+  if (!conta) throw new Error('Conta não encontrada. Entre novamente na loja.')
+
+  const existente = await fetchLojaOnlineUgcCriadorDoCliente(input.empresaId, conta.id, conta.email)
+  if (existente) {
+    assertCriadorAtivo(existente)
+    if (!existente.cliente_id) {
+      const { error } = await supabase
+        .from('loja_online_ugc_criadores')
+        .update({ cliente_id: conta.id, updated_at: new Date().toISOString() })
+        .eq('id', existente.id)
+      if (error && !isMissingClienteIdColumn(error)) throw error
+    }
+    return toSession({ ...existente, cliente_id: conta.id })
+  }
+
+  const row = await inserirCriador(
+    await novoCriadorRow({
+      empresaId: input.empresaId,
+      nome: conta.nome.trim(),
+      email: conta.email.trim().toLowerCase(),
+      senha_hash: conta.senha_hash,
+      telefone: conta.telefone,
+      instagram: input.instagram,
+      tiktok: input.tiktok,
+      youtube: input.youtube,
+      pix_chave: input.pix_chave,
+      clienteId: conta.id,
+    })
+  )
+  return toSession(mapCriador(row))
 }
 
 export async function fetchLojaOnlineUgcCriadorById(

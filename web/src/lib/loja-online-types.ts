@@ -452,6 +452,8 @@ export type LojaOnlineUgcCriador = {
   created_at: string
   updated_at: string
   aprovado_em: string | null
+  /** Conta da loja vinculada (mesmo e-mail e senha). */
+  cliente_id?: string | null
 }
 
 export type LojaOnlineUgcCriadorSession = {
