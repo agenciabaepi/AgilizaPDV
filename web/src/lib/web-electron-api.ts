@@ -39,6 +39,7 @@ import { getPlano, PLANO_TRIAL } from './planos'
 import { contasPagarApi } from './contas-pagar-api'
 import {
   getCashbackConfig,
+  getCashbackCupomExtrasWeb,
   getSaldoCashbackClienteWeb,
   listCashbackClientesWeb,
   listCashbackCreditosClienteWeb,
@@ -1602,6 +1603,8 @@ async function webGetVendaDetalhes(vendaId: string): Promise<VendaDetalhes | nul
           .maybeSingle()
       : Promise.resolve({ data: null, error: null })
 
+  const cashbackCupomPromise = getCashbackCupomExtrasWeb(venda.empresa_id, venda).catch(() => null)
+
   const [{ data: empresa }, { data: config }, { data: itens }, { data: pagamentos }, { data: vendedor }, { data: pedidoRaw }] =
     await Promise.all([
       supabase.from('empresas').select('nome, cnpj').eq('id', venda.empresa_id).maybeSingle(),
@@ -1657,7 +1660,7 @@ async function webGetVendaDetalhes(vendaId: string): Promise<VendaDetalhes | nul
       forma: String(p.forma),
       valor: Number(p.valor),
     })),
-    cashback_cupom: null,
+    cashback_cupom: await cashbackCupomPromise,
     cliente_nome_cupom: clienteNomeCupom,
     cliente_documento_cupom: clienteDocCupom,
     pedido_online,

@@ -339,3 +339,62 @@ export async function relatorioCashbackWeb(empresaId: string) {
     total_ajuste_debito: soma('AJUSTE_DEBITO'),
   }
 }
+
+/** Bloco "Programa de cashback" do cupom no painel web (mesma regra de `getCashbackCupomExtras` no desktop). */
+export async function getCashbackCupomExtrasWeb(
+  empresaId: string,
+  venda: { id: string; cliente_id: string | null; cashback_gerado: number; cashback_usado: number; total?: number }
+): Promise<{
+  cliente_nome: string
+  gerado: number
+  usado: number
+  saldo_disponivel: number | null
+  validade_credito_iso: string | null
+  motivo_nao_gerado?: string
+} | null> {
+  if (!venda.cliente_id) return null
+  const gerado = Number(venda.cashback_gerado) || 0
+  const usado = Number(venda.cashback_usado) || 0
+
+  const [{ data: cliente }, { data: saldo }, { data: credito }, cfg] = await Promise.all([
+    supabase.from('clientes').select('nome, cpf_cnpj, empresa_id').eq('id', venda.cliente_id).maybeSingle(),
+    supabase
+      .from('cashback_saldos')
+      .select('saldo_disponivel')
+      .eq('empresa_id', empresaId)
+      .eq('cliente_id', venda.cliente_id)
+      .maybeSingle(),
+    gerado > 0
+      ? supabase
+          .from('cashback_creditos')
+          .select('expira_em')
+          .eq('venda_id_origem', venda.id)
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+    getCashbackConfig(empresaId).catch(() => null),
+  ])
+  if (!cliente || String(cliente.empresa_id) !== empresaId) return null
+
+  let motivo: string | undefined
+  if (gerado <= 0 && usado <= 0) {
+    const doc = onlyDocDigits(cliente.cpf_cnpj as string | null)
+    const minimo = Number(cfg?.valor_minimo_compra_gerar) || 0
+    if (!cfg || !Number(cfg.ativo)) motivo = 'Programa de cashback desativado no painel administrativo.'
+    else if ((Number(cfg.percentual_padrao) || 0) <= 0) motivo = 'Percentual de cashback está zerado nas configurações.'
+    else if (doc.length !== 11 && doc.length !== 14) motivo = 'Cliente sem CPF/CNPJ válido (11 ou 14 dígitos).'
+    else if (minimo > 0 && (venda.total ?? 0) < minimo) {
+      motivo = `Compra abaixo do mínimo para gerar cashback (R$ ${minimo.toFixed(2)}).`
+    }
+  }
+
+  return {
+    cliente_nome: String(cliente.nome ?? ''),
+    gerado,
+    usado,
+    saldo_disponivel: saldo ? Number(saldo.saldo_disponivel) || 0 : null,
+    validade_credito_iso: (credito?.expira_em as string | null | undefined) ?? null,
+    motivo_nao_gerado: motivo,
+  }
+}
