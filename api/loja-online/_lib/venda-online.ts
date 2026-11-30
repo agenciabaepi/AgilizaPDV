@@ -29,6 +29,13 @@ type PedidoRow = {
   pagamento_status: string | null
   pagamento_meio?: string | null
   gateway_payment_id?: string | null
+  cliente_nome?: string | null
+  cliente_email?: string | null
+  cliente_telefone?: string | null
+  cliente_cpf?: string | null
+  cliente_endereco?: string | null
+  endereco_entrega?: string | null
+  observacoes?: string | null
 }
 
 type PedidoItemRow = {
@@ -44,6 +51,61 @@ function normalizeDocDigits(raw: string | null | undefined): string | null {
   const d = raw.replace(/\D/g, '')
   if (d.length === 11 || d.length === 14) return d
   return null
+}
+
+/**
+ * Compra sem cadastro (convidado): localiza ou cria o cliente no cadastro do sistema
+ * pelos dados do pedido (CPF primeiro, depois e-mail). Mesma regra de `ensureClientePdvForOnline` no web.
+ * Sem as colunas `cliente_cpf`/`cliente_endereco`, o checkout guarda esses dados em `observacoes`.
+ */
+async function ensureClientePdvConvidado(
+  supabase: ReturnType<typeof getSupabaseAdmin>,
+  pedido: PedidoRow
+): Promise<string | null> {
+  const nome = pedido.cliente_nome?.trim()
+  const email = pedido.cliente_email?.trim().toLowerCase() || null
+  if (!nome) return null
+
+  const obs = pedido.observacoes ?? ''
+  const cpfNorm =
+    normalizeDocDigits(pedido.cliente_cpf) ?? normalizeDocDigits(obs.match(/CPF:\s*([\d.\-/]+)/i)?.[1] ?? null)
+  if (!cpfNorm && !email) return null
+  const endereco =
+    pedido.cliente_endereco?.trim() ||
+    obs.match(/Endereço:\s*([^|]+)/i)?.[1]?.trim() ||
+    pedido.endereco_entrega?.trim() ||
+    null
+
+  const { data: rows, error } = await supabase
+    .from('clientes')
+    .select('id, cpf_cnpj, email')
+    .eq('empresa_id', pedido.empresa_id)
+  if (error) throw error
+  const list = rows ?? []
+
+  const byCpf = cpfNorm ? list.find((c) => normalizeDocDigits(c.cpf_cnpj as string | null) === cpfNorm) : null
+  if (byCpf?.id) return String(byCpf.id)
+
+  const byEmail = email ? list.find((c) => String(c.email ?? '').trim().toLowerCase() === email) : null
+  if (byEmail?.id) {
+    if (cpfNorm && !normalizeDocDigits(byEmail.cpf_cnpj as string | null)) {
+      await supabase.from('clientes').update({ cpf_cnpj: cpfNorm }).eq('id', byEmail.id)
+    }
+    return String(byEmail.id)
+  }
+
+  const id = randomUUID()
+  const { error: insErr } = await supabase.from('clientes').insert({
+    id,
+    empresa_id: pedido.empresa_id,
+    nome,
+    cpf_cnpj: cpfNorm,
+    telefone: pedido.cliente_telefone?.trim() || null,
+    email,
+    endereco,
+  })
+  if (insErr) throw insErr
+  return id
 }
 
 async function nextNumeroVenda(supabase: ReturnType<typeof getSupabaseAdmin>, empresaId: string): Promise<number> {
@@ -313,6 +375,13 @@ async function criarVendaFromPedidoOnline(
       .eq('id', pedido.cliente_id)
       .maybeSingle()
     clientePdvId = (cli?.cliente_pdv_id as string | null) ?? null
+  } else {
+    try {
+      clientePdvId = await ensureClientePdvConvidado(supabase, pedido)
+    } catch (err) {
+      // Não bloqueia a venda de um pedido já pago por falha no cadastro do cliente.
+      console.error('[loja-online/venda-online] cliente convidado', pedido.id, err)
+    }
   }
 
   const { data: cfgLoja } = await supabase
