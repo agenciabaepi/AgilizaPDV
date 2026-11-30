@@ -26721,3 +26721,8 @@ div[style*="overflow: hidden"]:has(> table) {
 .loja-store-conta-parceiro { max-width: 480px; }
 .loja-store-conta-parceiro h2 { font-size: var(--text-lg); margin: 0 0 var(--space-2); }
 .loja-store-cashback-box.loja-store-conta-parceiro { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); }
+
+/* Cashback: avisar o cliente pelo WhatsApp */
+.cashback-row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.cashback-whatsapp-btn { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+.cashback-whatsapp-sem-telefone { font-size: var(--text-sm); color: var(--color-text-muted, #6b7280); align-self: center; }
