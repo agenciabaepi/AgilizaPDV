@@ -39,20 +39,71 @@ import { formatCPF } from '../lib/validators'
 import { useEmpresaTheme } from '../hooks/useEmpresaTheme'
 import { isCapaPersonalizadaAtiva } from '../lib/modulos'
 
-function clienteWhatsAppLink(pedido: LojaOnlinePedido): string {
-  let digits = (pedido.cliente_telefone ?? '').replace(/\D/g, '')
-  if (!digits) return ''
-  if (digits.length <= 11) digits = `55${digits}`
+/** Frete por transportadora (Correios/Melhor Envio) em vez de entrega local (motoboy). */
+function pedidoEnviaPorTransportadora(pedido: LojaOnlinePedido): boolean {
+  if (pedido.melhor_envio_cart_id) return true
+  return /pac|sedex|correio|jadlog|loggi|azul|melhor/i.test(pedido.tipo_frete ?? '')
+}
+
+/** Mensagem de WhatsApp para o cliente conforme a etapa do pedido. */
+function mensagemWhatsAppPedido(pedido: LojaOnlinePedido, itens: LojaOnlinePedidoItem[]): string {
   const nome = (pedido.cliente_nome ?? '').trim().split(/\s+/)[0]
   const numero = pedido.id.slice(0, 8).toUpperCase()
   const rastreio = (pedido.codigo_rastreio || pedido.melhor_envio_tracking || '').trim()
-  const msg = [
-    `Olá${nome ? `, ${nome}` : ''}! Sobre o seu pedido #${numero}.`,
-    rastreio ? `Código de rastreio: ${rastreio}` : '',
-  ]
-    .filter(Boolean)
-    .join('\n')
-  return formatWhatsAppLink(digits, msg)
+  const retirada = pedido.forma_entrega === 'retirada'
+  const transportadora = pedidoEnviaPorTransportadora(pedido)
+  const produtos = itens.map((i) => `• ${i.quantidade}x ${i.nome}`).join('\n')
+
+  const aviso = retirada
+    ? 'Assim que estiver pronto para retirada na loja, iremos te avisar.'
+    : transportadora
+      ? 'Assim que for postado, enviaremos o código de rastreio.'
+      : 'Assim que o motoboy sair para entrega, iremos te avisar.'
+
+  let corpo: string[] = []
+  switch (pedido.status) {
+    case 'aguardando_pagamento':
+      corpo = ['Recebemos seu pedido e estamos aguardando a confirmação do pagamento.']
+      break
+    case 'pedido_recebido':
+    case 'pagamento_aprovado':
+    case 'em_separacao':
+    case 'em_preparacao':
+      corpo = [produtos ? `Já separamos seu pedido:\n${produtos}` : 'Já separamos seu pedido.', aviso]
+      break
+    case 'enviado':
+    case 'em_transporte':
+      corpo = [
+        transportadora ? 'Seu pedido foi postado e está a caminho!' : 'Seu pedido está a caminho!',
+        rastreio ? `Código de rastreio: ${rastreio}` : '',
+      ]
+      break
+    case 'saiu_para_entrega':
+      corpo = [
+        transportadora
+          ? 'Seu pedido saiu para entrega e deve chegar hoje.'
+          : 'Seu pedido saiu para entrega com o motoboy e chega em breve!',
+      ]
+      break
+    case 'aguardando_retirada':
+    case 'disponivel_retirada':
+      corpo = [produtos ? `Seu pedido já está disponível para retirada na loja:\n${produtos}` : 'Seu pedido já está disponível para retirada na loja.']
+      break
+    case 'entregue':
+      corpo = ['Seu pedido consta como entregue. Esperamos que goste! Qualquer dúvida, é só chamar.']
+      break
+    default:
+      corpo = [rastreio ? `Código de rastreio: ${rastreio}` : '']
+  }
+
+  return [`Olá${nome ? `, ${nome}` : ''}! Sobre o seu pedido #${numero}.`, ...corpo].filter(Boolean).join('\n')
+}
+
+function clienteWhatsAppLink(pedido: LojaOnlinePedido, itens: LojaOnlinePedidoItem[] = []): string {
+  let digits = (pedido.cliente_telefone ?? '').replace(/\D/g, '')
+  if (!digits) return ''
+  if (digits.length <= 11) digits = `55${digits}`
+  return formatWhatsAppLink(digits, mensagemWhatsAppPedido(pedido, itens))
 }
 
 function capaBadgeLabel(designs: CapaDesignAdmin[]): string {
@@ -442,7 +493,7 @@ export function LojaOnlinePedidosAdmin({ empresaId }: { empresaId: string }) {
                               {clienteWhatsAppLink(p) && (
                                 <a
                                   className="loja-admin-pedido-whatsapp"
-                                  href={clienteWhatsAppLink(p)}
+                                  href={clienteWhatsAppLink(p, itensMap[p.id])}
                                   target="_blank"
                                   rel="noreferrer"
                                   title="Conversar no WhatsApp"
