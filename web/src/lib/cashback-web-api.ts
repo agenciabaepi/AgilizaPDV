@@ -166,3 +166,176 @@ export async function updateCashbackConfig(
   if (error) throw new Error(error.message)
   return mapConfig(updated as Record<string, unknown>)
 }
+
+// ── Leitura de saldos/extrato (painel web) ──────────────────────────────────
+// No PDV desktop esses dados vêm do banco local; no painel web, do Supabase.
+
+export type CashbackClienteWebRow = {
+  cliente_id: string
+  nome: string
+  cpf_cnpj: string | null
+  telefone: string | null
+  saldo_disponivel: number
+  saldo_expirado_acumulado: number
+  total_gerado: number
+  total_utilizado: number
+  bloqueado: number
+  ultima_mov: string | null
+}
+
+function onlyDocDigits(v: string | null | undefined): string {
+  return (v ?? '').replace(/\D/g, '')
+}
+
+export async function listCashbackClientesWeb(
+  empresaId: string,
+  opts: { q?: string; filtro?: 'com_saldo' | 'sem_saldo' | 'todos'; ordem?: 'saldo_desc' | 'mov_desc' | 'nome' | 'cpf' } = {}
+): Promise<CashbackClienteWebRow[]> {
+  const [{ data: clientes, error: cErr }, { data: saldos, error: sErr }, { data: movs, error: mErr }] =
+    await Promise.all([
+      supabase.from('clientes').select('id, nome, cpf_cnpj, telefone').eq('empresa_id', empresaId),
+      supabase.from('cashback_saldos').select('*').eq('empresa_id', empresaId),
+      supabase
+        .from('cashback_movimentacoes')
+        .select('cliente_id, created_at')
+        .eq('empresa_id', empresaId)
+        .order('created_at', { ascending: false })
+        .limit(1000),
+    ])
+  if (cErr) throw cErr
+  if (sErr) throw sErr
+  if (mErr) throw mErr
+
+  const saldoByCliente = new Map((saldos ?? []).map((s) => [String(s.cliente_id), s]))
+  const ultimaByCliente = new Map<string, string>()
+  for (const m of movs ?? []) {
+    const id = String(m.cliente_id)
+    if (!ultimaByCliente.has(id)) ultimaByCliente.set(id, String(m.created_at))
+  }
+
+  let rows: CashbackClienteWebRow[] = (clientes ?? []).map((c) => {
+    const s = saldoByCliente.get(String(c.id))
+    return {
+      cliente_id: String(c.id),
+      nome: String(c.nome ?? ''),
+      cpf_cnpj: (c.cpf_cnpj as string | null) ?? null,
+      telefone: (c.telefone as string | null) ?? null,
+      saldo_disponivel: Number(s?.saldo_disponivel) || 0,
+      saldo_expirado_acumulado: Number(s?.saldo_expirado_acumulado) || 0,
+      total_gerado: Number(s?.total_gerado) || 0,
+      total_utilizado: Number(s?.total_utilizado) || 0,
+      bloqueado: Number(s?.bloqueado) || 0,
+      ultima_mov: ultimaByCliente.get(String(c.id)) ?? null,
+    }
+  })
+
+  const q = opts.q?.trim().toLowerCase() ?? ''
+  if (q) {
+    const qDigits = q.replace(/\D/g, '')
+    rows = rows.filter(
+      (r) =>
+        r.nome.toLowerCase().includes(q) ||
+        (qDigits && onlyDocDigits(r.cpf_cnpj).includes(qDigits)) ||
+        (r.telefone ?? '').toLowerCase().includes(q)
+    )
+  }
+  if (opts.filtro === 'com_saldo') rows = rows.filter((r) => r.saldo_disponivel > 0.001)
+  if (opts.filtro === 'sem_saldo') rows = rows.filter((r) => r.saldo_disponivel <= 0.001)
+
+  const byNome = (a: CashbackClienteWebRow, b: CashbackClienteWebRow) => a.nome.localeCompare(b.nome, 'pt-BR')
+  const ordem = opts.ordem ?? 'nome'
+  rows.sort((a, b) => {
+    if (ordem === 'saldo_desc') return b.saldo_disponivel - a.saldo_disponivel || byNome(a, b)
+    if (ordem === 'mov_desc') return (b.ultima_mov ?? '').localeCompare(a.ultima_mov ?? '') || byNome(a, b)
+    if (ordem === 'cpf') return (a.cpf_cnpj ?? '').localeCompare(b.cpf_cnpj ?? '') || byNome(a, b)
+    return byNome(a, b)
+  })
+  return rows.slice(0, 300)
+}
+
+export async function getSaldoCashbackClienteWeb(empresaId: string, clienteId: string) {
+  const [{ data: s, error }, { data: creditos, error: crErr }, cfg] = await Promise.all([
+    supabase.from('cashback_saldos').select('*').eq('empresa_id', empresaId).eq('cliente_id', clienteId).maybeSingle(),
+    supabase
+      .from('cashback_creditos')
+      .select('valor_restante, expira_em, status')
+      .eq('empresa_id', empresaId)
+      .eq('cliente_id', clienteId)
+      .eq('status', 'ATIVO')
+      .gt('valor_restante', 0),
+    getCashbackConfig(empresaId).catch(() => null),
+  ])
+  if (error) throw error
+  if (crErr) throw crErr
+
+  const agora = Date.now()
+  const alertaMs = (cfg?.dias_alerta_expiracao || 7) * 86_400_000
+  let prestes = 0
+  let proxima: string | null = null
+  for (const c of creditos ?? []) {
+    if (!c.expira_em) continue
+    const t = new Date(String(c.expira_em)).getTime()
+    if (t <= agora) continue
+    if (t <= agora + alertaMs) prestes += Number(c.valor_restante) || 0
+    if (!proxima || t < new Date(proxima).getTime()) proxima = String(c.expira_em)
+  }
+
+  return {
+    saldo_disponivel: Number(s?.saldo_disponivel) || 0,
+    saldo_expirado_acumulado: Number(s?.saldo_expirado_acumulado) || 0,
+    total_gerado: Number(s?.total_gerado) || 0,
+    total_utilizado: Number(s?.total_utilizado) || 0,
+    bloqueado: Number(s?.bloqueado) === 1,
+    prestes_expirar: Math.round(prestes * 100) / 100,
+    proxima_expiracao: proxima,
+  }
+}
+
+export async function listCashbackMovimentacoesWeb(empresaId: string, clienteId: string, limit = 200) {
+  const { data, error } = await supabase
+    .from('cashback_movimentacoes')
+    .select('id, tipo, origem, venda_id, valor, saldo_disponivel_apos, observacao, created_at')
+    .eq('empresa_id', empresaId)
+    .eq('cliente_id', clienteId)
+    .order('created_at', { ascending: false })
+    .limit(limit)
+  if (error) throw error
+  return (data ?? []).map((m) => ({
+    ...m,
+    valor: Number(m.valor) || 0,
+    saldo_disponivel_apos: m.saldo_disponivel_apos != null ? Number(m.saldo_disponivel_apos) : null,
+  }))
+}
+
+export async function listCashbackCreditosClienteWeb(empresaId: string, clienteId: string, limit = 300) {
+  const { data, error } = await supabase
+    .from('cashback_creditos')
+    .select('id, venda_id_origem, valor_inicial, valor_restante, expira_em, status, created_at')
+    .eq('empresa_id', empresaId)
+    .eq('cliente_id', clienteId)
+    .order('created_at', { ascending: false })
+    .limit(limit)
+  if (error) throw error
+  return (data ?? []).map((c) => ({
+    ...c,
+    valor_inicial: Number(c.valor_inicial) || 0,
+    valor_restante: Number(c.valor_restante) || 0,
+  }))
+}
+
+export async function relatorioCashbackWeb(empresaId: string) {
+  const { data, error } = await supabase
+    .from('cashback_movimentacoes')
+    .select('tipo, valor')
+    .eq('empresa_id', empresaId)
+  if (error) throw error
+  const soma = (tipo: string) =>
+    Math.round((data ?? []).filter((m) => m.tipo === tipo).reduce((s, m) => s + (Number(m.valor) || 0), 0) * 100) / 100
+  return {
+    total_gerado: soma('CREDITO_VENDA'),
+    total_usado: soma('DEBITO_USO'),
+    total_expirado: soma('EXPIRACAO'),
+    total_ajuste_credito: soma('AJUSTE_CREDITO'),
+    total_ajuste_debito: soma('AJUSTE_DEBITO'),
+  }
+}

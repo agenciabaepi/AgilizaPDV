@@ -37,7 +37,15 @@ import { defaultModulosRecord } from './modulos'
 import type { ModuloId } from './modulos'
 import { getPlano, PLANO_TRIAL } from './planos'
 import { contasPagarApi } from './contas-pagar-api'
-import { getCashbackConfig, updateCashbackConfig } from './cashback-web-api'
+import {
+  getCashbackConfig,
+  getSaldoCashbackClienteWeb,
+  listCashbackClientesWeb,
+  listCashbackCreditosClienteWeb,
+  listCashbackMovimentacoesWeb,
+  relatorioCashbackWeb,
+  updateCashbackConfig,
+} from './cashback-web-api'
 import {
   precoCamposMudaram,
   registrarProdutoPrecoHistorico,
@@ -3655,20 +3663,20 @@ export const webElectronAPI: Window['electronAPI'] = {
     listRegras: async () => [],
     createRegra: async () => ({}),
     deleteRegra: async () => false,
-    getSaldoCliente: async () => null,
+    getSaldoCliente: async (empresaId: string, clienteId: string) =>
+      getSaldoCashbackClienteWeb(empresaId, clienteId),
     getSaldoCpf: async () => null,
-    listMovimentacoes: async () => [],
-    listCreditosCliente: async () => [],
-    listClientes: async () => [],
+    listMovimentacoes: async (empresaId: string, clienteId: string, limit?: number) =>
+      listCashbackMovimentacoesWeb(empresaId, clienteId, limit),
+    listCreditosCliente: async (empresaId: string, clienteId: string, limit?: number) =>
+      listCashbackCreditosClienteWeb(empresaId, clienteId, limit),
+    listClientes: async (
+      empresaId: string,
+      opts?: Parameters<typeof listCashbackClientesWeb>[1]
+    ) => listCashbackClientesWeb(empresaId, opts),
     ajusteManual: async () => ({ ok: false }),
     setBloqueio: async () => ({ ok: false }),
-    relatorio: async () => ({
-      total_gerado: 0,
-      total_usado: 0,
-      total_expirado: 0,
-      total_ajuste_credito: 0,
-      total_ajuste_debito: 0,
-    }),
+    relatorio: async (empresaId: string) => relatorioCashbackWeb(empresaId),
   },
 
   // ── Etiquetas ─────────────────────────────────────────────────────────────
