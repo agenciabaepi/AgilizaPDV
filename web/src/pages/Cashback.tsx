@@ -2,7 +2,9 @@ import { useState, useEffect, useCallback } from 'react'
 import { useAuth } from '../hooks/useAuth'
 import { Layout } from '../components/Layout'
 import { PageTitle, Card, CardBody, Button, Input, Alert, Select, Dialog, useOperationToast } from '../components/ui'
-import { Users, Settings, Ban, Unlock } from 'lucide-react'
+import { Users, Settings, Ban, Unlock, MessageCircle } from 'lucide-react'
+import { linkWhatsAppLembreteCashback } from '../lib/cashback-mensagem'
+import { getLojaOnlinePublicBaseUrl } from '../lib/loja-online'
 import type { VendaDetalhes } from '../vite-env'
 
 type Tab = 'config' | 'clientes'
@@ -86,6 +88,8 @@ export function Cashback() {
   const [ordem, setOrdem] = useState<string>('nome')
   const [detalheId, setDetalheId] = useState<string | null>(null)
   const [detalheNome, setDetalheNome] = useState('')
+  const [detalheTelefone, setDetalheTelefone] = useState<string | null>(null)
+  const [lojaInfo, setLojaInfo] = useState<{ nome: string | null; contaUrl: string | null }>({ nome: null, contaUrl: null })
   const [detalheOpen, setDetalheOpen] = useState(false)
   const [saldo, setSaldo] = useState<SaldoResumo | null>(null)
   const [movs, setMovs] = useState<MovRow[]>([])
@@ -159,6 +163,33 @@ export function Cashback() {
   }, [empresaId, api, detalheId, op])
 
   useEffect(() => {
+    if (!empresaId) return
+    const getConfig = window.electronAPI?.empresas?.getConfig
+    if (typeof getConfig !== 'function') return
+    let cancelled = false
+    getConfig(empresaId)
+      .then((c) => {
+        if (cancelled || !c) return
+        const cfgLoja = c as unknown as {
+          razao_social?: string | null
+          loja_online_ativa?: number | null
+          loja_online_slug?: string | null
+          loja_online_titulo?: string | null
+          loja_online_dominio_custom?: string | null
+        }
+        const lojaAtiva = Number(cfgLoja.loja_online_ativa) === 1 && !!cfgLoja.loja_online_slug?.trim()
+        setLojaInfo({
+          nome: cfgLoja.loja_online_titulo?.trim() || cfgLoja.razao_social?.trim() || null,
+          contaUrl: lojaAtiva ? `${getLojaOnlinePublicBaseUrl(cfgLoja)}/conta` : null,
+        })
+      })
+      .catch(() => undefined)
+    return () => {
+      cancelled = true
+    }
+  }, [empresaId])
+
+  useEffect(() => {
     loadConfig()
   }, [loadConfig])
 
@@ -202,6 +233,7 @@ export function Cashback() {
   const abrirDetalhe = (c: ClienteCashRow) => {
     setDetalheId(c.cliente_id)
     setDetalheNome(c.nome)
+    setDetalheTelefone(c.telefone)
     setDetalheOpen(true)
   }
 
@@ -505,9 +537,22 @@ export function Cashback() {
                     <td>R$ {Number(c.saldo_disponivel).toFixed(2)}</td>
                     <td>R$ {Number(c.saldo_expirado_acumulado).toFixed(2)}</td>
                     <td>
-                      <Button type="button" variant="secondary" size="sm" onClick={() => abrirDetalhe(c)}>
-                        Detalhes
-                      </Button>
+                      <div className="cashback-row-actions">
+                        <Button type="button" variant="secondary" size="sm" onClick={() => abrirDetalhe(c)}>
+                          Detalhes
+                        </Button>
+                        {Number(c.saldo_disponivel) > 0 && c.telefone ? (
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            size="sm"
+                            title="Abre os detalhes com o botão para avisar no WhatsApp"
+                            onClick={() => abrirDetalhe(c)}
+                          >
+                            <MessageCircle size={14} /> Avisar
+                          </Button>
+                        ) : null}
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -555,6 +600,26 @@ export function Cashback() {
                   <Alert>Cliente sem documento ou sem movimentações de cashback.</Alert>
                 )}
                 <div className="cashback-actions-row">
+                  {saldo && saldo.saldo_disponivel > 0 ? (
+                    detalheTelefone ? (
+                      <a
+                        className="btn btn--primary btn--sm cashback-whatsapp-btn"
+                        href={linkWhatsAppLembreteCashback(detalheTelefone, {
+                          nome: detalheNome,
+                          saldo: saldo.saldo_disponivel,
+                          creditos,
+                          lojaNome: lojaInfo.nome,
+                          contaUrl: lojaInfo.contaUrl,
+                        })}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        <MessageCircle size={16} /> Avisar no WhatsApp
+                      </a>
+                    ) : (
+                      <span className="cashback-whatsapp-sem-telefone">Cliente sem telefone para avisar no WhatsApp.</span>
+                    )
+                  ) : null}
                   <Button type="button" variant={saldo?.bloqueado ? 'secondary' : 'primary'} size="sm" onClick={toggleBloqueio}>
                     {saldo?.bloqueado ? <Unlock size={16} /> : <Ban size={16} />}
                     {saldo?.bloqueado ? 'Desbloquear' : 'Bloquear programa'}
