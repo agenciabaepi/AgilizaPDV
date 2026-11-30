@@ -26716,3 +26716,8 @@ div[style*="overflow: hidden"]:has(> table) {
 .loja-catalogo-grid--joog-3 .loja-joog-rate-count {
   font-size: 10px;
 }
+
+/* Minha conta › Parceiros (cliente vira parceiro UGC com a mesma conta) */
+.loja-store-conta-parceiro { max-width: 480px; }
+.loja-store-conta-parceiro h2 { font-size: var(--text-lg); margin: 0 0 var(--space-2); }
+.loja-store-cashback-box.loja-store-conta-parceiro { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); }

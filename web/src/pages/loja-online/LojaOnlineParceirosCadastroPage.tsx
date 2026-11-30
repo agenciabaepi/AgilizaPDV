@@ -65,6 +65,10 @@ export function LojaOnlineParceirosCadastroPage() {
     <div className="loja-store-page loja-store-auth">
       <h1>Cadastro de parceiro</h1>
       <p className="loja-store-auth-sub">Preencha seus dados. A loja aprova o cadastro antes da liberação.</p>
+      <p className="input-hint">
+        Já tem conta na loja? Use o mesmo e-mail e a mesma senha, ou ative em{' '}
+        <Link to={link('conta')}>Minha conta › Parceiros</Link>.
+      </p>
       <form onSubmit={handleSubmit} className="loja-store-auth-form">
         <label className="input-wrap">
           <span className="input-label">Nome</span>

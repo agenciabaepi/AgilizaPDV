@@ -10,6 +10,7 @@ import {
 import {
   loginLojaOnlineUgcCriador,
   registerLojaOnlineUgcCriador,
+  tornarClienteParceiroUgc,
   updateLojaOnlineUgcCriadorPerfil,
 } from '../lib/loja-online-ugc-api'
 import type { LojaOnlineUgcCriadorSession } from '../lib/loja-online-types'
@@ -30,6 +31,11 @@ type LojaOnlineUgcAuthContextValue = {
     pix_chave?: string
   }) => Promise<boolean>
   logout: () => void
+  /** Cliente logado na loja vira (ou entra como) parceiro com a mesma conta. */
+  ativarComContaLoja: (
+    clienteId: string,
+    extras?: { instagram?: string; tiktok?: string; youtube?: string; pix_chave?: string }
+  ) => Promise<LojaOnlineUgcCriadorSession>
   updateLocal: (patch: Partial<LojaOnlineUgcCriadorSession>) => void
   updateProfile: (patch: {
     nome?: string
@@ -116,6 +122,19 @@ export function LojaOnlineUgcAuthProvider({ children }: { children: ReactNode })
 
   const logout = useCallback(() => persist(null), [persist])
 
+  const ativarComContaLoja = useCallback(
+    async (
+      clienteId: string,
+      extras?: { instagram?: string; tiktok?: string; youtube?: string; pix_chave?: string }
+    ) => {
+      if (!empresaId) throw new Error('Loja não carregada.')
+      const session = await tornarClienteParceiroUgc({ empresaId, clienteId, ...extras })
+      persist(session)
+      return session
+    },
+    [empresaId, persist]
+  )
+
   const updateLocal = useCallback(
     (patch: Partial<LojaOnlineUgcCriadorSession>) => {
       setCriador((prev) => {
@@ -146,8 +165,8 @@ export function LojaOnlineUgcAuthProvider({ children }: { children: ReactNode })
   )
 
   const value = useMemo(
-    () => ({ criador, loading, login, register, logout, updateLocal, updateProfile }),
-    [criador, loading, login, register, logout, updateLocal, updateProfile]
+    () => ({ criador, loading, login, register, logout, ativarComContaLoja, updateLocal, updateProfile }),
+    [criador, loading, login, register, logout, ativarComContaLoja, updateLocal, updateProfile]
   )
 
   return <LojaOnlineUgcAuthContext.Provider value={value}>{children}</LojaOnlineUgcAuthContext.Provider>

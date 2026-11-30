@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
-import { CheckCircle, Heart, LogOut, Package, UserRound, Wallet } from 'lucide-react'
+import { CheckCircle, Heart, LogOut, Megaphone, Package, UserRound, Wallet } from 'lucide-react'
 import { LojaOnlineContaDados } from '../../components/loja-online/LojaOnlineContaDados'
+import { LojaOnlineContaParceiro } from '../../components/loja-online/LojaOnlineContaParceiro'
 import { sincronizarPagamentosLojaOnline } from '../../lib/loja-online-pagamentos-api'
 import {
   fetchLojaOnlineFavoritos,
@@ -16,7 +17,7 @@ import { useLojaOnlineStore } from '../../hooks/useLojaOnlineStore'
 import { useLojaOnlineClienteAuth } from '../../hooks/useLojaOnlineClienteAuth'
 import { LojaOnlinePedidoListCard } from '../../components/loja-online/LojaOnlinePedidoListCard'
 
-type ContaTab = 'pedidos' | 'dados' | 'cashback' | 'favoritos'
+type ContaTab = 'pedidos' | 'dados' | 'cashback' | 'favoritos' | 'parceiros'
 
 function readPedidoCelebracao(searchParams: URLSearchParams): string | null {
   if (searchParams.get('pagamento') !== 'confirmado') return null
@@ -176,10 +177,17 @@ export function LojaOnlineContaPage() {
         <button type="button" className={tab === 'favoritos' ? 'is-active' : ''} onClick={() => setTab('favoritos')}>
           <Heart size={16} /> Favoritos
         </button>
+        {Number(store?.loja_online_ugc_ativo) === 1 && (
+          <button type="button" className={tab === 'parceiros' ? 'is-active' : ''} onClick={() => setTab('parceiros')}>
+            <Megaphone size={16} /> Parceiros
+          </button>
+        )}
       </nav>
 
       {tab === 'dados' ? (
         <LojaOnlineContaDados />
+      ) : tab === 'parceiros' ? (
+        <LojaOnlineContaParceiro />
       ) : loading ? (
         <p className="loja-catalogo-empty">Carregando…</p>
       ) : tab === 'pedidos' ? (
