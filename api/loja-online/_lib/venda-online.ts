@@ -53,6 +53,14 @@ function normalizeDocDigits(raw: string | null | undefined): string | null {
   return null
 }
 
+/** CPF da compra sem cadastro: coluna `cliente_cpf` ou, sem a migration, o texto "CPF: ..." das observações. */
+function cpfConvidadoDoPedido(pedido: PedidoRow): string | null {
+  return (
+    normalizeDocDigits(pedido.cliente_cpf) ??
+    normalizeDocDigits(pedido.observacoes?.match(/CPF:\s*([\d.\-/]+)/i)?.[1] ?? null)
+  )
+}
+
 /**
  * Compra sem cadastro (convidado): localiza ou cria o cliente no cadastro do sistema
  * pelos dados do pedido (CPF primeiro, depois e-mail). Mesma regra de `ensureClientePdvForOnline` no web.
@@ -67,8 +75,7 @@ async function ensureClientePdvConvidado(
   if (!nome) return null
 
   const obs = pedido.observacoes ?? ''
-  const cpfNorm =
-    normalizeDocDigits(pedido.cliente_cpf) ?? normalizeDocDigits(obs.match(/CPF:\s*([\d.\-/]+)/i)?.[1] ?? null)
+  const cpfNorm = cpfConvidadoDoPedido(pedido)
   if (!cpfNorm && !email) return null
   const endereco =
     pedido.cliente_endereco?.trim() ||
@@ -475,13 +482,19 @@ async function criarVendaFromPedidoOnline(
   }
   if (pagErr) throw new Error(`Falha ao registrar pagamento: ${pagErr.message}`)
 
-  if (Number(cfgLoja?.loja_online_cashback_ativo) === 1 && clientePdvId && pedido.cliente_id) {
-    const { data: cliRow } = await supabase
-      .from('loja_online_clientes')
-      .select('cpf_cnpj')
-      .eq('id', pedido.cliente_id)
-      .maybeSingle()
-    const cpfNorm = normalizeDocDigits(cliRow?.cpf_cnpj as string | null)
+  if (Number(cfgLoja?.loja_online_cashback_ativo) === 1 && clientePdvId) {
+    let cpfNorm: string | null = null
+    if (pedido.cliente_id) {
+      const { data: cliRow } = await supabase
+        .from('loja_online_clientes')
+        .select('cpf_cnpj')
+        .eq('id', pedido.cliente_id)
+        .maybeSingle()
+      cpfNorm = normalizeDocDigits(cliRow?.cpf_cnpj as string | null)
+    } else {
+      // Compra sem cadastro: o cliente foi criado/vinculado pelo CPF do pedido.
+      cpfNorm = cpfConvidadoDoPedido(pedido)
+    }
     if (cpfNorm) {
       const gerado = await gerarCashbackPedidoOnline(supabase, {
         empresaId: pedido.empresa_id,
