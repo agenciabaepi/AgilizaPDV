@@ -2255,6 +2255,30 @@ export function Pdv() {
                         <span className="pdv-kbd">F2</span>
                       </Button>
                     </div>
+
+                    {cart.length > 0 && (
+                      <div className="pdv-vitrine-venda" aria-label="Produtos na venda">
+                        <span className="pdv-vitrine-venda-titulo">Na venda</span>
+                        <ul className="pdv-vitrine-venda-grid">
+                          {[...cart].reverse().map((i) => {
+                            const img = i.imagem ?? produtoImagens[i.produto_id] ?? null
+                            return (
+                              <li key={i.produto_id} className="pdv-vitrine-venda-item" title={i.descricao}>
+                                <div className="pdv-vitrine-venda-img">
+                                  {img ? <img src={img} alt={i.descricao} decoding="async" /> : <ProdutoPlaceholder />}
+                                  {i.quantidade !== 1 && (
+                                    <span className="pdv-vitrine-venda-qtd">
+                                      {Number.isInteger(i.quantidade) ? i.quantidade : i.quantidade.toFixed(3).replace('.', ',')}x
+                                    </span>
+                                  )}
+                                </div>
+                                <span className="pdv-vitrine-venda-nome">{i.descricao}</span>
+                              </li>
+                            )
+                          })}
+                        </ul>
+                      </div>
+                    )}
                   </div>
                 </section>
               </div>
