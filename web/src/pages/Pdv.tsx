@@ -10,7 +10,6 @@ import {
   usuarioPodeSerVendedor,
 } from '../lib/usuario-vendedor'
 import { deveEmitirCupomFiscalAutomatico } from '../lib/cupom-fiscal-auto'
-import { impressaoDiretaAtiva } from '../lib/impressao-agente'
 import { peekProdutosCatalogo } from '../lib/web-electron-api'
 import { fetchProdutoVariacoesFilhos } from '../lib/produto-variacoes-api'
 import { labelCombinacao, parseVariacaoEixos, parseVariacaoValores } from '../lib/produto-variacoes'
@@ -295,6 +294,8 @@ export function Pdv() {
   const [imprimindoId, setImprimindoId] = useState<string | null>(null)
   const [ultimaVendaId, setUltimaVendaId] = useState<string | null>(null)
   const [cupomPreviewModalAberto, setCupomPreviewModalAberto] = useState(false)
+  /** Botão "Imprimir" da pré-visualização: recebe o foco para confirmar com Enter. */
+  const imprimirPreviewBtnRef = useRef<HTMLButtonElement>(null)
   const [ultimaVendaNfceEmitida, setUltimaVendaNfceEmitida] = useState(false)
   const [cupomPreviewHtml, setCupomPreviewHtml] = useState<string | null>(null)
   const [cupomPreviewLoading, setCupomPreviewLoading] = useState(false)
@@ -910,6 +911,13 @@ export function Pdv() {
     }
   }, [cupomPreviewModalAberto, ultimaVendaId, ultimaVendaNfceEmitida])
 
+  // Foco no "Imprimir" assim que ele for liberado (durante a emissão da NFC-e fica desabilitado).
+  useEffect(() => {
+    if (!cupomPreviewModalAberto || cupomPreviewLoading || emitindoNfceId === ultimaVendaId) return
+    const t = window.setTimeout(() => imprimirPreviewBtnRef.current?.focus(), 50)
+    return () => window.clearTimeout(t)
+  }, [cupomPreviewModalAberto, cupomPreviewLoading, emitindoNfceId, ultimaVendaId])
+
   const updateCartItem = (produtoId: string, upd: Partial<CartItem>) => {
     setCart((prev) =>
       prev
@@ -1193,12 +1201,7 @@ export function Pdv() {
       op.saved('NFC-e emitida automaticamente.')
       setNfceModalMessage({ type: 'success', text: 'NFC-e emitida automaticamente.' })
       setUltimaVendaNfceEmitida(true)
-      const printResult = await window.electronAPI.cupom.imprimirNfce(vendaId)
-      if (!printResult.ok) {
-        const em = printResult.error ?? 'Erro ao imprimir cupom fiscal.'
-        op.error(em)
-        setNfceModalMessage({ type: 'error', text: em })
-      }
+      // Não imprime sozinho: a pré-visualização mostra o cupom fiscal e imprime só ao confirmar (economiza papel).
       if (empresaId && window.electronAPI?.vendas) {
         const { dataInicio, dataFim } = getHojeRange()
         window.electronAPI.vendas
@@ -1284,16 +1287,10 @@ export function Pdv() {
       setVendedorId('')
       setVendedorModalAberto(true)
       // Com o Agiliza Impressão ligado neste computador, o cupom sai direto, sem pré-visualização.
-      // A NFC-e começa já, em paralelo com a checagem da impressão direta.
-      const nfcePromise = emitirNfceAutomaticoSeAplicavel(venda.id, pagamentosFinalizados)
-      const direto = await impressaoDiretaAtiva(empresaId)
-      if (!direto) setCupomPreviewModalAberto(true)
-      void (async () => {
-        const nfce = await nfcePromise
-        if (!direto) return
-        if (nfce === 'nao_aplica') await handleImprimir(venda.id)
-        else if (nfce === 'falhou') setCupomPreviewModalAberto(true)
-      })()
+      // Sempre abre a pré-visualização: o cupom só é impresso quando o operador confirma (Enter ou botão),
+      // para não gastar papel em toda venda. Com o Agiliza Impressão ligado, a confirmação manda direto para ele.
+      setCupomPreviewModalAberto(true)
+      void emitirNfceAutomaticoSeAplicavel(venda.id, pagamentosFinalizados)
     } catch (err) {
       op.failed(err, 'Erro ao finalizar venda.')
       setErro(err instanceof Error ? err.message : 'Erro ao finalizar venda.')
@@ -1561,7 +1558,6 @@ export function Pdv() {
         op.saved('NFC-e emitida com sucesso.')
         setNfceModalMessage({ type: 'success', text: 'NFC-e emitida com sucesso.' })
         setUltimaVendaNfceEmitida(true)
-        await handleImprimirCupomFiscal(vendaId)
         if (empresaId && window.electronAPI?.vendas) {
           const { dataInicio, dataFim } = getHojeRange()
           window.electronAPI.vendas
@@ -2989,6 +2985,7 @@ export function Pdv() {
               variant="primary"
               size="md"
               leftIcon={<Printer size={18} />}
+              ref={imprimirPreviewBtnRef}
               onClick={() =>
                 ultimaVendaId &&
                 (ultimaVendaNfceEmitida
