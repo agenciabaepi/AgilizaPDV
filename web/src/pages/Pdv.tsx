@@ -1169,12 +1169,13 @@ export function Pdv() {
     vendaId: string,
     pagamentos: { forma: string; valor: number }[]
   ): Promise<'nao_aplica' | 'emitida' | 'falhou'> => {
+    // A configuração já está carregada na tela; só busca de novo se ainda não houver (economiza ~1 s por venda).
     let config: EmpresaConfig | null | undefined = empresaConfig
-    if (empresaId && window.electronAPI?.empresas?.getConfig) {
+    if (!config && empresaId && window.electronAPI?.empresas?.getConfig) {
       try {
         config = (await window.electronAPI.empresas.getConfig(empresaId)) ?? config
       } catch {
-        // mantém config em cache
+        // segue sem config
       }
     }
     if (!deveEmitirCupomFiscalAutomatico(config, pagamentos)) return 'nao_aplica'
@@ -1283,10 +1284,12 @@ export function Pdv() {
       setVendedorId('')
       setVendedorModalAberto(true)
       // Com o Agiliza Impressão ligado neste computador, o cupom sai direto, sem pré-visualização.
+      // A NFC-e começa já, em paralelo com a checagem da impressão direta.
+      const nfcePromise = emitirNfceAutomaticoSeAplicavel(venda.id, pagamentosFinalizados)
       const direto = await impressaoDiretaAtiva(empresaId)
       if (!direto) setCupomPreviewModalAberto(true)
       void (async () => {
-        const nfce = await emitirNfceAutomaticoSeAplicavel(venda.id, pagamentosFinalizados)
+        const nfce = await nfcePromise
         if (!direto) return
         if (nfce === 'nao_aplica') await handleImprimir(venda.id)
         else if (nfce === 'falhou') setCupomPreviewModalAberto(true)

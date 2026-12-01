@@ -1725,6 +1725,23 @@ async function webGetVendaDetalhes(vendaId: string): Promise<VendaDetalhes | nul
   }
 }
 
+let rpcFinalizarVendaDisponivel = true
+
+/** null = função ainda não existe no banco (usa o caminho antigo); erro de negócio vira exceção com a mesma mensagem. */
+async function finalizarVendaViaRpc(payload: Record<string, unknown>): Promise<Venda | null> {
+  if (!rpcFinalizarVendaDisponivel) return null
+  const { data, error } = await supabase.rpc('pdv_finalizar_venda', { p: payload })
+  if (error) {
+    const msg = error.message ?? ''
+    if (error.code === 'PGRST202' || /could not find the function|pdv_finalizar_venda/i.test(msg)) {
+      rpcFinalizarVendaDisponivel = false
+      return null
+    }
+    throw new Error(msg.startsWith('Não há caixa') || msg.startsWith('Adicione') ? msg : `Falha ao registrar venda: ${msg}`)
+  }
+  return rowToVenda(data as Record<string, unknown>)
+}
+
 async function webFinalizarVenda(data: FinalizarVendaInput): Promise<Venda> {
   const empresa_id = data.empresa_id
   const usuario_id = data.usuario_id
@@ -1778,9 +1795,35 @@ async function webFinalizarVenda(data: FinalizarVendaInput): Promise<Venda> {
   }
 
   const vendaId = crypto.randomUUID()
-  const numero = await webNextNumeroVenda(empresa_id)
   const vendaAPrazoFlag = temPrazo ? 1 : 0
   const dataVencimentoSql = temPrazo ? data.data_vencimento!.trim() : null
+
+  // Caminho rápido: a venda inteira numa única chamada/transação (web/sql/supabase-pdv-finalizar-venda-rpc.sql).
+  // Sem a função no banco, segue o caminho antigo abaixo (várias idas ao banco).
+  const viaRpc = await finalizarVendaViaRpc({
+    venda_id: vendaId,
+    empresa_id,
+    usuario_id,
+    cliente_id: data.cliente_id ?? null,
+    subtotal,
+    desconto_total: descontoTotal,
+    total,
+    troco,
+    venda_a_prazo: vendaAPrazoFlag,
+    data_vencimento: dataVencimentoSql,
+    itens: data.itens.map((item) => ({
+      produto_id: item.produto_id,
+      descricao: item.descricao,
+      preco_unitario: item.preco_unitario,
+      quantidade: item.quantidade,
+      desconto: item.desconto ?? 0,
+      total: item.preco_unitario * item.quantidade - (item.desconto ?? 0),
+    })),
+    pagamentos: data.pagamentos.map((pag) => ({ forma: pag.forma, valor: pag.valor })),
+  })
+  if (viaRpc) return viaRpc
+
+  const numero = await webNextNumeroVenda(empresa_id)
 
   const { error: vendaErr } = await supabase.from('vendas').insert({
     id: vendaId,
