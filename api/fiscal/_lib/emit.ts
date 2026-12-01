@@ -61,6 +61,13 @@ function parseProt(first: unknown): {
   }
 }
 
+/**
+ * Certificado em memória enquanto a função estiver ativa ("quente"): evita baixar do Storage e
+ * descriptografar a senha a cada nota. Confere se o arquivo no Storage mudou (storage_path) a cada uso.
+ */
+const CERT_CACHE_MS = 10 * 60 * 1000
+const certCache = new Map<string, { storagePath: string; senhaEncrypted: string; senha: string; buf: Buffer; at: number }>()
+
 async function loadCertToTemp(empresaId: string): Promise<{ certPath: string; certSenha: string; cleanup: () => void } | { error: string }> {
   const supabase = getSupabase()
   const { data, error } = await supabase
@@ -71,15 +78,27 @@ async function loadCertToTemp(empresaId: string): Promise<{ certPath: string; ce
   if (error || !data?.storage_path) {
     return { error: 'Certificado digital não instalado. Envie o PFX em Configurações de Notas Fiscais.' }
   }
-  const senha = data.senha_encrypted ? await decryptCertSenha(empresaId, String(data.senha_encrypted)) : null
-  if (!senha) return { error: 'Não foi possível descriptografar a senha do certificado.' }
-
-  const { data: fileData, error: dlErr } = await supabase.storage.from(CERT_BUCKET).download(String(data.storage_path))
-  if (dlErr || !fileData) return { error: dlErr?.message || 'Erro ao baixar certificado.' }
+  const storagePath = String(data.storage_path)
+  const senhaEncrypted = String(data.senha_encrypted ?? '')
+  let cached = certCache.get(empresaId)
+  if (
+    !cached ||
+    cached.storagePath !== storagePath ||
+    cached.senhaEncrypted !== senhaEncrypted ||
+    Date.now() - cached.at > CERT_CACHE_MS
+  ) {
+    const senha = senhaEncrypted ? await decryptCertSenha(empresaId, senhaEncrypted) : null
+    if (!senha) return { error: 'Não foi possível descriptografar a senha do certificado.' }
+    const { data: fileData, error: dlErr } = await supabase.storage.from(CERT_BUCKET).download(storagePath)
+    if (dlErr || !fileData) return { error: dlErr?.message || 'Erro ao baixar certificado.' }
+    cached = { storagePath, senhaEncrypted, senha, buf: Buffer.from(await fileData.arrayBuffer()), at: Date.now() }
+    certCache.set(empresaId, cached)
+  }
+  const senha = cached.senha
+  const buf = cached.buf
 
   const dir = mkdtempSync(join(tmpdir(), 'agiliza-cert-'))
   const certPath = join(dir, 'cert.pfx')
-  const buf = Buffer.from(await fileData.arrayBuffer())
   writeFileSync(certPath, buf)
   return {
     certPath,
@@ -138,20 +157,41 @@ async function loadVendaContext(vendaId: string, empresaId: string) {
 }
 
 export async function emitirNfceWeb(vendaId: string, empresaId: string): Promise<EmitResult> {
+  // Certificado e dados da venda em paralelo (antes: um depois do outro).
+  const certPromise = loadCertToTemp(empresaId).catch((e: unknown) => ({
+    error: e instanceof Error ? e.message : String(e),
+  }))
   const ctx = await loadVendaContext(vendaId, empresaId)
-  if ('error' in ctx) return { ok: false, error: ctx.error }
+  if ('error' in ctx) {
+    void certPromise.then((c) => ('cleanup' in c ? c.cleanup() : undefined))
+    return { ok: false, error: ctx.error }
+  }
 
+  const descartarCert = () => void certPromise.then((c) => ('cleanup' in c ? c.cleanup() : undefined))
   const { venda, fiscal, empresa, itens, pagamentos, produtoById } = ctx
   if (!fiscal.csc_nfce?.trim() || !fiscal.csc_id_nfce?.trim()) {
+    descartarCert()
     return { ok: false, error: 'Configure o CSC e o ID do token em Notas Fiscais.' }
   }
-  if (!empresa.cnpj?.replace(/\D/g, '')) return { ok: false, error: 'CNPJ da empresa não configurado.' }
-  if (!itens.length) return { ok: false, error: 'Venda sem itens.' }
-  if (!pagamentos.length) return { ok: false, error: 'Venda sem pagamentos.' }
+  if (!empresa.cnpj?.replace(/\D/g, '')) {
+    descartarCert()
+    return { ok: false, error: 'CNPJ da empresa não configurado.' }
+  }
+  if (!itens.length) {
+    descartarCert()
+    return { ok: false, error: 'Venda sem itens.' }
+  }
+  if (!pagamentos.length) {
+    descartarCert()
+    return { ok: false, error: 'Venda sem pagamentos.' }
+  }
 
   const supabase = getSupabase()
   const { data: existing } = await supabase.from('venda_nfce').select('status').eq('venda_id', vendaId).maybeSingle()
-  if (existing?.status === 'AUTORIZADA') return { ok: false, error: 'Esta venda já possui NFC-e autorizada.' }
+  if (existing?.status === 'AUTORIZADA') {
+    descartarCert()
+    return { ok: false, error: 'Esta venda já possui NFC-e autorizada.' }
+  }
 
   const numeroNfce = fiscal.ultimo_numero_nfce + 1
   const now = new Date().toISOString()
@@ -160,7 +200,7 @@ export async function emitirNfceWeb(vendaId: string, empresaId: string): Promise
     { onConflict: 'venda_id' }
   )
 
-  const cert = await loadCertToTemp(empresaId)
+  const cert = await certPromise
   if ('error' in cert) {
     await supabase.from('venda_nfce').update({ status: 'ERRO', mensagem_sefaz: cert.error, updated_at: now }).eq('venda_id', vendaId)
     return { ok: false, error: cert.error }
@@ -212,29 +252,30 @@ export async function emitirNfceWeb(vendaId: string, empresaId: string): Promise
       return { ok: false, error: msg }
     }
 
-    let xmlSupabasePath: string | null = null
-    if (xmlAutorizado && chave) {
-      xmlSupabasePath = `${empresaId}/${chave}.xml`
-      await supabase.storage.from(NFCE_XML_BUCKET).upload(xmlSupabasePath, Buffer.from(xmlAutorizado, 'utf-8'), {
-        upsert: true,
-        contentType: 'application/xml',
-      })
-    }
+    const xmlSupabasePath: string | null = xmlAutorizado && chave ? `${empresaId}/${chave}.xml` : null
 
-    await supabase.from('venda_nfce').update({
-      status: 'AUTORIZADA',
-      chave,
-      protocolo,
-      mensagem_sefaz: xMotivo,
-      xml_supabase_path: xmlSupabasePath,
-      updated_at: now,
-    }).eq('venda_id', vendaId)
-
-    await supabase.from('empresas_config').upsert({
-      empresa_id: empresaId,
-      ultimo_numero_nfce: numeroNfce,
-      updated_at: now,
-    }, { onConflict: 'empresa_id' })
+    // XML, status da nota e último número em paralelo (antes: um depois do outro).
+    await Promise.all([
+      xmlSupabasePath
+        ? supabase.storage.from(NFCE_XML_BUCKET).upload(xmlSupabasePath, Buffer.from(xmlAutorizado!, 'utf-8'), {
+            upsert: true,
+            contentType: 'application/xml',
+          })
+        : Promise.resolve(),
+      supabase.from('venda_nfce').update({
+        status: 'AUTORIZADA',
+        chave,
+        protocolo,
+        mensagem_sefaz: xMotivo,
+        xml_supabase_path: xmlSupabasePath,
+        updated_at: now,
+      }).eq('venda_id', vendaId),
+      supabase.from('empresas_config').upsert({
+        empresa_id: empresaId,
+        ultimo_numero_nfce: numeroNfce,
+        updated_at: now,
+      }, { onConflict: 'empresa_id' }),
+    ])
 
     return { ok: true, chave: chave ?? undefined, protocolo: protocolo ?? undefined }
   } catch (err) {
