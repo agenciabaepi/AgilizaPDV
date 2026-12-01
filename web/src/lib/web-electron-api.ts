@@ -2,7 +2,7 @@
  * Implementação da electronAPI usando Supabase diretamente para o modo web (browser).
  * Injeta window.electronAPI quando o app não está rodando dentro do Electron.
  */
-import { supabase } from './supabase'
+import { definirTokenSessao, supabase } from './supabase'
 import { createTtlCache } from './ttl-cache'
 import { invalidateLojaOnlineCatalogCache } from './loja-online-catalog-cache'
 import {
@@ -728,6 +728,38 @@ function rowToUsuarioSession(row: Record<string, unknown>): UsuarioSession {
     modulos_json: (row.modulos_json as string | null) ?? null,
     created_at: String(row.created_at ?? ''),
   }
+}
+
+/**
+ * Login no servidor (api/auth/login-painel): confere a senha lá e devolve um token assinado com a empresa,
+ * usado nas consultas ao Supabase. Retorna null quando o servidor ainda não está pronto (rota ausente no
+ * localhost, segredo não configurado, falha de rede) — aí vale o login antigo, no navegador.
+ * Senha errada ou usuário inexistente viram erro, como antes.
+ */
+async function loginPainelNoServidor(email: string, senha: string): Promise<UsuarioSession | null> {
+  let r: Response
+  try {
+    r = await fetch('/api/auth/login-painel', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, senha }),
+    })
+  } catch {
+    return null
+  }
+  if (r.status === 401) {
+    const j = (await r.json().catch(() => ({}))) as { error?: string }
+    throw new Error(j.error || 'E-mail ou senha incorretos.')
+  }
+  if (!r.ok) return null
+  const j = (await r.json().catch(() => null)) as {
+    usuario?: Record<string, unknown>
+    token?: string
+    expiresAt?: number
+  } | null
+  if (!j?.usuario || !j.token || !j.expiresAt) return null
+  definirTokenSessao({ token: j.token, expiresAt: j.expiresAt })
+  return rowToUsuarioSession(j.usuario)
 }
 
 async function authenticateByEmail(email: string, senha: string): Promise<UsuarioSession> {
@@ -3695,7 +3727,8 @@ export const webElectronAPI: Window['electronAPI'] = {
   // ── Auth ──────────────────────────────────────────────────────────────────
   auth: {
     login: async (email: string, senha: string): Promise<UsuarioSession | null> => {
-      const session = await authenticateByEmail(email, senha)
+      const viaServidor = await loginPainelNoServidor(email, senha)
+      const session = viaServidor ?? (await authenticateByEmail(email, senha))
       saveSession(session)
       return session
     },
@@ -3840,7 +3873,10 @@ export const webElectronAPI: Window['electronAPI'] = {
         return base
       }
     },
-    logout: async (): Promise<void> => saveSession(null),
+    logout: async (): Promise<void> => {
+      saveSession(null)
+      definirTokenSessao(null)
+    },
   },
 
   // ── Backup ───────────────────────────────────────────────────────────────

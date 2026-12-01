@@ -19,6 +19,10 @@
     "api/loja-online/**/*.ts": {
       "maxDuration": 60,
       "memory": 512
+    },
+    "api/auth/**/*.ts": {
+      "maxDuration": 15,
+      "memory": 512
     }
   },
   "rewrites": [
