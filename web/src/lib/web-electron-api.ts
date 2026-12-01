@@ -48,6 +48,7 @@ import {
   relatorioCashbackWeb,
   updateCashbackConfig,
 } from './cashback-web-api'
+import { subirBase64EmTexto } from './produto-midias-storage'
 import {
   precoCamposMudaram,
   registrarProdutoPrecoHistorico,
@@ -867,6 +868,23 @@ function rowToVenda(r: Record<string, unknown>): Venda {
 
 const PRODUTOS_LIST_TTL_MS = 90_000
 const PRODUTOS_SESSION_TTL_MS = 120_000
+/**
+ * Imagens de categoria iam em base64 para o banco (5 imagens = ~600 KB em toda consulta).
+ * Agora sobem para o Storage e a coluna guarda só o link.
+ */
+function temImagemBase64Categoria(d: object): boolean {
+  const r = d as { imagem?: unknown; loja_online_capa?: unknown }
+  return [r.imagem, r.loja_online_capa].some((v) => typeof v === 'string' && v.includes('data:image/'))
+}
+
+async function subirImagensCategoriaParaStorage<T extends object>(d: T, empresaId: string | undefined): Promise<T> {
+  if (!empresaId || !temImagemBase64Categoria(d)) return d
+  const r = { ...d } as T & { imagem?: string | null; loja_online_capa?: string | null }
+  if (r.imagem !== undefined) r.imagem = await subirBase64EmTexto(r.imagem, empresaId)
+  if (r.loja_online_capa !== undefined) r.loja_online_capa = await subirBase64EmTexto(r.loja_online_capa, empresaId)
+  return r
+}
+
 const PRODUTOS_SESSION_PREFIX = 'agiliza.produtos.catalogo.v2.'
 
 const produtosListCache = createTtlCache<Produto[]>(PRODUTOS_LIST_TTL_MS)
@@ -1946,7 +1964,7 @@ export const webElectronAPI: Window['electronAPI'] = {
       if (d.endereco !== undefined) configUpdates.endereco = d.endereco
       if (d.telefone !== undefined) configUpdates.telefone = d.telefone
       if (d.email !== undefined) configUpdates.email = d.email
-      if (d.logo !== undefined) configUpdates.logo = d.logo
+      if (d.logo !== undefined) configUpdates.logo = await subirBase64EmTexto(d.logo, empresaId)
       if (d.cor_primaria !== undefined) configUpdates.cor_primaria = d.cor_primaria
       if ((d as { impressora_cupom?: unknown }).impressora_cupom !== undefined) {
         configUpdates.impressora_cupom = (d as { impressora_cupom?: unknown }).impressora_cupom
@@ -3007,6 +3025,7 @@ export const webElectronAPI: Window['electronAPI'] = {
       return parts.join(' > ')
     },
     create: async (d) => {
+      d = await subirImagensCategoriaParaStorage(d, (d as { empresa_id?: string }).empresa_id)
       const { data, error } = await supabase
         .from('categorias')
         .insert({ ...d, id: crypto.randomUUID() })
@@ -3018,6 +3037,10 @@ export const webElectronAPI: Window['electronAPI'] = {
       return row as Categoria
     },
     update: async (id, d) => {
+      if (temImagemBase64Categoria(d)) {
+        const { data: atual } = await supabase.from('categorias').select('empresa_id').eq('id', id).maybeSingle()
+        d = await subirImagensCategoriaParaStorage(d, (atual?.empresa_id as string | undefined) ?? undefined)
+      }
       const { data, error } = await supabase
         .from('categorias')
         .update(d)
