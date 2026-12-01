@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from 'crypto'
 import type { VercelRequest } from '@vercel/node'
 import { getSupabaseAdmin } from './supabase'
 import type { OpcaoFreteCorreios } from './frete-types'
+import { gravarSegredos } from './segredos'
 
 export const MELHOR_ENVIO_PAC_ID = 1
 export const MELHOR_ENVIO_SEDEX_ID = 2
@@ -319,15 +320,15 @@ export async function saveMelhorEnvioAuth(
   auth: MelhorEnvioStoredAuth,
   sandbox?: boolean
 ): Promise<void> {
-  const supabase = getSupabaseAdmin()
-  const payload: Record<string, unknown> = {
-    loja_online_melhor_envio_token: serializeMelhorEnvioAuth(auth),
-  }
+  // Token vai para a tabela de segredos (fora do alcance da chave pública).
+  await gravarSegredos(empresaId, { loja_online_melhor_envio_token: serializeMelhorEnvioAuth(auth) })
   if (sandbox !== undefined) {
-    payload.loja_online_melhor_envio_sandbox = sandbox ? 1 : 0
+    const { error } = await getSupabaseAdmin()
+      .from('empresas_config')
+      .update({ loja_online_melhor_envio_sandbox: sandbox ? 1 : 0 })
+      .eq('empresa_id', empresaId)
+    if (error) throw error
   }
-  const { error } = await supabase.from('empresas_config').update(payload).eq('empresa_id', empresaId)
-  if (error) throw error
 }
 
 function parseQuoteValue(q: MelhorEnvioQuote): number {

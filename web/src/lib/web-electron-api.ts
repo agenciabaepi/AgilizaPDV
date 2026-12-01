@@ -3,6 +3,7 @@
  * Injeta window.electronAPI quando o app não está rodando dentro do Electron.
  */
 import { definirTokenSessao, supabase } from './supabase'
+import { gravarSegredosLoja, type ColunaSegredoLoja } from './segredos-loja-api'
 import { createTtlCache } from './ttl-cache'
 import { invalidateLojaOnlineCatalogCache } from './loja-online-catalog-cache'
 import {
@@ -1934,6 +1935,8 @@ export const webElectronAPI: Window['electronAPI'] = {
       // Atualiza `empresas` (nome/cnpj) e `empresas_config` (fiscal/design/etc) separadamente.
       const empresaUpdates: Record<string, unknown> = {}
       const configUpdates: Record<string, unknown> = {}
+      /** Tokens de integração: vão pelo servidor para a tabela que a chave pública não lê. */
+      const segredosLoja: Partial<Record<ColunaSegredoLoja, string>> = {}
 
       if (d.nome !== undefined) empresaUpdates.nome = d.nome
       if (d.cnpj !== undefined) empresaUpdates.cnpj = d.cnpj
@@ -2039,7 +2042,7 @@ export const webElectronAPI: Window['electronAPI'] = {
         configUpdates.loja_online_pag_asaas = d.loja_online_pag_asaas ? 1 : 0
       }
       if (d.loja_online_asaas_api_key !== undefined && d.loja_online_asaas_api_key?.trim()) {
-        configUpdates.loja_online_asaas_api_key = d.loja_online_asaas_api_key.trim()
+        segredosLoja.loja_online_asaas_api_key = d.loja_online_asaas_api_key.trim()
         configUpdates.loja_online_asaas_pronto = 1
       }
       if (d.loja_online_asaas_sandbox !== undefined) {
@@ -2052,7 +2055,7 @@ export const webElectronAPI: Window['electronAPI'] = {
         configUpdates.loja_online_mercadopago_public_key = d.loja_online_mercadopago_public_key?.trim() || null
       }
       if (d.loja_online_mercadopago_access_token !== undefined && d.loja_online_mercadopago_access_token?.trim()) {
-        configUpdates.loja_online_mercadopago_access_token = d.loja_online_mercadopago_access_token.trim()
+        segredosLoja.loja_online_mercadopago_access_token = d.loja_online_mercadopago_access_token.trim()
         configUpdates.loja_online_mp_pronto = 1
       }
       if (d.loja_online_mp_pronto !== undefined) {
@@ -2093,7 +2096,7 @@ export const webElectronAPI: Window['electronAPI'] = {
         configUpdates.loja_online_frete_cidade_nome = d.loja_online_frete_cidade_nome?.trim() || null
       }
       if (d.loja_online_melhor_envio_token !== undefined && d.loja_online_melhor_envio_token?.trim()) {
-        configUpdates.loja_online_melhor_envio_token = d.loja_online_melhor_envio_token.trim()
+        segredosLoja.loja_online_melhor_envio_token = d.loja_online_melhor_envio_token.trim()
       }
       if (d.loja_online_melhor_envio_sandbox !== undefined) {
         configUpdates.loja_online_melhor_envio_sandbox = d.loja_online_melhor_envio_sandbox ? 1 : 0
@@ -2226,6 +2229,9 @@ export const webElectronAPI: Window['electronAPI'] = {
       if (d.modulos !== undefined) {
         configUpdates.modulos_json = JSON.stringify(d.modulos)
       }
+
+      // Antes de gravar o resto: sem sessão do servidor, avisa para entrar de novo e não salva pela metade.
+      if (Object.keys(segredosLoja).length > 0) await gravarSegredosLoja(segredosLoja)
 
       if (Object.keys(empresaUpdates).length > 0) {
         const { error: errEmpresa } = await supabase

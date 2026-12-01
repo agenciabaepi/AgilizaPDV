@@ -1,6 +1,7 @@
 import type { VercelRequest } from '@vercel/node'
 import { createHmac, timingSafeEqual } from 'crypto'
 import { getSupabaseAdmin } from './supabase'
+import { gravarSegredos, lerSegredos } from './segredos'
 
 const GRAPH_VERSION = 'v21.0'
 const GRAPH_BASE = `https://graph.facebook.com/${GRAPH_VERSION}`
@@ -121,22 +122,18 @@ export async function loadMetaAuth(empresaId: string): Promise<{
   const supabase = getSupabaseAdmin()
   const { data } = await supabase
     .from('empresas_config')
-    .select('loja_online_meta_oauth_token, loja_online_meta_ad_account_id')
+    .select('loja_online_meta_ad_account_id')
     .eq('empresa_id', empresaId)
     .maybeSingle()
+  const segredos = await lerSegredos(empresaId)
   return {
-    auth: parseStoredMetaAuth(data?.loja_online_meta_oauth_token),
+    auth: parseStoredMetaAuth(segredos.loja_online_meta_oauth_token),
     adAccountId: data?.loja_online_meta_ad_account_id?.trim() || null,
   }
 }
 
 export async function saveMetaAuth(empresaId: string, auth: MetaOAuthStored): Promise<void> {
-  const supabase = getSupabaseAdmin()
-  const { error } = await supabase
-    .from('empresas_config')
-    .update({ loja_online_meta_oauth_token: serializeMetaAuth(auth) })
-    .eq('empresa_id', empresaId)
-  if (error) throw new Error(error.message)
+  await gravarSegredos(empresaId, { loja_online_meta_oauth_token: serializeMetaAuth(auth) })
 }
 
 export async function saveMetaAdAccount(empresaId: string, adAccountId: string | null): Promise<void> {
@@ -147,24 +144,20 @@ export async function saveMetaAdAccount(empresaId: string, adAccountId: string |
     : null
   const { error } = await supabase
     .from('empresas_config')
-    .update({
-      loja_online_meta_ad_account_id: adAccountId,
-      ...(nextAuth ? { loja_online_meta_oauth_token: serializeMetaAuth(nextAuth) } : {}),
-    })
+    .update({ loja_online_meta_ad_account_id: adAccountId })
     .eq('empresa_id', empresaId)
   if (error) throw new Error(error.message)
+  if (nextAuth) await gravarSegredos(empresaId, { loja_online_meta_oauth_token: serializeMetaAuth(nextAuth) })
 }
 
 export async function clearMetaAuth(empresaId: string): Promise<void> {
   const supabase = getSupabaseAdmin()
   const { error } = await supabase
     .from('empresas_config')
-    .update({
-      loja_online_meta_oauth_token: null,
-      loja_online_meta_ad_account_id: null,
-    })
+    .update({ loja_online_meta_ad_account_id: null })
     .eq('empresa_id', empresaId)
   if (error) throw new Error(error.message)
+  await gravarSegredos(empresaId, { loja_online_meta_oauth_token: null })
 }
 
 export function buildMetaAuthorizeUrl(input: {

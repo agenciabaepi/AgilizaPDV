@@ -19,6 +19,7 @@ import {
 } from './mercadopago'
 import { formaPagamentoFromMercadoPago, type PagamentoMeioVenda } from './pagamento-meio'
 import { getAppBaseUrl, getLojaConfigByEmpresaId, getLojaConfigBySlug, type LojaPagamentoConfig } from './config'
+import { mesclarSegredos } from './segredos'
 
 type PedidoRow = {
   id: string
@@ -652,8 +653,8 @@ export async function handleMercadoPagoWebhook(paymentId: string) {
     .select('empresa_id, loja_online_mercadopago_access_token')
     .eq('loja_online_pag_mercadopago', 1)
 
-  for (const cfg of configs.data ?? []) {
-    const token = (cfg as { loja_online_mercadopago_access_token: string | null }).loja_online_mercadopago_access_token?.trim()
+  for (const cfg of await mesclarSegredos((configs.data ?? []) as Array<{ empresa_id: string; loja_online_mercadopago_access_token: string | null }>)) {
+    const token = cfg.loja_online_mercadopago_access_token?.trim()
     if (!token) continue
     try {
       const payment = await getMercadoPagoPayment(token, paymentId)
