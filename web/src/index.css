@@ -26726,3 +26726,12 @@ div[style*="overflow: hidden"]:has(> table) {
 .cashback-row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 .cashback-whatsapp-btn { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
 .cashback-whatsapp-sem-telefone { font-size: var(--text-sm); color: var(--color-text-muted, #6b7280); align-self: center; }
+
+/* Tela carregando enquanto a página (carregada sob demanda) chega */
+.rota-carregando {
+  margin: 0;
+  padding: 48px 24px;
+  text-align: center;
+  color: var(--color-text-muted, #6b7280);
+  font-size: var(--text-sm, 14px);
+}

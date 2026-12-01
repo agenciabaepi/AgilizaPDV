@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, HashRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider } from './hooks/useAuth'
 import { SubscriptionProvider } from './hooks/useSubscription'
@@ -12,61 +13,82 @@ import { SuporteOnly } from './components/SuporteOnly'
 import { AdminOnly } from './components/AdminOnly'
 import { ToastProvider } from './components/ui'
 import { Login } from './pages/Login'
-import { Cadastro } from './pages/Cadastro'
-import { Dashboard } from './pages/Dashboard'
-import { Produtos } from './pages/Produtos'
-import { ProdutoCadastro } from './pages/ProdutoCadastro'
-import { CategoriasLayout } from './pages/categorias/CategoriasLayout'
-import { CategoriasArvore } from './pages/categorias/CategoriasArvore'
-import { MapaProdutosCategoria } from './pages/categorias/MapaProdutosCategoria'
-import { MarcasLayout } from './pages/marcas/MarcasLayout'
-import { MarcasLista } from './pages/marcas/MarcasLista'
-import { MapaMarcasProdutos } from './pages/marcas/MapaMarcasProdutos'
-import { Estoque } from './pages/Estoque'
-import { Clientes } from './pages/Clientes'
-import { Fornecedores } from './pages/Fornecedores'
-import { Caixa } from './pages/Caixa'
-import { Pdv } from './pages/Pdv'
-import { Vendas } from './pages/Vendas'
-import { Nfce } from './pages/Nfce'
-import { Nfe } from './pages/Nfe'
-import { NfeCriar } from './pages/NfeCriar'
-import { FluxoCaixa } from './pages/FluxoCaixa'
-import { ContasPagar } from './pages/ContasPagar'
-import { ContasReceber } from './pages/ContasReceber'
-import { ConfiguracoesSistema } from './pages/ConfiguracoesSistema'
-import { ConfigurarLoja } from './pages/ConfigurarLoja'
-import { CriarEmpresaSuporte } from './pages/CriarEmpresaSuporte'
-import { EmpresasSuporte } from './pages/EmpresasSuporte'
-import { ConfiguracoesLoja } from './pages/ConfiguracoesLoja'
-import { ConfiguracoesNotasFiscais } from './pages/ConfiguracoesNotasFiscais'
-import { ConfiguracoesImpressoras } from './pages/ConfiguracoesImpressoras'
-import { ProdutoSaude } from './pages/ProdutoSaude'
-import { Etiquetas } from './pages/Etiquetas'
-import { Usuarios } from './pages/Usuarios'
-import { ConfiguracoesUsuario } from './pages/ConfiguracoesUsuario'
-import { Cashback } from './pages/Cashback'
-import { Comissoes } from './pages/Comissoes'
-import { Demonstrativos } from './pages/Demonstrativos'
 import { LandingPage } from './pages/LandingPage'
-import { QuemSomosPage } from './pages/QuemSomosPage'
-import { ContatoPage } from './pages/ContatoPage'
-import { PoliticaPrivacidadePage } from './pages/PoliticaPrivacidadePage'
-import { TermosServicoPage } from './pages/TermosServicoPage'
-import { LojaOnlineConfig } from './pages/LojaOnlineConfig'
-import { LojaOnlineAdminLayout } from './pages/loja-online-admin/LojaOnlineAdminLayout'
-import { LojaOnlineApp, LojaOnlinePathWrapper } from './pages/LojaOnlineApp'
-import { Assinatura } from './pages/Assinatura'
-import { Onboarding } from './pages/Onboarding'
 import { SaasAuthProvider } from './hooks/useSaasAuth'
 import { SaasProtectedRoute } from './components/SaasProtectedRoute'
-import { SaasLogin } from './pages/saas/SaasLogin'
-import { SaasDashboard } from './pages/saas/SaasDashboard'
-import { SaasEmpresaDetalhe } from './pages/saas/SaasEmpresaDetalhe'
-import { SaasPlanos } from './pages/saas/SaasPlanos'
 import { PlanosProvider } from './hooks/usePlanos'
 import { getLojaSlugFromHostname, isLojaOnlineCustomDomainHost } from './lib/loja-online'
 import { isPublicLegalPath, normalizePublicPath } from './lib/public-legal'
+
+/*
+ * Telas carregadas sob demanda: antes as 51 páginas iam num arquivo só (~1,5 MB de JS),
+ * baixado e processado até para abrir só o PDV. Login e página inicial seguem no carregamento principal.
+ */
+const Cadastro = lazy(() => import('./pages/Cadastro').then((m) => ({ default: m.Cadastro })))
+const Dashboard = lazy(() => import('./pages/Dashboard').then((m) => ({ default: m.Dashboard })))
+const Produtos = lazy(() => import('./pages/Produtos').then((m) => ({ default: m.Produtos })))
+const ProdutoCadastro = lazy(() => import('./pages/ProdutoCadastro').then((m) => ({ default: m.ProdutoCadastro })))
+const CategoriasLayout = lazy(() => import('./pages/categorias/CategoriasLayout').then((m) => ({ default: m.CategoriasLayout })))
+const CategoriasArvore = lazy(() => import('./pages/categorias/CategoriasArvore').then((m) => ({ default: m.CategoriasArvore })))
+const MapaProdutosCategoria = lazy(() => import('./pages/categorias/MapaProdutosCategoria').then((m) => ({ default: m.MapaProdutosCategoria })))
+const MarcasLayout = lazy(() => import('./pages/marcas/MarcasLayout').then((m) => ({ default: m.MarcasLayout })))
+const MarcasLista = lazy(() => import('./pages/marcas/MarcasLista').then((m) => ({ default: m.MarcasLista })))
+const MapaMarcasProdutos = lazy(() => import('./pages/marcas/MapaMarcasProdutos').then((m) => ({ default: m.MapaMarcasProdutos })))
+const Estoque = lazy(() => import('./pages/Estoque').then((m) => ({ default: m.Estoque })))
+const Clientes = lazy(() => import('./pages/Clientes').then((m) => ({ default: m.Clientes })))
+const Fornecedores = lazy(() => import('./pages/Fornecedores').then((m) => ({ default: m.Fornecedores })))
+const Caixa = lazy(() => import('./pages/Caixa').then((m) => ({ default: m.Caixa })))
+const Pdv = lazy(() => import('./pages/Pdv').then((m) => ({ default: m.Pdv })))
+const Vendas = lazy(() => import('./pages/Vendas').then((m) => ({ default: m.Vendas })))
+const Nfce = lazy(() => import('./pages/Nfce').then((m) => ({ default: m.Nfce })))
+const Nfe = lazy(() => import('./pages/Nfe').then((m) => ({ default: m.Nfe })))
+const NfeCriar = lazy(() => import('./pages/NfeCriar').then((m) => ({ default: m.NfeCriar })))
+const FluxoCaixa = lazy(() => import('./pages/FluxoCaixa').then((m) => ({ default: m.FluxoCaixa })))
+const ContasPagar = lazy(() => import('./pages/ContasPagar').then((m) => ({ default: m.ContasPagar })))
+const ContasReceber = lazy(() => import('./pages/ContasReceber').then((m) => ({ default: m.ContasReceber })))
+const ConfiguracoesSistema = lazy(() => import('./pages/ConfiguracoesSistema').then((m) => ({ default: m.ConfiguracoesSistema })))
+const ConfigurarLoja = lazy(() => import('./pages/ConfigurarLoja').then((m) => ({ default: m.ConfigurarLoja })))
+const CriarEmpresaSuporte = lazy(() => import('./pages/CriarEmpresaSuporte').then((m) => ({ default: m.CriarEmpresaSuporte })))
+const EmpresasSuporte = lazy(() => import('./pages/EmpresasSuporte').then((m) => ({ default: m.EmpresasSuporte })))
+const ConfiguracoesLoja = lazy(() => import('./pages/ConfiguracoesLoja').then((m) => ({ default: m.ConfiguracoesLoja })))
+const ConfiguracoesNotasFiscais = lazy(() => import('./pages/ConfiguracoesNotasFiscais').then((m) => ({ default: m.ConfiguracoesNotasFiscais })))
+const ConfiguracoesImpressoras = lazy(() => import('./pages/ConfiguracoesImpressoras').then((m) => ({ default: m.ConfiguracoesImpressoras })))
+const ProdutoSaude = lazy(() => import('./pages/ProdutoSaude').then((m) => ({ default: m.ProdutoSaude })))
+const Etiquetas = lazy(() => import('./pages/Etiquetas').then((m) => ({ default: m.Etiquetas })))
+const Usuarios = lazy(() => import('./pages/Usuarios').then((m) => ({ default: m.Usuarios })))
+const ConfiguracoesUsuario = lazy(() => import('./pages/ConfiguracoesUsuario').then((m) => ({ default: m.ConfiguracoesUsuario })))
+const Cashback = lazy(() => import('./pages/Cashback').then((m) => ({ default: m.Cashback })))
+const Comissoes = lazy(() => import('./pages/Comissoes').then((m) => ({ default: m.Comissoes })))
+const Demonstrativos = lazy(() => import('./pages/Demonstrativos').then((m) => ({ default: m.Demonstrativos })))
+const QuemSomosPage = lazy(() => import('./pages/QuemSomosPage').then((m) => ({ default: m.QuemSomosPage })))
+const ContatoPage = lazy(() => import('./pages/ContatoPage').then((m) => ({ default: m.ContatoPage })))
+const PoliticaPrivacidadePage = lazy(() => import('./pages/PoliticaPrivacidadePage').then((m) => ({ default: m.PoliticaPrivacidadePage })))
+const TermosServicoPage = lazy(() => import('./pages/TermosServicoPage').then((m) => ({ default: m.TermosServicoPage })))
+const LojaOnlineConfig = lazy(() => import('./pages/LojaOnlineConfig').then((m) => ({ default: m.LojaOnlineConfig })))
+const LojaOnlineAdminLayout = lazy(() => import('./pages/loja-online-admin/LojaOnlineAdminLayout').then((m) => ({ default: m.LojaOnlineAdminLayout })))
+const LojaOnlineApp = lazy(() => import('./pages/LojaOnlineApp').then((m) => ({ default: m.LojaOnlineApp })))
+const LojaOnlinePathWrapper = lazy(() => import('./pages/LojaOnlineApp').then((m) => ({ default: m.LojaOnlinePathWrapper })))
+const Assinatura = lazy(() => import('./pages/Assinatura').then((m) => ({ default: m.Assinatura })))
+const Onboarding = lazy(() => import('./pages/Onboarding').then((m) => ({ default: m.Onboarding })))
+const SaasLogin = lazy(() => import('./pages/saas/SaasLogin').then((m) => ({ default: m.SaasLogin })))
+const SaasDashboard = lazy(() => import('./pages/saas/SaasDashboard').then((m) => ({ default: m.SaasDashboard })))
+const SaasEmpresaDetalhe = lazy(() => import('./pages/saas/SaasEmpresaDetalhe').then((m) => ({ default: m.SaasEmpresaDetalhe })))
+const SaasPlanos = lazy(() => import('./pages/saas/SaasPlanos').then((m) => ({ default: m.SaasPlanos })))
+
+/** PDV e Dashboard são as telas mais abertas: baixa em segundo plano quando o navegador estiver ocioso. */
+if (typeof window !== 'undefined') {
+  const prefetch = () => {
+    void import('./pages/Pdv')
+    void import('./pages/Dashboard')
+  }
+  const w = window as Window & { requestIdleCallback?: (cb: () => void) => number }
+  if (w.requestIdleCallback) w.requestIdleCallback(prefetch)
+  else window.setTimeout(prefetch, 2000)
+}
+
+function RotaCarregando() {
+  return <p className="rota-carregando">Carregando…</p>
+}
 
 function TenantRoute({
   children,
@@ -95,7 +117,8 @@ function SaasApp() {
       <ToastProvider>
         <PlanosProvider>
           <SaasAuthProvider>
-            <Routes>
+            <Suspense fallback={<RotaCarregando />}>
+<Routes>
               <Route path="/saas/login" element={<SaasLogin />} />
               <Route
                 path="/saas"
@@ -123,6 +146,7 @@ function SaasApp() {
               />
               <Route path="*" element={<Navigate to="/saas" replace />} />
             </Routes>
+</Suspense>
           </SaasAuthProvider>
         </PlanosProvider>
       </ToastProvider>
@@ -139,7 +163,8 @@ function AdminApp() {
           <OnboardingProvider>
           <SubscriptionProvider>
             <EmpresaThemeProvider>
-            <Routes>
+            <Suspense fallback={<RotaCarregando />}>
+<Routes>
               <Route path="/" element={<LandingPage />} />
               <Route path="/quem-somos" element={<QuemSomosPage />} />
               <Route path="/contato" element={<ContatoPage />} />
@@ -256,6 +281,7 @@ function AdminApp() {
               <Route path="/financeiro/demonstrativos" element={<TenantRoute><Demonstrativos /></TenantRoute>} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
+</Suspense>
             </EmpresaThemeProvider>
           </SubscriptionProvider>
           </OnboardingProvider>
@@ -277,11 +303,19 @@ export default function App() {
     (window.location.hash.startsWith('#/saas') || window.location.pathname.startsWith('/saas'))
 
   if (lojaSlug) {
-    return <LojaOnlineApp slug={lojaSlug} mode="subdomain" />
+    return (
+      <Suspense fallback={<RotaCarregando />}>
+        <LojaOnlineApp slug={lojaSlug} mode="subdomain" />
+      </Suspense>
+    )
   }
 
   if (customDomainHost) {
-    return <LojaOnlineApp hostname={customDomainHost} mode="subdomain" />
+    return (
+      <Suspense fallback={<RotaCarregando />}>
+        <LojaOnlineApp hostname={customDomainHost} mode="subdomain" />
+      </Suspense>
+    )
   }
 
   if (
@@ -302,11 +336,13 @@ export default function App() {
 function LegalPublicApp() {
   return (
     <BrowserRouter>
-      <Routes>
+      <Suspense fallback={<RotaCarregando />}>
+<Routes>
         <Route path="/politica-privacidade" element={<PoliticaPrivacidadePage />} />
         <Route path="/termos-servico" element={<TermosServicoPage />} />
         <Route path="*" element={<Navigate to="/politica-privacidade" replace />} />
       </Routes>
+</Suspense>
     </BrowserRouter>
   )
 }
