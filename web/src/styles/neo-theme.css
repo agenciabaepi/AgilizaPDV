@@ -730,6 +730,31 @@ body {
   border-radius: 10px;
 }
 
+/*
+ * Uma rolagem só (a do modal). Com altura máxima e rolagem própria, o grid espremia
+ * as linhas para caber: os cards de "Todos os produtos" ficavam sem imagem e com o preço cortado.
+ * A busca fica fixa no topo enquanto rola.
+ */
+.pdv-dialog .pdv-panel-grid {
+  max-height: none;
+  overflow: visible;
+}
+.pdv-pro .pdv-produtos-grid {
+  grid-auto-rows: max-content;
+  align-content: start;
+}
+.pdv-pro .pdv-produto-card-img {
+  flex-shrink: 0;
+}
+.pdv-dialog .pdv-panel-produtos > .pdv-search-wrap {
+  position: sticky;
+  top: -20px;
+  z-index: 2;
+  margin-top: -20px;
+  padding: 20px 0 8px;
+  background: var(--color-surface);
+}
+
 .pdv-pro .pdv-produto-card {
   border-color: var(--color-border);
   border-radius: 12px;
