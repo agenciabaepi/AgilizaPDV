@@ -1,4 +1,5 @@
 import { getSupabaseAdmin } from './supabase'
+import { mesclarSegredosUm } from './segredos'
 
 export type LojaPagamentoConfig = {
   empresa_id: string
@@ -51,7 +52,7 @@ export async function getLojaConfigBySlug(slug: string): Promise<LojaPagamentoCo
     .eq('loja_online_slug', slug)
     .eq('loja_online_ativa', 1)
     .maybeSingle()
-  if (!full.error) return full.data as LojaPagamentoConfig | null
+  if (!full.error) return mesclarSegredosUm(full.data as LojaPagamentoConfig | null)
   if (!isMissingColumnError(full.error)) throw full.error
   const legacy = await supabase
     .from('empresas_config')
@@ -60,7 +61,7 @@ export async function getLojaConfigBySlug(slug: string): Promise<LojaPagamentoCo
     .eq('loja_online_ativa', 1)
     .maybeSingle()
   if (legacy.error) throw legacy.error
-  return legacy.data as LojaPagamentoConfig | null
+  return mesclarSegredosUm(legacy.data as LojaPagamentoConfig | null)
 }
 
 export async function getLojaConfigByEmpresaId(empresaId: string): Promise<LojaPagamentoConfig | null> {
@@ -70,7 +71,7 @@ export async function getLojaConfigByEmpresaId(empresaId: string): Promise<LojaP
     .select(LOJA_CONFIG_SELECT)
     .eq('empresa_id', empresaId)
     .maybeSingle()
-  if (!full.error) return full.data as LojaPagamentoConfig | null
+  if (!full.error) return mesclarSegredosUm(full.data as LojaPagamentoConfig | null)
   if (!isMissingColumnError(full.error)) throw full.error
   const legacy = await supabase
     .from('empresas_config')
@@ -78,7 +79,7 @@ export async function getLojaConfigByEmpresaId(empresaId: string): Promise<LojaP
     .eq('empresa_id', empresaId)
     .maybeSingle()
   if (legacy.error) throw legacy.error
-  return legacy.data as LojaPagamentoConfig | null
+  return mesclarSegredosUm(legacy.data as LojaPagamentoConfig | null)
 }
 
 export function toPagamentosPublicos(cfg: LojaPagamentoConfig): LojaPagamentosPublicos {

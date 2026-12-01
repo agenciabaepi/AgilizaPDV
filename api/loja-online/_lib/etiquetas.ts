@@ -8,6 +8,7 @@ import {
   saveMelhorEnvioAuth,
   type MelhorEnvioStoredAuth,
 } from './melhor-envio'
+import { mesclarSegredosUm } from './segredos'
 
 export type MelhorEnvioEtiquetaStatus = 'processando' | 'gerada' | 'erro'
 
@@ -198,7 +199,7 @@ export async function gerarEtiquetaPedido(pedidoId: string, empresaId?: string):
     }
   }
 
-  const { data: cfg, error: cfgErr } = await supabase
+  const { data: cfgRaw, error: cfgErr } = await supabase
     .from('empresas_config')
     .select(
       'empresa_id, razao_social, endereco, telefone, email, ie_emitente, loja_online_titulo, loja_online_email_contato, loja_online_whatsapp, loja_online_frete_cep_origem, loja_online_frete_peso_padrao, loja_online_melhor_envio_token, loja_online_melhor_envio_sandbox'
@@ -206,6 +207,7 @@ export async function gerarEtiquetaPedido(pedidoId: string, empresaId?: string):
     .eq('empresa_id', pedido.empresa_id)
     .maybeSingle()
   if (cfgErr) throw cfgErr
+  const cfg = await mesclarSegredosUm(cfgRaw)
   if (!cfg) throw new Error('Configuração da loja não encontrada.')
 
   const { data: empresa } = await supabase
@@ -472,11 +474,12 @@ export async function sincronizarRastreioPedido(
   const existing = String(pedido.melhor_envio_tracking || pedido.codigo_rastreio || '').trim()
   if (existing) return { ok: true, cartId, tracking: existing }
 
-  const { data: cfg } = await supabase
+  const { data: cfgRaw } = await supabase
     .from('empresas_config')
-    .select('loja_online_melhor_envio_token, loja_online_melhor_envio_sandbox')
+    .select('empresa_id, loja_online_melhor_envio_token, loja_online_melhor_envio_sandbox')
     .eq('empresa_id', pedido.empresa_id)
     .maybeSingle()
+  const cfg = await mesclarSegredosUm(cfgRaw)
   if (!cfg) return { ok: false, error: 'Configuração da loja não encontrada.' }
 
   let auth = resolveMelhorEnvioAuth(

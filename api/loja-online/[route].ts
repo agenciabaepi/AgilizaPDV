@@ -4,6 +4,7 @@ type Handler = (req: VercelRequest, res: VercelResponse) => Promise<void> | void
 
 const LOADERS: Record<string, () => Promise<{ default: Handler }>> = {
   'pagamentos-disponiveis': () => import('./_handlers/pagamentos-disponiveis'),
+  segredos: () => import('./_handlers/segredos'),
   'criar-pagamento': () => import('./_handlers/criar-pagamento'),
   'status-pagamento': () => import('./_handlers/status-pagamento'),
   'webhook-asaas': () => import('./_handlers/webhook-asaas'),

@@ -144,6 +144,7 @@ import {
 import { fetchLojaOnlineCategorias, fetchLojaOnlineProdutoCategoriaIds } from '../lib/loja-online-api'
 import { buildLojaOnlineMenuCategorias } from '../lib/loja-online-categorias'
 import { subirBase64EmTexto } from '../lib/produto-midias-storage'
+import { statusSegredosLoja } from '../lib/segredos-loja-api'
 
 function LojaAdminSectionIntro({ section }: { section: LojaOnlineAdminSectionId }) {
   const intro = getLojaOnlineAdminNavItem(section).intro
@@ -486,6 +487,13 @@ export function LojaOnlineConfig() {
           setMpPublicKey(c.loja_online_mercadopago_public_key ?? '')
           setMpTokenConfigured(!!c.loja_online_mercadopago_access_token)
           setMpAccessToken('')
+          // Tokens ficam numa tabela só do servidor: o status vem da API (as colunas antigas ficam vazias).
+          void statusSegredosLoja().then((st) => {
+            if (!st) return
+            setMpTokenConfigured(st.loja_online_mercadopago_access_token)
+            setAsaasKeyConfigured(st.loja_online_asaas_api_key)
+            setMelhorEnvioTokenConfigured(st.loja_online_melhor_envio_token)
+          })
         }
       })
       .catch(() => setConfig(null))
