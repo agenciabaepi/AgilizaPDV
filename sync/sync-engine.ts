@@ -13,6 +13,7 @@ import {
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../electron/supabase-config.generated'
 import { getConfig } from '../electron/config'
 import { compareMirrorDigestSqlite } from './mirror-digest'
+import { fetchMirrorTable } from './pull-fetch'
 
 const MAX_SYNC_ATTEMPTS = 5
 
@@ -801,10 +802,8 @@ export async function pullFromSupabaseIntoSqlite(): Promise<PullFromSupabaseResu
 
   try {
     const rowsByTable: Record<string, Record<string, unknown>[]> = {}
-    for (const { table } of PULL_TABLES) {
-      const { data: rows, error } = await supabase.from(table).select('*')
-      if (error) throw error
-      rowsByTable[table] = (rows ?? []) as Record<string, unknown>[]
+    for (const { table, columns } of PULL_TABLES) {
+      rowsByTable[table] = await fetchMirrorTable(supabase, table, columns)
     }
     const cscBackup = snapshotEmpresasConfigCsc(db)
     db.exec('PRAGMA foreign_keys = OFF')
@@ -974,7 +973,12 @@ let forcePullIntervalId: ReturnType<typeof setInterval> | null = null
 let digestIntervalId: ReturnType<typeof setInterval> | null = null
 
 const POLL_INTERVAL_MS = 15_000
-const FORCE_PULL_INTERVAL_MS = 20_000
+/**
+ * Rede de segurança: pull completo mesmo sem mudança no relógio.
+ * Era a cada 20s (baixava todo o espelho e recarregava a tela sem parar). As mudanças já chegam
+ * pelo relógio (Realtime + polling de 15s) e pela comparação de digest (60s).
+ */
+const FORCE_PULL_INTERVAL_MS = 15 * 60_000
 const DIGEST_INTERVAL_MS = 60_000
 const INITIAL_POLL_DELAY_MS = 3_000
 

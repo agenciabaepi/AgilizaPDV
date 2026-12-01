@@ -4,6 +4,7 @@ import { withTransaction } from './db'
 import { EMPRESAS_CONFIG_PULL_PG_DEFAULTS, type EmpresasConfigMirrorFieldKey } from './empresas-config-mirror'
 import { markAllPendingAsSent } from './outbox'
 import { PULL_FISCAL_MERGE_TABLES, PULL_TABLES, PULL_TABLES_REPLACE, PULL_TABLES_REPLACE_REVERSE } from './pull-tables'
+import { fetchMirrorTable } from './lib/pull-fetch'
 
 const PULL_EMPRESAS_DEF = PULL_TABLES.find((t) => t.table === 'empresas')!
 const PULL_USUARIOS_DEF = PULL_TABLES.find((t) => t.table === 'usuarios')!
@@ -187,10 +188,8 @@ export async function pullFromSupabaseIntoPostgres(): Promise<{ success: boolean
 
   try {
     const rowsByTable: Record<string, Record<string, unknown>[]> = {}
-    for (const { table } of PULL_TABLES) {
-      const { data: rows, error } = await supabase.from(table).select('*')
-      if (error) throw error
-      rowsByTable[table] = (rows ?? []) as Record<string, unknown>[]
+    for (const { table, columns } of PULL_TABLES) {
+      rowsByTable[table] = await fetchMirrorTable(supabase, table, columns)
     }
 
     await withTransaction(async (client) => {
