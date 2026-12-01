@@ -1,0 +1,36 @@
+{
+  "manifest_version": 3,
+  "name": "Agiliza – Avaliações Shopee e Mercado Livre",
+  "version": "1.2.0",
+  "description": "Baixa fotos e vídeos das avaliações de produtos da Shopee e do Mercado Livre num .zip para importar na loja online do AgilizaPDV.",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "downloads"
+  ],
+  "host_permissions": [
+    "https://shopee.com.br/*",
+    "https://*.shopee.com.br/*",
+    "https://*.susercontent.com/*",
+    "https://*.shopee.com/*",
+    "https://agilizapdv.app/*",
+    "https://*.mercadolivre.com.br/*",
+    "https://*.mlstatic.com/*"
+  ],
+  "action": {
+    "default_title": "Baixar avaliações (Shopee / Mercado Livre)",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://shopee.com.br/*"
+      ],
+      "js": [
+        "captura.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    }
+  ]
+}

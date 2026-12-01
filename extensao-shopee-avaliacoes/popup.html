@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Avaliações Shopee e Mercado Livre</title>
+    <style>
+      body { font: 14px system-ui, sans-serif; width: 320px; margin: 0; padding: 14px; color: #222; }
+      h1 { font-size: 15px; margin: 0 0 4px; }
+      p { margin: 0 0 10px; color: #666; font-size: 12px; }
+      label[hidden] { display: none; }
+      label { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0; }
+      select, input[type=number] { width: 130px; padding: 4px; }
+      button { width: 100%; margin-top: 10px; padding: 9px; border: 0; border-radius: 8px; background: #ee4d2d; color: #fff; font-weight: 600; cursor: pointer; }
+      button:disabled { opacity: .6; cursor: default; }
+      #status { margin-top: 10px; font-size: 12px; white-space: pre-wrap; }
+      #status.erro { color: #c0392b; }
+      #atualizacao { background: #fff4e5; border: 1px solid #ffb74d; border-radius: 8px; padding: 8px 10px; margin: 8px 0; font-size: 12px; display: flex; flex-direction: column; gap: 4px; }
+      #atualizacao[hidden] { display: none; }
+      #atualizacao a { color: #ee4d2d; font-weight: 600; }
+      #versaoAtual { color: #999; font-size: 11px; margin-top: 10px; text-align: right; }
+      progress { width: 100%; margin-top: 8px; display: none; }
+    </style>
+  </head>
+  <body>
+    <h1>Avaliações Shopee e Mercado Livre</h1>
+    <div id="atualizacao" hidden>
+      <strong>Nova versão <span id="novaVersao"></span> disponível</strong>
+      <span id="novidades"></span>
+      <a href="#" id="baixarVersao">Baixar atualização</a>
+    </div>
+    <p id="produto">Abra a página de um produto na Shopee ou no Mercado Livre.</p>
+
+    <label>Só avaliações com foto/vídeo <input type="checkbox" id="soMidia" checked /></label>
+    <label id="linhaBrasil" hidden>Só avaliações do Brasil <input type="checkbox" id="soBrasil" checked /></label>
+    <label>Nota mínima
+      <select id="notaMin">
+        <option value="1">1 estrela</option>
+        <option value="3">3 estrelas</option>
+        <option value="4" selected>4 estrelas</option>
+        <option value="5">5 estrelas</option>
+      </select>
+    </label>
+    <label>Período
+      <select id="periodo">
+        <option value="">Qualquer data</option>
+        <option value="mes">Este mês</option>
+        <option value="30">Últimos 30 dias</option>
+        <option value="90">Últimos 3 meses</option>
+        <option value="180">Últimos 6 meses</option>
+        <option value="ano">Este ano</option>
+        <option value="365">Últimos 12 meses</option>
+      </select>
+    </label>
+    <label>Quantidade máxima <input type="number" id="maximo" value="30" min="1" max="500" /></label>
+
+    <button id="baixar" disabled>Baixar .zip</button>
+    <progress id="progresso" value="0" max="1"></progress>
+    <div id="status"></div>
+    <div id="versaoAtual"></div>
+
+    <script src="lib/jszip.min.js"></script>
+    <script src="lib/mux.min.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>
