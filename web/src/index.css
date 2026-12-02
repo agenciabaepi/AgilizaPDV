@@ -11753,6 +11753,43 @@ html.landing-route body::-webkit-scrollbar-thumb:hover {
   color: var(--color-text-secondary);
 }
 
+.pdv-resumo-dia-vendedores {
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: var(--space-3) 0 0;
+  border-top: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--text-xs);
+}
+
+.pdv-resumo-dia-vendedores li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: var(--space-2);
+  align-items: baseline;
+}
+
+.pdv-resumo-dia-vendedor-nome {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-text);
+}
+
+.pdv-resumo-dia-vendedor-qtd {
+  color: var(--color-text-muted);
+}
+
+.pdv-resumo-dia-vendedor-total {
+  font-weight: var(--font-semibold);
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  min-width: 80px;
+}
+
 .pdv-venda-detalhe-vendedor {
   display: flex;
   flex-wrap: wrap;

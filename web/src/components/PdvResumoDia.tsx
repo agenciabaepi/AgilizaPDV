@@ -9,6 +9,8 @@ type Props = {
   vendidoHoje: number
   /** Nome para exibir de um produto (variações já com o nome do produto pai). */
   descreverProduto: (produtoId: string) => string | null
+  /** Vendas concluídas de hoje por vendedor (maior total primeiro). */
+  porVendedor?: { id: string; nome: string; total: number; vendas: number }[]
   /** Muda quando a lista de vendas do dia é recarregada. */
   refreshKey?: unknown
 }
@@ -48,7 +50,7 @@ function AnelMeta({ percentual }: { percentual: number }) {
   )
 }
 
-export function PdvResumoDia({ empresaId, vendidoHoje, descreverProduto, refreshKey }: Props) {
+export function PdvResumoDia({ empresaId, vendidoHoje, descreverProduto, porVendedor = [], refreshKey }: Props) {
   const [metas, setMetas] = useState<Metas>({ mensal: null, diaria: null })
   const [vendidoMes, setVendidoMes] = useState<number | null>(null)
   const [topHoje, setTopHoje] = useState<{ produto_id: string; quantidade: number }[]>([])
@@ -119,6 +121,19 @@ export function PdvResumoDia({ empresaId, vendidoHoje, descreverProduto, refresh
           <p className="pdv-resumo-dia-vazio">
             {carregado ? 'Sem meta diária. Defina as metas no Dashboard.' : 'Carregando...'}
           </p>
+        )}
+        {porVendedor.length > 0 && (
+          <ul className="pdv-resumo-dia-vendedores" aria-label="Vendas de hoje por vendedor">
+            {porVendedor.map((v) => (
+              <li key={v.id}>
+                <span className="pdv-resumo-dia-vendedor-nome">{v.nome}</span>
+                <span className="pdv-resumo-dia-vendedor-qtd">
+                  {v.vendas} venda{v.vendas !== 1 ? 's' : ''}
+                </span>
+                <span className="pdv-resumo-dia-vendedor-total">{formatMoney(v.total)}</span>
+              </li>
+            ))}
+          </ul>
         )}
         {metas.mensal != null && vendidoMes != null && (
           <div className="pdv-resumo-dia-mes">
