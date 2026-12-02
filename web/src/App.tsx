@@ -35,6 +35,7 @@ const MarcasLayout = lazy(() => import('./pages/marcas/MarcasLayout').then((m) =
 const MarcasLista = lazy(() => import('./pages/marcas/MarcasLista').then((m) => ({ default: m.MarcasLista })))
 const MapaMarcasProdutos = lazy(() => import('./pages/marcas/MapaMarcasProdutos').then((m) => ({ default: m.MapaMarcasProdutos })))
 const Estoque = lazy(() => import('./pages/Estoque').then((m) => ({ default: m.Estoque })))
+const ListaCompras = lazy(() => import('./pages/ListaCompras').then((m) => ({ default: m.ListaCompras })))
 const Clientes = lazy(() => import('./pages/Clientes').then((m) => ({ default: m.Clientes })))
 const Fornecedores = lazy(() => import('./pages/Fornecedores').then((m) => ({ default: m.Fornecedores })))
 const Caixa = lazy(() => import('./pages/Caixa').then((m) => ({ default: m.Caixa })))
@@ -262,6 +263,7 @@ function AdminApp() {
                 <Route path="mapa" element={<MapaMarcasProdutos />} />
               </Route>
               <Route path="/estoque" element={<TenantRoute><Estoque /></TenantRoute>} />
+              <Route path="/lista-compras" element={<TenantRoute><ListaCompras /></TenantRoute>} />
               <Route path="/clientes" element={<TenantRoute><Clientes /></TenantRoute>} />
               <Route path="/fornecedores" element={<TenantRoute><Fornecedores /></TenantRoute>} />
               <Route path="/usuarios" element={<TenantRoute><Usuarios /></TenantRoute>} />

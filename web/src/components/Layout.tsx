@@ -29,6 +29,7 @@ import {
   Clock,
   FileSpreadsheet,
   Printer,
+  ListChecks,
 } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import { useSubscription } from '../hooks/useSubscription'
@@ -63,6 +64,7 @@ const PATH_TO_MODULO: Record<string, ModuloId> = {
   '/fornecedores': 'fornecedores',
   '/usuarios': 'usuarios',
   '/estoque': 'estoque',
+  '/lista-compras': 'estoque',
   '/caixa': 'caixa',
   '/vendas': 'vendas',
   '/nfce': 'nfce',
@@ -162,6 +164,7 @@ const ribbonItems: Record<Exclude<TabId, 'pdv'>, { path: string; label: string; 
   ],
   movimentacao: [
     { path: '/estoque', label: 'Estoque', icon: <Warehouse size={20} strokeWidth={1.75} />, modulo: 'estoque' },
+    { path: '/lista-compras', label: 'Lista de compras', icon: <ListChecks size={20} strokeWidth={1.75} />, modulo: 'estoque' },
     { path: '/caixa', label: 'Caixa', icon: <Wallet size={20} strokeWidth={1.75} />, modulo: 'caixa' },
   ],
   financeiro: [
@@ -226,7 +229,7 @@ function getTabFromPath(pathname: string): TabId {
   if (pathname.startsWith('/marcas')) return 'cadastro'
   if (pathname.startsWith('/produtos')) return 'cadastro'
   if (['/etiquetas', '/clientes', '/fornecedores', '/usuarios'].includes(pathname)) return 'cadastro'
-  if (['/estoque', '/caixa'].includes(pathname)) return 'movimentacao'
+  if (['/estoque', '/lista-compras', '/caixa'].includes(pathname)) return 'movimentacao'
   if (['/vendas', '/nfce', '/nfe', '/nfe/criar', '/financeiro/fluxo-caixa', '/financeiro/contas-pagar', '/financeiro/contas-receber', '/financeiro/cashback', '/financeiro/comissoes', '/financeiro/demonstrativos'].includes(pathname))
     return 'financeiro'
   return 'inicio'
