@@ -43,6 +43,19 @@ export default defineConfig(({ mode }) => {
           changeOrigin: true,
           secure: true,
         },
+        // Login do painel no servidor (token por empresa) e tokens da loja: no localhost não há as rotas /api,
+        // então usa as da produção (mesmo banco). Sem isso o painel local entra sem token e telas protegidas
+        // por empresa (ex.: lista de compras) pedem para entrar de novo.
+        '/api/auth': {
+          target: process.env.VITE_FISCAL_API_BASE || 'https://agilizapdv.app',
+          changeOrigin: true,
+          secure: true,
+        },
+        '/api/loja-online/segredos': {
+          target: process.env.VITE_FISCAL_API_BASE || 'https://agilizapdv.app',
+          changeOrigin: true,
+          secure: true,
+        },
       },
     },
     build: {
