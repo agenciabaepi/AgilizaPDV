@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Check, ClipboardCopy, Minus, Package, PenLine, Plus, Search, Trash2, X } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 import { Layout } from '../components/Layout'
 import { useAuth } from '../hooks/useAuth'
 import { PageTitle, Button, Alert, ConfirmDialog, useOperationToast } from '../components/ui'
@@ -27,7 +28,8 @@ function lerQtd(v: string): number {
 }
 
 export function ListaCompras() {
-  const { session } = useAuth()
+  const { session, logout } = useAuth()
+  const navigate = useNavigate()
   const empresaId = session && 'empresa_id' in session ? String(session.empresa_id ?? '') : ''
   const nomeUsuario = session && 'nome' in session ? String((session as { nome?: string }).nome ?? '') : ''
   const op = useOperationToast()
@@ -237,6 +239,18 @@ export function ListaCompras() {
       {erro && (
         <Alert variant="error" className="lista-compras-erro">
           {erro}
+          {erro.includes('saia e entre') && (
+            <>
+              {' '}
+              <button
+                type="button"
+                className="lista-compras-relogar"
+                onClick={() => void logout().then(() => navigate('/login', { replace: true }))}
+              >
+                Sair e entrar de novo
+              </button>
+            </>
+          )}
         </Alert>
       )}
 
