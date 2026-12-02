@@ -5808,6 +5808,70 @@ html.landing-route body::-webkit-scrollbar-thumb:hover {
   margin-bottom: var(--space-4);
 }
 
+.vendas-datas {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.vendas-datas .input-el {
+  height: 32px;
+  width: auto;
+  padding: 0 8px;
+}
+
+.vendas-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.vendas-filtros-icone {
+  color: var(--color-text-muted);
+}
+
+.vendas-filtros .input-el {
+  width: auto;
+  min-width: 150px;
+  max-width: 220px;
+  height: 34px;
+  font-size: var(--text-sm);
+  padding: 0 10px;
+}
+
+.vendas-filtros .vendas-filtros-produto {
+  min-width: 180px;
+}
+
+.vendas-filtros-limpar {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  background: none;
+  color: var(--color-primary);
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  cursor: pointer;
+  padding: 4px 6px;
+}
+
+.vendas-table__vendedor,
+.vendas-table__pagamento {
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.vendas-table__cliente {
+  display: block;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
 .vendas-abas {
   display: flex;
   align-items: center;

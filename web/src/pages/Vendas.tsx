@@ -5,15 +5,25 @@ import { useAuth } from '../hooks/useAuth'
 import { useSyncDataRefresh } from '../hooks/useSyncDataRefresh'
 import type { VendaComNfce, StatusNfce, VendaDetalhes } from '../vite-env'
 import { PageTitle, Button, ConfirmDialog, Dialog } from '../components/ui'
-import { Printer, Trash2, Calendar, Receipt, DollarSign, CheckCircle, XCircle, FileCheck, FileText, Eye, ExternalLink, Store, ShoppingBag } from 'lucide-react'
+import { Printer, Trash2, Calendar, Receipt, DollarSign, CheckCircle, XCircle, FileCheck, FileText, Eye, ExternalLink, Store, ShoppingBag, Filter, X } from 'lucide-react'
+import { carregarExtrasVendas, type ExtrasVenda } from '../lib/vendas-filtros-api'
 import { PEDIDO_STATUS_LABEL } from '../lib/loja-online-pedidos-utils'
 import type { LojaOnlinePedido } from '../lib/loja-online-types'
 
-type Periodo = 'hoje' | 'semana' | 'mes'
+type Periodo = 'hoje' | 'semana' | 'mes' | 'personalizado'
 type OrigemVenda = 'todas' | 'pdv' | 'online'
 
-function getPeriodoRange(periodo: Periodo): { dataInicio: string; dataFim: string } {
+function getPeriodoRange(periodo: Periodo, de?: string, ate?: string): { dataInicio: string; dataFim: string } {
   const now = new Date()
+  if (periodo === 'personalizado' && de) {
+    const [y1, m1, d1] = de.split('-').map(Number)
+    const fimStr = ate && ate >= de ? ate : de
+    const [y2, m2, d2] = fimStr.split('-').map(Number)
+    return {
+      dataInicio: new Date(y1, m1 - 1, d1, 0, 0, 0, 0).toISOString(),
+      dataFim: new Date(y2, m2 - 1, d2, 23, 59, 59, 999).toISOString(),
+    }
+  }
   const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999)
 
   if (periodo === 'hoje') {
@@ -38,7 +48,31 @@ const PERIODOS: { id: Periodo; label: string }[] = [
   { id: 'hoje', label: 'Hoje' },
   { id: 'semana', label: 'Esta semana' },
   { id: 'mes', label: 'Este mês' },
+  { id: 'personalizado', label: 'Escolher datas' },
 ]
+
+const FORMA_PDV_LABEL: Record<string, string> = {
+  DINHEIRO: 'Dinheiro',
+  PIX: 'Pix',
+  CREDITO: 'Crédito',
+  DEBITO: 'Débito',
+  OUTROS: 'Outros',
+  A_PRAZO: 'A prazo',
+  CASHBACK: 'Cashback',
+}
+
+function labelFormaPdv(f: string): string {
+  return FORMA_PDV_LABEL[f] ?? f.charAt(0) + f.slice(1).toLowerCase()
+}
+
+function hojeYmd(): string {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+function semAcento(t: string): string {
+  return t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+}
 
 const ORIGEM_ABAS: { id: OrigemVenda; label: string; icon: React.ReactNode }[] = [
   { id: 'todas', label: 'Todas', icon: <Receipt size={16} /> },
@@ -74,6 +108,17 @@ export function Vendas() {
 
   const [periodo, setPeriodo] = useState<Periodo>('hoje')
   const [origem, setOrigem] = useState<OrigemVenda>('todas')
+  const [dataDe, setDataDe] = useState(hojeYmd)
+  const [dataAte, setDataAte] = useState(hojeYmd)
+  const [extras, setExtras] = useState<Record<string, ExtrasVenda>>({})
+  const [nomesUsuarios, setNomesUsuarios] = useState<Record<string, string>>({})
+  const [nomesClientes, setNomesClientes] = useState<Record<string, string>>({})
+  const [fForma, setFForma] = useState('')
+  const [fVendedor, setFVendedor] = useState('')
+  const [fCliente, setFCliente] = useState('')
+  const [fProduto, setFProduto] = useState('')
+  const [fStatus, setFStatus] = useState<'' | 'CONCLUIDA' | 'CANCELADA'>('')
+  const [fNfce, setFNfce] = useState<'' | 'sim' | 'nao'>('')
   const [vendas, setVendas] = useState<VendaComNfce[]>([])
   const [loading, setLoading] = useState(true)
   const [imprimindoId, setImprimindoId] = useState<string | null>(null)
@@ -119,12 +164,40 @@ export function Vendas() {
     if (!empresaId) return
     setLoading(true)
     // Sempre intervalo em ISO (início/fim do dia local) para SQLite e Postgres alinharem — evita "hoje" no servidor com CURRENT_DATE em UTC errado.
-    const { dataInicio, dataFim } = getPeriodoRange(periodo)
+    const { dataInicio, dataFim } = getPeriodoRange(periodo, dataDe, dataAte)
     window.electronAPI.vendas
       .list(empresaId, { dataInicio, dataFim, limit: LIST_VENDAS_LIMIT })
       .then(setVendas)
       .finally(() => setLoading(false))
-  }, [empresaId, periodo, syncRefreshKey])
+  }, [empresaId, periodo, dataDe, dataAte, syncRefreshKey])
+
+  // Pagamentos e itens de cada venda do período (para os filtros de forma de pagamento e produto).
+  useEffect(() => {
+    if (vendas.length === 0) {
+      setExtras({})
+      return
+    }
+    let cancelado = false
+    carregarExtrasVendas(vendas.map((v) => v.id))
+      .then((e) => !cancelado && setExtras(e))
+      .catch(() => !cancelado && setExtras({}))
+    return () => {
+      cancelado = true
+    }
+  }, [vendas])
+
+  // Nomes de vendedores e clientes.
+  useEffect(() => {
+    if (!empresaId) return
+    window.electronAPI.usuarios
+      ?.list(empresaId)
+      .then((us) => setNomesUsuarios(Object.fromEntries((us ?? []).map((u) => [u.id, u.nome]))))
+      .catch(() => undefined)
+    window.electronAPI.clientes
+      ?.list(empresaId)
+      .then((cs) => setNomesClientes(Object.fromEntries((cs ?? []).map((c) => [c.id, c.nome]))))
+      .catch(() => undefined)
+  }, [empresaId])
 
   useEffect(() => {
     loadVendas()
@@ -243,7 +316,7 @@ export function Vendas() {
     navigate(`/nfe/criar?vendaId=${encodeURIComponent(venda.id)}`)
   }
 
-  const vendasFiltradas = useMemo(() => {
+  const vendasPeriodo = useMemo(() => {
     const byOrigem =
       origem === 'online'
         ? vendas.filter((v) => v.venda_online === 1)
@@ -262,6 +335,49 @@ export function Vendas() {
       )
     })
   }, [vendas, origem])
+
+  /** Opções dos filtros: só o que aparece nas vendas do período. */
+  const opcoesFiltro = useMemo(() => {
+    const formas = new Set<string>()
+    const vendedores = new Set<string>()
+    const clientes = new Set<string>()
+    for (const v of vendasPeriodo) {
+      for (const f of extras[v.id]?.formas ?? []) formas.add(f)
+      if (v.usuario_id) vendedores.add(v.usuario_id)
+      if (v.cliente_id) clientes.add(v.cliente_id)
+    }
+    const porNome = (a: [string, string], b: [string, string]) => a[1].localeCompare(b[1], 'pt-BR')
+    return {
+      formas: [...formas].sort((a, b) => labelFormaPdv(a).localeCompare(labelFormaPdv(b), 'pt-BR')),
+      vendedores: [...vendedores].map((id): [string, string] => [id, nomesUsuarios[id] ?? 'Usuário removido']).sort(porNome),
+      clientes: [...clientes].map((id): [string, string] => [id, nomesClientes[id] ?? 'Cliente removido']).sort(porNome),
+    }
+  }, [vendasPeriodo, extras, nomesUsuarios, nomesClientes])
+
+  const filtrosAtivos = [fForma, fVendedor, fCliente, fProduto.trim(), fStatus, fNfce].filter(Boolean).length
+  const limparFiltros = () => {
+    setFForma('')
+    setFVendedor('')
+    setFCliente('')
+    setFProduto('')
+    setFStatus('')
+    setFNfce('')
+  }
+
+  const vendasFiltradas = useMemo(() => {
+    const termo = semAcento(fProduto.trim())
+    return vendasPeriodo.filter((v) => {
+      if (fStatus && v.status !== fStatus) return false
+      if (fNfce === 'sim' && !v.nfce_emitida) return false
+      if (fNfce === 'nao' && (v.nfce_emitida || v.status !== 'CONCLUIDA')) return false
+      if (fVendedor && v.usuario_id !== fVendedor) return false
+      if (fCliente && v.cliente_id !== fCliente) return false
+      const e = extras[v.id]
+      if (fForma && !e?.formas.includes(fForma)) return false
+      if (termo && !e?.produtos.some((p) => semAcento(p.descricao).includes(termo))) return false
+      return true
+    })
+  }, [vendasPeriodo, extras, fForma, fVendedor, fCliente, fProduto, fStatus, fNfce])
 
   const isPrazo = (v: VendaComNfce) => Number(v.venda_a_prazo) === 1
   const totalNoCaixa = vendasFiltradas.filter((v) => !isPrazo(v)).reduce((acc, v) => acc + v.total, 0)
@@ -360,7 +476,78 @@ export function Vendas() {
               {p.label}
             </button>
           ))}
+          {periodo === 'personalizado' && (
+            <span className="vendas-datas">
+              <input
+                type="date"
+                className="input-el"
+                aria-label="De"
+                value={dataDe}
+                max={dataAte || undefined}
+                onChange={(e) => e.target.value && setDataDe(e.target.value)}
+              />
+              <span>até</span>
+              <input
+                type="date"
+                className="input-el"
+                aria-label="Até"
+                value={dataAte}
+                min={dataDe || undefined}
+                onChange={(e) => e.target.value && setDataAte(e.target.value)}
+              />
+            </span>
+          )}
         </div>
+      </div>
+
+      <div className="vendas-filtros" role="group" aria-label="Filtros">
+        <Filter size={16} className="vendas-filtros-icone" aria-hidden="true" />
+        <select className="input-el" value={fForma} onChange={(e) => setFForma(e.target.value)} aria-label="Forma de pagamento">
+          <option value="">Forma de pagamento</option>
+          {opcoesFiltro.formas.map((f) => (
+            <option key={f} value={f}>
+              {labelFormaPdv(f)}
+            </option>
+          ))}
+        </select>
+        <select className="input-el" value={fVendedor} onChange={(e) => setFVendedor(e.target.value)} aria-label="Vendedor">
+          <option value="">Vendedor</option>
+          {opcoesFiltro.vendedores.map(([id, nome]) => (
+            <option key={id} value={id}>
+              {nome}
+            </option>
+          ))}
+        </select>
+        <select className="input-el" value={fCliente} onChange={(e) => setFCliente(e.target.value)} aria-label="Cliente">
+          <option value="">Cliente</option>
+          {opcoesFiltro.clientes.map(([id, nome]) => (
+            <option key={id} value={id}>
+              {nome}
+            </option>
+          ))}
+        </select>
+        <input
+          className="input-el vendas-filtros-produto"
+          placeholder="Produto vendido"
+          value={fProduto}
+          onChange={(e) => setFProduto(e.target.value)}
+          aria-label="Produto vendido"
+        />
+        <select className="input-el" value={fStatus} onChange={(e) => setFStatus(e.target.value as typeof fStatus)} aria-label="Situação">
+          <option value="">Situação</option>
+          <option value="CONCLUIDA">Concluídas</option>
+          <option value="CANCELADA">Canceladas</option>
+        </select>
+        <select className="input-el" value={fNfce} onChange={(e) => setFNfce(e.target.value as typeof fNfce)} aria-label="NFC-e">
+          <option value="">NFC-e</option>
+          <option value="sim">Com NFC-e</option>
+          <option value="nao">Sem NFC-e</option>
+        </select>
+        {filtrosAtivos > 0 && (
+          <button type="button" className="vendas-filtros-limpar" onClick={limparFiltros}>
+            <X size={14} /> Limpar filtros ({filtrosAtivos})
+          </button>
+        )}
       </div>
 
       {nfceMessage && (
@@ -391,7 +578,9 @@ export function Vendas() {
         {loading ? (
           <p className="vendas-loading">Carregando...</p>
         ) : vendasFiltradas.length === 0 ? (
-          <p className="vendas-empty">Nenhuma venda no período selecionado.</p>
+          <p className="vendas-empty">
+            {filtrosAtivos > 0 ? 'Nenhuma venda com esses filtros no período.' : 'Nenhuma venda no período selecionado.'}
+          </p>
         ) : (
           <div className="table-responsive">
             <table className="vendas-table">
@@ -399,6 +588,8 @@ export function Vendas() {
                 <tr>
                   <th className="vendas-table__th--numero">Nº</th>
                   <th className="vendas-table__th--data">Data / Hora</th>
+                  <th className="vendas-table__th--vendedor">Vendedor</th>
+                  <th className="vendas-table__th--pagamento">Pagamento</th>
                   <th className="vendas-table__th--valor">Valor total</th>
                   <th className="vendas-table__th--situacao">Situação</th>
                   <th className="vendas-table__th--nfce">NFC-e</th>
@@ -417,6 +608,15 @@ export function Vendas() {
                         hour: '2-digit',
                         minute: '2-digit',
                       })}
+                    </td>
+                    <td className="vendas-table__vendedor">
+                      {nomesUsuarios[v.usuario_id] ?? '—'}
+                      {v.cliente_id && nomesClientes[v.cliente_id] ? (
+                        <small className="vendas-table__cliente">{nomesClientes[v.cliente_id]}</small>
+                      ) : null}
+                    </td>
+                    <td className="vendas-table__pagamento">
+                      {(extras[v.id]?.formas ?? []).map(labelFormaPdv).join(' + ') || '—'}
                     </td>
                     <td className="vendas-table__valor">R$ {v.total.toFixed(2)}</td>
                     <td className="vendas-table__situacao">
