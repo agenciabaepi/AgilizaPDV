@@ -1712,6 +1712,19 @@ export function Pdv() {
     }
   }, [vendaDetalheId, novoVendedorId, nomeVendedorPorId, op])
 
+  const vendasHojePorVendedor = useMemo(() => {
+    const mapa = new Map<string, { id: string; nome: string; total: number; vendas: number }>()
+    for (const v of vendasDia) {
+      if (v.status !== 'CONCLUIDA') continue
+      const id = v.usuario_id || 'sem-vendedor'
+      const atual = mapa.get(id) ?? { id, nome: nomeVendedorPorId.get(v.usuario_id) ?? 'Sem vendedor', total: 0, vendas: 0 }
+      atual.total += Number(v.total) || 0
+      atual.vendas += 1
+      mapa.set(id, atual)
+    }
+    return [...mapa.values()].sort((a, b) => b.total - a.total)
+  }, [vendasDia, nomeVendedorPorId])
+
   const vendaDetalheLista = useMemo(
     () => (vendaDetalheId ? vendasDia.find((v) => v.id === vendaDetalheId) ?? null : null),
     [vendaDetalheId, vendasDia]
@@ -3171,6 +3184,7 @@ export function Pdv() {
               empresaId={empresaId}
               vendidoHoje={vendidoHojeTotal}
               descreverProduto={descreverProdutoResumo}
+              porVendedor={vendasHojePorVendedor}
               refreshKey={vendasDia}
             />
           )}
