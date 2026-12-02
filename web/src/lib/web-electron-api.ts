@@ -3509,6 +3509,16 @@ export const webElectronAPI: Window['electronAPI'] = {
       if (error) throw error
       return data as Venda | null
     },
+    updateVendedor: async (vendaId, usuarioId): Promise<Venda | null> => {
+      const { data, error } = await supabase
+        .from('vendas')
+        .update({ usuario_id: usuarioId })
+        .eq('id', vendaId)
+        .select('*')
+        .maybeSingle()
+      if (error) throw error
+      return data as Venda | null
+    },
     getStatusNfce: webGetStatusNfce,
     emitirNfce: async (vendaId: string) => {
       const session = loadSession()
