@@ -29,16 +29,25 @@ export function OnboardingProvider({ children }: { children: React.ReactNode }) 
     }
     setLoading(true)
     try {
-      const next = await loadOnboardingStatus(empresaId!, userId!)
-      setStatus(next)
-    } catch {
-      setStatus({
-        completo: false,
-        empresaCompleta: false,
-        usuarioCompleto: false,
-        camposEmpresaFaltando: ['Dados da empresa'],
-        camposUsuarioFaltando: ['Dados do usuário'],
-      })
+      // Tenta de novo antes de desistir: uma falha de rede não pode virar "cadastro incompleto".
+      let next: OnboardingStatus | null = null
+      for (let tentativa = 0; tentativa < 3 && !next; tentativa++) {
+        try {
+          next = await loadOnboardingStatus(empresaId!, userId!)
+        } catch {
+          if (tentativa < 2) await new Promise((r) => setTimeout(r, 800 * (tentativa + 1)))
+        }
+      }
+      // Sem conseguir conferir, deixa entrar no painel (antes mandava para o assistente de configuração).
+      setStatus(
+        next ?? {
+          completo: true,
+          empresaCompleta: true,
+          usuarioCompleto: true,
+          camposEmpresaFaltando: [],
+          camposUsuarioFaltando: [],
+        }
+      )
     } finally {
       setLoading(false)
     }
