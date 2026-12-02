@@ -757,6 +757,8 @@ declare global {
         previewDevolucao: (vendaId: string) => Promise<DevolucaoPreview>
         devolver: (input: DevolverVendaInput) => Promise<DevolverVendaResult>
         updateCliente: (vendaId: string, clienteId: string) => Promise<Venda | null>
+        /** Troca o vendedor da venda (só admin). Ainda não existe no app desktop. */
+        updateVendedor?: (vendaId: string, usuarioId: string) => Promise<Venda | null>
         getStatusNfce: (vendaId: string) => Promise<StatusNfce | null>
         emitirNfce: (vendaId: string) => Promise<{ ok: boolean; chave?: string; protocolo?: string; error?: string }>
         emitirNfe: (vendaId: string) => Promise<{ ok: boolean; chave?: string; protocolo?: string; error?: string }>

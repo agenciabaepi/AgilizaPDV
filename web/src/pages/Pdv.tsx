@@ -27,6 +27,8 @@ import { PdvResumoDia } from '../components/PdvResumoDia'
 type ItemEditTipo = 'preco' | 'desconto_pct' | 'desconto_val'
 
 type CartItem = {
+  /** Cada lançamento é uma linha própria, mesmo que o produto se repita. */
+  linha_id: string
   produto_id: string
   codigo_barras: string | null
   descricao: string
@@ -217,6 +219,7 @@ export function Pdv() {
   const userId = session?.id ?? ''
   const sessionRole = session && 'role' in session ? String(session.role) : ''
   const podeOperarVendas = usuarioLogadoPodeVender(sessionRole)
+  const isAdmin = sessionRole.trim().toLowerCase() === 'admin'
   const searchInputRef = useRef<HTMLInputElement>(null)
   const lancarPorBuscaRef = useRef<() => void>(() => {})
   const overlayBloqueiaLeitorRef = useRef(false)
@@ -269,8 +272,11 @@ export function Pdv() {
   const [vendaDetalheId, setVendaDetalheId] = useState<string | null>(null)
   const [vendaDetalhe, setVendaDetalhe] = useState<VendaDetalhes | null>(null)
   const [vendaDetalheLoading, setVendaDetalheLoading] = useState(false)
+  const [vendaDetalheRecarga, setVendaDetalheRecarga] = useState(0)
+  const [novoVendedorId, setNovoVendedorId] = useState('')
+  const [salvandoVendedor, setSalvandoVendedor] = useState(false)
   const [itemMenuAbertoId, setItemMenuAbertoId] = useState<string | null>(null)
-  const [itemEdit, setItemEdit] = useState<{ produtoId: string; tipo: ItemEditTipo; descricao: string } | null>(null)
+  const [itemEdit, setItemEdit] = useState<{ linhaId: string; tipo: ItemEditTipo; descricao: string } | null>(null)
   const [itemEditValor, setItemEditValor] = useState('')
   const [searchProdutosPanel, setSearchProdutosPanel] = useState('')
   const [rankingMaisVendidos, setRankingMaisVendidos] = useState<{ produto_id: string; quantidade: number }[]>([])
@@ -532,7 +538,7 @@ export function Pdv() {
       .then((det) => setVendaDetalhe(det ?? null))
       .catch(() => setVendaDetalhe(null))
       .finally(() => setVendaDetalheLoading(false))
-  }, [vendaDetalheId])
+  }, [vendaDetalheId, vendaDetalheRecarga])
 
   useEffect(() => {
     if (!empresaId) return
@@ -611,15 +617,11 @@ export function Pdv() {
     const qtyInt = Math.max(1, Math.floor(qty))
     setProdutoFoco(p)
     setCart((prev) => {
-      const exist = prev.find((i) => i.produto_id === p.id)
-      if (exist) {
-        return prev.map((i) =>
-          i.produto_id === p.id ? { ...i, quantidade: i.quantidade + qtyInt } : i
-        )
-      }
+      // Mesmo produto lançado de novo entra em outra linha (não soma na quantidade).
       return [
         ...prev,
         {
+          linha_id: crypto.randomUUID(),
           produto_id: p.id,
           codigo_barras: p.codigo_barras,
           descricao: p.nome,
@@ -918,23 +920,23 @@ export function Pdv() {
     return () => window.clearTimeout(t)
   }, [cupomPreviewModalAberto, cupomPreviewLoading, emitindoNfceId, ultimaVendaId])
 
-  const updateCartItem = (produtoId: string, upd: Partial<CartItem>) => {
+  const updateCartItem = (linhaId: string, upd: Partial<CartItem>) => {
     setCart((prev) =>
       prev
-        .map((i) => (i.produto_id === produtoId ? { ...i, ...upd } : i))
+        .map((i) => (i.linha_id === linhaId ? { ...i, ...upd } : i))
         .filter((i) => i.quantidade > 0)
     )
   }
 
-  const removeFromCart = (produtoId: string) => {
-    setCart((prev) => prev.filter((i) => i.produto_id !== produtoId))
-    if (itemMenuAbertoId === produtoId) setItemMenuAbertoId(null)
+  const removeFromCart = (linhaId: string) => {
+    setCart((prev) => prev.filter((i) => i.linha_id !== linhaId))
+    if (itemMenuAbertoId === linhaId) setItemMenuAbertoId(null)
   }
 
-  const alterarQuantidade = (produtoId: string, delta: number) => {
+  const alterarQuantidade = (linhaId: string, delta: number) => {
     setCart((prev) =>
       prev.map((i) => {
-        if (i.produto_id !== produtoId) return i
+        if (i.linha_id !== linhaId) return i
         return { ...i, quantidade: Math.max(1, i.quantidade + delta) }
       })
     )
@@ -942,7 +944,7 @@ export function Pdv() {
 
   const abrirEditItem = (item: CartItem, tipo: ItemEditTipo) => {
     setItemMenuAbertoId(null)
-    setItemEdit({ produtoId: item.produto_id, tipo, descricao: item.descricao })
+    setItemEdit({ linhaId: item.linha_id, tipo, descricao: item.descricao })
     if (tipo === 'preco') {
       setItemEditValor(item.preco_unitario.toFixed(2))
     } else if (tipo === 'desconto_val') {
@@ -954,21 +956,21 @@ export function Pdv() {
 
   const confirmarEditItem = () => {
     if (!itemEdit) return
-    const item = cart.find((c) => c.produto_id === itemEdit.produtoId)
+    const item = cart.find((c) => c.linha_id === itemEdit.linhaId)
     if (!item) return
     const v = Number(String(itemEditValor).replace(',', '.')) || 0
     const linhaTotal = item.preco_unitario * item.quantidade
 
     if (itemEdit.tipo === 'preco') {
       if (v <= 0) return
-      updateCartItem(itemEdit.produtoId, { preco_unitario: v })
+      updateCartItem(itemEdit.linhaId, { preco_unitario: v })
     } else if (itemEdit.tipo === 'desconto_pct') {
       if (v <= 0) return
       const desconto = Math.round(linhaTotal * v) / 100
-      updateCartItem(itemEdit.produtoId, { desconto: Math.min(desconto, linhaTotal) })
+      updateCartItem(itemEdit.linhaId, { desconto: Math.min(desconto, linhaTotal) })
     } else if (itemEdit.tipo === 'desconto_val') {
       if (v <= 0) return
-      updateCartItem(itemEdit.produtoId, { desconto: Math.min(v, linhaTotal) })
+      updateCartItem(itemEdit.linhaId, { desconto: Math.min(v, linhaTotal) })
     }
 
     setItemEdit(null)
@@ -1687,6 +1689,29 @@ export function Pdv() {
     [catalogo]
   )
 
+  const nomeVendedorPorId = useMemo(() => new Map(vendedores.map((u) => [u.id, u.nome])), [vendedores])
+
+  useEffect(() => {
+    setNovoVendedorId(vendaDetalhe?.venda.usuario_id ?? '')
+  }, [vendaDetalhe])
+
+  /** Admin corrige a venda lançada no nome do vendedor errado. */
+  const salvarVendedorDaVenda = useCallback(async () => {
+    const api = window.electronAPI?.vendas
+    if (!vendaDetalheId || !novoVendedorId || !api?.updateVendedor) return
+    setSalvandoVendedor(true)
+    try {
+      await api.updateVendedor(vendaDetalheId, novoVendedorId)
+      setVendasDia((prev) => prev.map((v) => (v.id === vendaDetalheId ? { ...v, usuario_id: novoVendedorId } : v)))
+      setVendaDetalheRecarga((n) => n + 1)
+      op.saved(`Vendedor alterado para ${nomeVendedorPorId.get(novoVendedorId) ?? 'o selecionado'}.`)
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Não foi possível alterar o vendedor.')
+    } finally {
+      setSalvandoVendedor(false)
+    }
+  }, [vendaDetalheId, novoVendedorId, nomeVendedorPorId, op])
+
   const vendaDetalheLista = useMemo(
     () => (vendaDetalheId ? vendasDia.find((v) => v.id === vendaDetalheId) ?? null : null),
     [vendaDetalheId, vendasDia]
@@ -2063,14 +2088,14 @@ export function Pdv() {
                           </thead>
                           <tbody>
                             {cart.map((i) => (
-                              <tr key={i.produto_id}>
+                              <tr key={i.linha_id}>
                                 <td className="pdv-cupom-desc">{i.descricao}</td>
                                 <td className="pdv-cupom-qtd-cell">
                                   <div className="pdv-qty-stepper">
                                     <button
                                       type="button"
                                       className="pdv-qty-stepper-btn"
-                                      onClick={() => alterarQuantidade(i.produto_id, -1)}
+                                      onClick={() => alterarQuantidade(i.linha_id, -1)}
                                       disabled={i.quantidade <= 1}
                                       aria-label={`Diminuir quantidade de ${i.descricao}`}
                                     >
@@ -2083,7 +2108,7 @@ export function Pdv() {
                                       value={i.quantidade}
                                       onChange={(e) => {
                                         const v = Math.floor(Number(e.target.value) || 0)
-                                        updateCartItem(i.produto_id, { quantidade: v < 1 ? 1 : v })
+                                        updateCartItem(i.linha_id, { quantidade: v < 1 ? 1 : v })
                                       }}
                                       className="input-el pdv-cart-qty"
                                       aria-label={`Quantidade de ${i.descricao}`}
@@ -2092,7 +2117,7 @@ export function Pdv() {
                                     <button
                                       type="button"
                                       className="pdv-qty-stepper-btn"
-                                      onClick={() => alterarQuantidade(i.produto_id, 1)}
+                                      onClick={() => alterarQuantidade(i.linha_id, 1)}
                                       aria-label={`Aumentar quantidade de ${i.descricao}`}
                                     >
                                       <Plus size={14} strokeWidth={2.5} />
@@ -2121,7 +2146,7 @@ export function Pdv() {
                                     <button
                                       type="button"
                                       className="pdv-item-acao-btn pdv-item-acao-btn--danger"
-                                      onClick={() => removeFromCart(i.produto_id)}
+                                      onClick={() => removeFromCart(i.linha_id)}
                                       title="Remover item"
                                       aria-label={`Remover ${i.descricao}`}
                                     >
@@ -2132,15 +2157,15 @@ export function Pdv() {
                                       type="button"
                                       className="pdv-item-acao-btn"
                                       onClick={() =>
-                                        setItemMenuAbertoId(itemMenuAbertoId === i.produto_id ? null : i.produto_id)
+                                        setItemMenuAbertoId(itemMenuAbertoId === i.linha_id ? null : i.linha_id)
                                       }
-                                      aria-expanded={itemMenuAbertoId === i.produto_id}
+                                      aria-expanded={itemMenuAbertoId === i.linha_id}
                                       aria-haspopup="menu"
                                       aria-label={`Mais ações para ${i.descricao}`}
                                     >
                                       <MoreVertical size={16} />
                                     </button>
-                                    {itemMenuAbertoId === i.produto_id && (
+                                    {itemMenuAbertoId === i.linha_id && (
                                       <ul className="pdv-item-menu" role="menu">
                                         <li role="none">
                                           <button
@@ -2182,7 +2207,7 @@ export function Pdv() {
                                               role="menuitem"
                                               className="pdv-item-menu-btn"
                                               onClick={() => {
-                                                updateCartItem(i.produto_id, { desconto: 0 })
+                                                updateCartItem(i.linha_id, { desconto: 0 })
                                                 setItemMenuAbertoId(null)
                                               }}
                                             >
@@ -2197,7 +2222,7 @@ export function Pdv() {
                                             type="button"
                                             role="menuitem"
                                             className="pdv-item-menu-btn pdv-item-menu-btn--danger"
-                                            onClick={() => removeFromCart(i.produto_id)}
+                                            onClick={() => removeFromCart(i.linha_id)}
                                           >
                                             <Trash2 size={14} />
                                             Remover item
@@ -2262,7 +2287,7 @@ export function Pdv() {
                           {[...cart].reverse().map((i) => {
                             const img = i.imagem ?? produtoImagens[i.produto_id] ?? null
                             return (
-                              <li key={i.produto_id} className="pdv-vitrine-venda-item" title={i.descricao}>
+                              <li key={i.linha_id} className="pdv-vitrine-venda-item" title={i.descricao}>
                                 <div className="pdv-vitrine-venda-img">
                                   {img ? <img src={img} alt={i.descricao} decoding="async" /> : <ProdutoPlaceholder />}
                                   {i.quantidade !== 1 && (
@@ -3194,6 +3219,9 @@ export function Pdv() {
                         minute: '2-digit',
                       })}
                     </span>
+                    <span className="pdv-vendas-dia-vendedor">
+                      Vendedor: {nomeVendedorPorId.get(v.usuario_id) ?? '—'}
+                    </span>
                     <span className="pdv-vendas-dia-total">{formatMoney(v.total)}</span>
                   </div>
                   <div className="pdv-vendas-dia-acoes">
@@ -3303,9 +3331,41 @@ export function Pdv() {
                     {vendaDetalhe.cliente_nome_cupom ? (
                       <span>Cliente: {vendaDetalhe.cliente_nome_cupom}</span>
                     ) : null}
-                    {vendaDetalhe.cupom_empresa?.vendedor_nome ? (
+                    {vendaDetalhe.cupom_empresa?.vendedor_nome && !isAdmin ? (
                       <span>Vendedor: {vendaDetalhe.cupom_empresa.vendedor_nome}</span>
                     ) : null}
+                  </div>
+                )}
+                {isAdmin && window.electronAPI?.vendas?.updateVendedor && vendedores.length > 0 && (
+                  <div className="pdv-venda-detalhe-vendedor">
+                    <label htmlFor="pdv-venda-detalhe-vendedor-select">Vendedor</label>
+                    <select
+                      id="pdv-venda-detalhe-vendedor-select"
+                      className="input"
+                      value={novoVendedorId}
+                      onChange={(e) => setNovoVendedorId(e.target.value)}
+                      disabled={salvandoVendedor}
+                    >
+                      {!nomeVendedorPorId.has(vendaDetalhe.venda.usuario_id) && (
+                        <option value={vendaDetalhe.venda.usuario_id}>
+                          {vendaDetalhe.cupom_empresa?.vendedor_nome || 'Vendedor atual'}
+                        </option>
+                      )}
+                      {vendedores.map((u) => (
+                        <option key={u.id} value={u.id}>
+                          {u.nome}
+                        </option>
+                      ))}
+                    </select>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => void salvarVendedorDaVenda()}
+                      disabled={salvandoVendedor || !novoVendedorId || novoVendedorId === vendaDetalhe.venda.usuario_id}
+                    >
+                      {salvandoVendedor ? 'Salvando...' : 'Trocar vendedor'}
+                    </Button>
                   </div>
                 )}
               </div>
