@@ -467,6 +467,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
       if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable) {
         return
       }
+      // No PDV as teclas F são do próprio PDV (F2 pagamento, F3 finalizar, F4 produtos, F5 busca...).
+      if (location.pathname === '/pdv') return
       const shortcut = TAB_SHORTCUTS.find((s) => s.key === e.key)
       if (!shortcut) return
       const tabVisible = visibleTabs.some((t) => t.id === shortcut.tabId)
@@ -476,7 +478,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [navigate, visibleTabs])
+  }, [navigate, visibleTabs, location.pathname])
 
   // Ao abrir o menu, já mostra os subitens do grupo da página atual.
   const navOpen = isMobile ? mobileNavOpen : sidebarExpanded
