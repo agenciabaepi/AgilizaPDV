@@ -12,11 +12,16 @@ create table if not exists public.lista_compras (
   quantidade numeric(12, 3) not null default 1 check (quantidade > 0),
   unidade text not null default 'UN' check (char_length(unidade) between 1 and 10),
   observacao text check (observacao is null or char_length(observacao) <= 300),
+  categoria text check (categoria is null or char_length(categoria) <= 60),
   comprado boolean not null default false,
   criado_por text,
   created_at timestamptz not null default now(),
   comprado_em timestamptz
 );
+
+-- Quem criou a tabela antes da categoria existir:
+alter table public.lista_compras add column if not exists categoria text
+  check (categoria is null or char_length(categoria) <= 60);
 
 create index if not exists lista_compras_empresa_idx on public.lista_compras (empresa_id, comprado, created_at desc);
 
