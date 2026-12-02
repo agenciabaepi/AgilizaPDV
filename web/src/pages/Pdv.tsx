@@ -77,11 +77,11 @@ const FORMAS: {
   shortcut?: string
   tone: 'dinheiro' | 'pix' | 'credito' | 'debito' | 'outros' | 'prazo' | 'cashback'
 }[] = [
-  { value: 'DINHEIRO', label: 'Dinheiro', icon: <Banknote size={22} strokeWidth={1.75} />, shortcut: 'Alt+1', tone: 'dinheiro' },
-  { value: 'PIX', label: 'Pix', icon: <QrCode size={22} strokeWidth={1.75} />, shortcut: 'Alt+2', tone: 'pix' },
-  { value: 'CREDITO', label: 'Crédito', icon: <CreditCard size={22} strokeWidth={1.75} />, shortcut: 'Alt+3', tone: 'credito' },
-  { value: 'DEBITO', label: 'Débito', icon: <Wallet size={22} strokeWidth={1.75} />, shortcut: 'Alt+4', tone: 'debito' },
-  { value: 'OUTROS', label: 'Outros', icon: <CircleDollarSign size={22} strokeWidth={1.75} />, shortcut: 'Alt+5', tone: 'outros' },
+  { value: 'DINHEIRO', label: 'Dinheiro', icon: <Banknote size={22} strokeWidth={1.75} />, shortcut: '1', tone: 'dinheiro' },
+  { value: 'PIX', label: 'Pix', icon: <QrCode size={22} strokeWidth={1.75} />, shortcut: '2', tone: 'pix' },
+  { value: 'CREDITO', label: 'Crédito', icon: <CreditCard size={22} strokeWidth={1.75} />, shortcut: '3', tone: 'credito' },
+  { value: 'DEBITO', label: 'Débito', icon: <Wallet size={22} strokeWidth={1.75} />, shortcut: '4', tone: 'debito' },
+  { value: 'OUTROS', label: 'Outros', icon: <CircleDollarSign size={22} strokeWidth={1.75} />, shortcut: '5', tone: 'outros' },
   { value: 'A_PRAZO', label: 'A prazo', icon: <Calendar size={22} strokeWidth={1.75} />, shortcut: 'Alt+6', tone: 'prazo' },
   { value: 'CASHBACK', label: 'Cashback', icon: <Gift size={22} strokeWidth={1.75} />, shortcut: 'Alt+7', tone: 'cashback' },
 ]
@@ -1347,11 +1347,17 @@ export function Pdv() {
         abrirPagamentoDrawer()
         return
       }
-      if (pagamentoDrawerAberto && e.ctrlKey && e.key === 'Enter') {
+      // F3 (ou Ctrl+Enter): finaliza a venda quando o pagamento já fecha o total.
+      if (pagamentoDrawerAberto && (e.key === 'F3' || (e.ctrlKey && e.key === 'Enter'))) {
         e.preventDefault()
         if (Math.abs(valorRestante) <= 0.015 && total > 0 && cart.length > 0) {
           finalizar()
         }
+        return
+      }
+      if (e.key === 'F3') {
+        // Fora do pagamento, só impede a busca do navegador (F3) de abrir por cima do PDV.
+        e.preventDefault()
         return
       }
       if (e.key === 'F9' && (!isInput || isLeitor)) {
@@ -1362,6 +1368,20 @@ export function Pdv() {
       if (e.key === 'F11') {
         e.preventDefault()
         document.documentElement.requestFullscreen?.().catch(() => {})
+        return
+      }
+      // 1 a 5 lançam em Dinheiro, Pix, Crédito, Débito e Outros. Nos campos do pagamento (valor, cliente,
+      // desconto) os números continuam sendo digitados; o campo de busca de produto atrás não conta.
+      if (
+        pagamentoDrawerAberto &&
+        /^[1-5]$/.test(e.key) &&
+        !e.altKey &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        (!isInput || isLeitor)
+      ) {
+        e.preventDefault()
+        lancarNaForma(FORMAS[Number(e.key) - 1]?.value)
         return
       }
       if (e.altKey && /^[1-7]$/.test(e.key) && pagamentoDrawerAberto) {
@@ -2620,8 +2640,8 @@ export function Pdv() {
 
                   <footer className="pdv-pagto-rodape">
                     <p className="pdv-pagto-atalhos">
-                      <span className="pdv-kbd">Alt+1–7</span> lança na forma · <span className="pdv-kbd">Enter</span> lança
-                      o valor · <span className="pdv-kbd">Esc</span> volta à venda
+                      <span className="pdv-kbd">1–5</span> lança na forma · <span className="pdv-kbd">Enter</span> lança
+                      o valor · <span className="pdv-kbd">F3</span> finaliza · <span className="pdv-kbd">Esc</span> volta à venda
                     </p>
                     {erro ? <p className="pdv-drawer-erro pdv-pagto-erro">{erro}</p> : null}
                     <div className="pdv-pagto-acoes">
@@ -2637,7 +2657,7 @@ export function Pdv() {
                         disabled={finalizando || Math.abs(valorRestante) > 0.015 || total <= 0}
                       >
                         {finalizando ? 'Finalizando...' : 'Finalizar venda'}
-                        <span className="pdv-kbd">Ctrl+Enter</span>
+                        <span className="pdv-kbd">F3</span>
                       </Button>
                     </div>
                   </footer>
