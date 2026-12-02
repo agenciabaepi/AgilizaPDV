@@ -24,12 +24,7 @@ import {
   isValidPhone,
   onlyDigits,
 } from '../lib/validators'
-import {
-  getSetupWizardState,
-  isSetupWizardPending,
-  markSetupWizardDone,
-  markSetupWizardPending,
-} from '../lib/setup-wizard'
+import { isSetupWizardPending, markSetupWizardDone } from '../lib/setup-wizard'
 import {
   LOJA_ONLINE_DOMAIN,
   normalizeLojaOnlineSlug,
@@ -178,11 +173,6 @@ export function Onboarding() {
   useEffect(() => {
     if (!status || !empresaId) return
 
-    // Após cadastro: garantir flag de pós-configuração
-    if (!status.completo && isAdmin && getSetupWizardState(empresaId) == null) {
-      markSetupWizardPending(empresaId)
-    }
-
     if (status.completo && !isSetupWizardPending(empresaId)) {
       // Já terminou tudo — se entrou no onboarding, mostrar concluído
       setStep('concluido')
@@ -301,8 +291,8 @@ export function Onboarding() {
       })
       await refreshSession()
       await refresh()
-      if (empresaId && isAdmin) {
-        markSetupWizardPending(empresaId)
+      // Passos opcionais (equipe, logo...) só para quem acabou de criar a conta (marcado no cadastro).
+      if (empresaId && isAdmin && isSetupWizardPending(empresaId)) {
         goNextFrom('usuario')
       } else {
         if (empresaId) markSetupWizardDone(empresaId)
