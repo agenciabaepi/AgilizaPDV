@@ -7735,7 +7735,8 @@ html.landing-route body::-webkit-scrollbar-thumb:hover {
   color: var(--color-text);
 }
 
-.financeiro-status-tab--active {
+.financeiro-status-tab--active,
+.financeiro-status-tab--active:hover {
   background: var(--color-primary);
   border-color: var(--color-primary);
   color: #fff;
@@ -8115,8 +8116,17 @@ html.landing-route body::-webkit-scrollbar-thumb:hover {
   gap: var(--space-2);
 }
 
+.financeiro-mes-atual-label {
+  display: none;
+}
+
 /* Contas a pagar / receber no celular */
 @media (max-width: 640px) {
+  /* O título já aparece na barra do topo: some com o cabeçalho repetido */
+  .financeiro-page .financeiro-page-header {
+    display: none;
+  }
+
   .financeiro-page .page-subtitle {
     font-size: var(--text-sm);
   }
@@ -8127,39 +8137,92 @@ html.landing-route body::-webkit-scrollbar-thumb:hover {
     gap: var(--space-2);
   }
 
-  /* Abas de área (Lançamentos / Contas fixas / Categorias) em 3 colunas iguais */
-  .financeiro-area-tabs {
+  /* Abas (área e situação): controle segmentado, partes iguais */
+  .financeiro-area-tabs,
+  .financeiro-status-tabs {
     display: grid;
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-bg);
+  }
+
+  .financeiro-area-tabs {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  .financeiro-area-tab {
+  .financeiro-status-tabs {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .financeiro-area-tab,
+  .financeiro-status-tab {
+    min-width: 0;
     justify-content: center;
-    gap: 6px;
-    padding: var(--space-2) 6px;
-    font-size: var(--text-xs);
     text-align: center;
-    min-height: 40px;
+    padding: 0 4px;
+    font-size: var(--text-xs);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    border-color: transparent;
+    border-radius: var(--radius-md);
+  }
+
+  .financeiro-area-tab {
+    gap: 6px;
+    min-height: 38px;
+  }
+
+  .financeiro-status-tab {
+    min-height: 34px;
+  }
+
+  .financeiro-area-tab:not(.financeiro-area-tab--active),
+  .financeiro-status-tab:not(.financeiro-status-tab--active) {
+    background: transparent;
+  }
+
+  .financeiro-area-tab--active {
+    background: var(--color-surface);
+    border-color: var(--color-border);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
   }
 
   .financeiro-area-tab svg {
     flex: none;
   }
 
-  /* Botões de ação ocupam a largura toda (2 lado a lado; 1 sozinho na linha inteira) */
+  /* Ações: "Atualizar" vira só o ícone; o botão principal ocupa o resto */
   .financeiro-toolbar-actions {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    display: flex;
+    gap: var(--space-2);
   }
 
   .financeiro-toolbar-actions > * {
-    width: 100%;
+    flex: 1 1 auto;
     justify-content: center;
-    min-height: 42px;
+    min-height: 44px;
   }
 
-  .financeiro-toolbar-actions > :only-child {
-    grid-column: 1 / -1;
+  .financeiro-toolbar-actions > .financeiro-btn-atualizar {
+    flex: 0 0 44px;
+    width: 44px;
+    padding: 0;
+  }
+
+  .financeiro-btn-atualizar .btn-icon {
+    margin: 0;
+  }
+
+  .financeiro-btn-atualizar .financeiro-btn-texto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
 
   /* Meses: setas + abas roláveis; "Mês atual" vai para a linha de baixo */
@@ -8186,72 +8249,95 @@ html.landing-route body::-webkit-scrollbar-thumb:hover {
     justify-content: center;
   }
 
-  /* Situação (Em aberto / Pagas / ...) numa linha rolável */
-  .financeiro-status-tabs {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
+  /* Contas a pagar: "‹  Dezembro de 2026  ›" no lugar das abas cortadas */
+  .financeiro-mes-bar--compacta {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    align-items: center;
+    gap: var(--space-2);
   }
 
-  .financeiro-status-tabs::-webkit-scrollbar {
+  .financeiro-mes-bar--compacta .financeiro-mes-tabs {
     display: none;
   }
 
-  .financeiro-status-tab {
-    flex: 1 0 auto;
+  .financeiro-mes-bar--compacta .financeiro-mes-nav {
+    width: 44px;
+    height: 44px;
+  }
+
+  .financeiro-mes-bar--compacta .financeiro-mes-atual-label {
+    display: block;
+    text-align: center;
+    font-weight: var(--font-semibold);
+    font-size: var(--text-base);
+    color: var(--color-text);
     white-space: nowrap;
-    min-height: 38px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .financeiro-mes-bar--compacta > .btn {
+    grid-column: 1 / -1;
+    min-height: 36px;
   }
 
   .financeiro-mes-label {
     display: none;
   }
 
-  /* Cards de resumo: 2 por linha, sem ícone, valor que cabe */
-  .financeiro-kpis {
+  /* Cards de resumo: 2 por linha, compactos (só título e valor) */
+  .financeiro-kpis,
+  .dashboard-kpis.financeiro-kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-2);
   }
 
   .financeiro-kpis .dashboard-kpi {
-    padding: var(--space-3);
+    padding: var(--space-2) var(--space-3);
     gap: var(--space-2);
     min-width: 0;
+    min-height: 0;
   }
 
-  .financeiro-kpis .dashboard-kpi__icon {
+  .financeiro-kpis .dashboard-kpi__icon,
+  .financeiro-kpis .dashboard-kpi__hint {
     display: none;
   }
 
   .financeiro-kpis .dashboard-kpi__body {
     min-width: 0;
+    gap: 2px;
   }
 
   .financeiro-kpis .dashboard-kpi__value {
-    font-size: var(--text-lg);
+    font-size: var(--text-base);
     overflow-wrap: anywhere;
   }
 
-  .financeiro-kpis .dashboard-kpi__label,
-  .financeiro-kpis .dashboard-kpi__hint {
-    font-size: var(--text-xs);
+  .financeiro-kpis .dashboard-kpi__label {
+    font-size: 11px;
   }
 
+  /* Filtros: busca e categoria lado a lado */
   .financeiro-form-wrap {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
     gap: var(--space-2);
   }
 
+  .financeiro-form-wrap label {
+    font-size: var(--text-xs);
+  }
+
   .financeiro-form-wrap > .btn {
+    grid-column: 1 / -1;
     width: 100%;
     justify-content: center;
   }
 
-  /* Lista: cada conta empilhada (dados em cima, valor + botões embaixo) */
   .financeiro-lista-title {
     padding: var(--space-3) var(--space-4);
-    font-size: var(--text-base);
+    font-size: var(--text-sm);
   }
 
   .financeiro-empty {
@@ -8294,6 +8380,68 @@ html.landing-route body::-webkit-scrollbar-thumb:hover {
     min-height: 40px;
     padding-left: var(--space-2);
     padding-right: var(--space-2);
+  }
+
+  /* Lançamento: nome e valor na mesma linha, dados embaixo, botões no fim */
+  .financeiro-item--conta {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--space-3);
+    row-gap: var(--space-3);
+  }
+
+  .financeiro-item--conta .financeiro-item-main {
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+  }
+
+  .financeiro-item--conta .financeiro-item-right {
+    display: contents;
+  }
+
+  .financeiro-item--conta .financeiro-item-right > strong {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: start;
+    font-size: var(--text-base);
+    white-space: nowrap;
+  }
+
+  .financeiro-item--conta .financeiro-item-actions {
+    grid-column: 1 / -1;
+    grid-auto-flow: row;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto;
+  }
+
+  .financeiro-item--conta .financeiro-item-title-row {
+    gap: 4px 6px;
+  }
+
+  .financeiro-item--conta .financeiro-item-title {
+    flex: 1 1 100%;
+    font-size: var(--text-sm);
+  }
+
+  .financeiro-item--conta .financeiro-item-meta {
+    font-size: var(--text-xs);
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+
+  .financeiro-item--conta .financeiro-item-meta > svg {
+    display: none;
+  }
+
+  .financeiro-item--conta .financeiro-item-meta > span + span::before {
+    content: '·';
+    margin-right: 6px;
+  }
+
+  .financeiro-item--conta .financeiro-btn-cancelar {
+    background: transparent;
+    border-color: transparent;
+    color: var(--color-text-muted);
   }
 
   /* Janelas: botões grandes, o principal em cima */

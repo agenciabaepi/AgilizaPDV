@@ -603,6 +603,7 @@ export function ContasPagar() {
     <Layout>
       <div className="financeiro-page">
       <PageTitle
+        className="financeiro-page-header"
         title="Contas a pagar"
         subtitle="Lançamentos, contas fixas recorrentes e categorias de despesa — separados do cadastro de produtos."
       />
@@ -627,8 +628,16 @@ export function ContasPagar() {
         <div className="financeiro-toolbar-actions">
           {area === 'lancamentos' && (
             <>
-              <Button leftIcon={<RefreshCw size={16} />} variant="secondary" onClick={() => loadContas()} disabled={loading}>
-                Atualizar
+              <Button
+                className="financeiro-btn-atualizar"
+                aria-label="Atualizar"
+                title="Atualizar"
+                leftIcon={<RefreshCw size={16} />}
+                variant="secondary"
+                onClick={() => loadContas()}
+                disabled={loading}
+              >
+                <span className="financeiro-btn-texto">Atualizar</span>
               </Button>
               <Button leftIcon={<PlusCircle size={16} />} onClick={abrirNovaDespesa}>
                 Nova despesa
@@ -650,7 +659,7 @@ export function ContasPagar() {
 
       {area === 'lancamentos' && (
         <>
-          <div className="financeiro-mes-bar">
+          <div className="financeiro-mes-bar financeiro-mes-bar--compacta">
             <button
               type="button"
               className="financeiro-mes-nav"
@@ -673,6 +682,9 @@ export function ContasPagar() {
                 </button>
               ))}
             </div>
+            <span className="financeiro-mes-atual-label" aria-live="polite">
+              {labelCompetenciaLonga(competencia)}
+            </span>
             <button
               type="button"
               className="financeiro-mes-nav"
@@ -803,7 +815,7 @@ export function ContasPagar() {
             ) : (
               <div className="financeiro-lista">
                 {contas.map((conta) => (
-                  <div key={conta.id} className="financeiro-item">
+                  <div key={conta.id} className="financeiro-item financeiro-item--conta">
                     <div className="financeiro-item-main">
                       <div className="financeiro-item-title-row">
                         <span className="financeiro-item-title">{conta.descricao}</span>
@@ -867,7 +879,12 @@ export function ContasPagar() {
                           >
                             Pagar
                           </Button>
-                          <Button size="sm" variant="secondary" onClick={() => handleCancelar(conta)}>
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            className="financeiro-btn-cancelar"
+                            onClick={() => handleCancelar(conta)}
+                          >
                             Cancelar
                           </Button>
                         </div>
