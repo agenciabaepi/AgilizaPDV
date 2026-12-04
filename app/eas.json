@@ -1,0 +1,9 @@
+{
+  "cli": { "version": ">= 16.0.0", "appVersionSource": "remote" },
+  "build": {
+    "base": { "node": "22.23.4" },
+    "preview": { "extends": "base", "distribution": "internal" },
+    "production": { "extends": "base", "autoIncrement": true }
+  },
+  "submit": { "production": { "ios": {} } }
+}
