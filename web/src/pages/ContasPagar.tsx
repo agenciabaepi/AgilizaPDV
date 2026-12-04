@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Layout } from '../components/Layout'
 import { DashboardKpiCard } from '../components/dashboard/DashboardKpiCard'
 import { PageTitle, Button, Input, Select, Dialog, Alert, useOperationToast } from '../components/ui'
@@ -199,6 +199,7 @@ export function ContasPagar() {
 
   const [statusFiltro, setStatusFiltro] = useState<StatusFiltro>('aberto')
   const [competencia, setCompetencia] = useState(currentCompetencia)
+  const mesTabsRef = useRef<HTMLDivElement>(null)
   const [mesJanela, setMesJanela] = useState(currentCompetencia)
   const [busca, setBusca] = useState('')
   const [categoriaFiltro, setCategoriaFiltro] = useState('')
@@ -319,6 +320,17 @@ export function ContasPagar() {
 
   const totalListado = useMemo(() => contas.reduce((acc, c) => acc + c.valor, 0), [contas])
   const mesTabs = useMemo(() => buildMesTabs(mesJanela, 5), [mesJanela])
+
+  // No celular a barra de meses rola: mantém o mês escolhido visível.
+  useEffect(() => {
+    const barra = mesTabsRef.current
+    const ativo = barra?.querySelector<HTMLElement>('.financeiro-mes-tab--active')
+    if (!barra || !ativo || barra.scrollWidth <= barra.clientWidth) return
+    const b = barra.getBoundingClientRect()
+    const a = ativo.getBoundingClientRect()
+    const alvo = barra.scrollLeft + (a.left - b.left) - (b.width - a.width) / 2
+    barra.scrollTo({ left: Math.max(0, alvo), behavior: 'smooth' })
+  }, [competencia, mesTabs, area])
   const competenciaAtual = currentCompetencia()
   const hoje = today()
   const vencido = (v: string) => v < hoje
@@ -647,7 +659,7 @@ export function ContasPagar() {
             >
               <ChevronLeft size={18} />
             </button>
-            <div className="financeiro-mes-tabs" role="tablist" aria-label="Competência">
+            <div className="financeiro-mes-tabs" role="tablist" aria-label="Competência" ref={mesTabsRef}>
               {mesTabs.map((mes) => (
                 <button
                   key={mes}

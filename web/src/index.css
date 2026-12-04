@@ -8115,6 +8115,204 @@ html.landing-route body::-webkit-scrollbar-thumb:hover {
   gap: var(--space-2);
 }
 
+/* Contas a pagar / receber no celular */
+@media (max-width: 640px) {
+  .financeiro-page .page-subtitle {
+    font-size: var(--text-sm);
+  }
+
+  .financeiro-page .financeiro-toolbar-row--between {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-2);
+  }
+
+  /* Abas de área (Lançamentos / Contas fixas / Categorias) em 3 colunas iguais */
+  .financeiro-area-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .financeiro-area-tab {
+    justify-content: center;
+    gap: 6px;
+    padding: var(--space-2) 6px;
+    font-size: var(--text-xs);
+    text-align: center;
+    min-height: 40px;
+  }
+
+  .financeiro-area-tab svg {
+    flex: none;
+  }
+
+  /* Botões de ação ocupam a largura toda (2 lado a lado; 1 sozinho na linha inteira) */
+  .financeiro-toolbar-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .financeiro-toolbar-actions > * {
+    width: 100%;
+    justify-content: center;
+    min-height: 42px;
+  }
+
+  .financeiro-toolbar-actions > :only-child {
+    grid-column: 1 / -1;
+  }
+
+  /* Meses: setas + abas roláveis; "Mês atual" vai para a linha de baixo */
+  .financeiro-mes-bar {
+    flex-wrap: wrap;
+  }
+
+  .financeiro-mes-tabs {
+    flex: 1 1 0;
+    scrollbar-width: none;
+  }
+
+  .financeiro-mes-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .financeiro-mes-nav {
+    width: 40px;
+    height: 40px;
+  }
+
+  .financeiro-mes-bar > .btn {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+
+  /* Situação (Em aberto / Pagas / ...) numa linha rolável */
+  .financeiro-status-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .financeiro-status-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .financeiro-status-tab {
+    flex: 1 0 auto;
+    white-space: nowrap;
+    min-height: 38px;
+  }
+
+  .financeiro-mes-label {
+    display: none;
+  }
+
+  /* Cards de resumo: 2 por linha, sem ícone, valor que cabe */
+  .financeiro-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+
+  .financeiro-kpis .dashboard-kpi {
+    padding: var(--space-3);
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .financeiro-kpis .dashboard-kpi__icon {
+    display: none;
+  }
+
+  .financeiro-kpis .dashboard-kpi__body {
+    min-width: 0;
+  }
+
+  .financeiro-kpis .dashboard-kpi__value {
+    font-size: var(--text-lg);
+    overflow-wrap: anywhere;
+  }
+
+  .financeiro-kpis .dashboard-kpi__label,
+  .financeiro-kpis .dashboard-kpi__hint {
+    font-size: var(--text-xs);
+  }
+
+  .financeiro-form-wrap {
+    grid-template-columns: 1fr;
+    gap: var(--space-2);
+  }
+
+  .financeiro-form-wrap > .btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  /* Lista: cada conta empilhada (dados em cima, valor + botões embaixo) */
+  .financeiro-lista-title {
+    padding: var(--space-3) var(--space-4);
+    font-size: var(--text-base);
+  }
+
+  .financeiro-empty {
+    padding: var(--space-6) var(--space-4);
+  }
+
+  .financeiro-item {
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .financeiro-item-title {
+    overflow-wrap: anywhere;
+  }
+
+  .financeiro-item-right {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  .financeiro-item-right > strong {
+    font-size: var(--text-lg);
+  }
+
+  .financeiro-item-actions {
+    width: 100%;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+
+  .financeiro-item-actions > .btn {
+    width: 100%;
+    justify-content: center;
+    min-height: 40px;
+    padding-left: var(--space-2);
+    padding-right: var(--space-2);
+  }
+
+  /* Janelas: botões grandes, o principal em cima */
+  .financeiro-dialog-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .financeiro-dialog-actions > .btn {
+    width: 100%;
+    justify-content: center;
+    min-height: 44px;
+  }
+
+  .financeiro-modo-option {
+    padding: var(--space-3);
+  }
+}
+
 /* Impressão: apenas conteúdo da NFC-e (modal Visualizar NFC-e) */
 @media print {
   body * {
