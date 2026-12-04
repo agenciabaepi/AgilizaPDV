@@ -7,6 +7,7 @@ import type { VendaComNfce, StatusNfce, VendaDetalhes } from '../vite-env'
 import { PageTitle, Button, ConfirmDialog, Dialog } from '../components/ui'
 import { Printer, Trash2, Calendar, Receipt, DollarSign, CheckCircle, XCircle, FileCheck, FileText, Eye, ExternalLink, Store, ShoppingBag, Filter, X } from 'lucide-react'
 import { carregarExtrasVendas, type ExtrasVenda } from '../lib/vendas-filtros-api'
+import { FiltroMultiplo } from '../components/FiltroMultiplo'
 import { PEDIDO_STATUS_LABEL } from '../lib/loja-online-pedidos-utils'
 import type { LojaOnlinePedido } from '../lib/loja-online-types'
 
@@ -113,9 +114,9 @@ export function Vendas() {
   const [extras, setExtras] = useState<Record<string, ExtrasVenda>>({})
   const [nomesUsuarios, setNomesUsuarios] = useState<Record<string, string>>({})
   const [nomesClientes, setNomesClientes] = useState<Record<string, string>>({})
-  const [fForma, setFForma] = useState('')
-  const [fVendedor, setFVendedor] = useState('')
-  const [fCliente, setFCliente] = useState('')
+  const [fFormas, setFFormas] = useState<string[]>([])
+  const [fVendedores, setFVendedores] = useState<string[]>([])
+  const [fClientes, setFClientes] = useState<string[]>([])
   const [fProduto, setFProduto] = useState('')
   const [fStatus, setFStatus] = useState<'' | 'CONCLUIDA' | 'CANCELADA'>('')
   const [fNfce, setFNfce] = useState<'' | 'sim' | 'nao'>('')
@@ -354,11 +355,13 @@ export function Vendas() {
     }
   }, [vendasPeriodo, extras, nomesUsuarios, nomesClientes])
 
-  const filtrosAtivos = [fForma, fVendedor, fCliente, fProduto.trim(), fStatus, fNfce].filter(Boolean).length
+  const filtrosAtivos =
+    [fFormas.length, fVendedores.length, fClientes.length].filter((n) => n > 0).length +
+    [fProduto.trim(), fStatus, fNfce].filter(Boolean).length
   const limparFiltros = () => {
-    setFForma('')
-    setFVendedor('')
-    setFCliente('')
+    setFFormas([])
+    setFVendedores([])
+    setFClientes([])
     setFProduto('')
     setFStatus('')
     setFNfce('')
@@ -370,14 +373,15 @@ export function Vendas() {
       if (fStatus && v.status !== fStatus) return false
       if (fNfce === 'sim' && !v.nfce_emitida) return false
       if (fNfce === 'nao' && (v.nfce_emitida || v.status !== 'CONCLUIDA')) return false
-      if (fVendedor && v.usuario_id !== fVendedor) return false
-      if (fCliente && v.cliente_id !== fCliente) return false
+      // Várias opções marcadas no mesmo filtro: basta a venda ter uma delas (ex.: Pix ou Débito).
+      if (fVendedores.length > 0 && !fVendedores.includes(v.usuario_id)) return false
+      if (fClientes.length > 0 && !(v.cliente_id && fClientes.includes(v.cliente_id))) return false
       const e = extras[v.id]
-      if (fForma && !e?.formas.includes(fForma)) return false
+      if (fFormas.length > 0 && !e?.formas.some((f) => fFormas.includes(f))) return false
       if (termo && !e?.produtos.some((p) => semAcento(p.descricao).includes(termo))) return false
       return true
     })
-  }, [vendasPeriodo, extras, fForma, fVendedor, fCliente, fProduto, fStatus, fNfce])
+  }, [vendasPeriodo, extras, fFormas, fVendedores, fClientes, fProduto, fStatus, fNfce])
 
   const isPrazo = (v: VendaComNfce) => Number(v.venda_a_prazo) === 1
   const totalNoCaixa = vendasFiltradas.filter((v) => !isPrazo(v)).reduce((acc, v) => acc + v.total, 0)
@@ -502,30 +506,24 @@ export function Vendas() {
 
       <div className="vendas-filtros" role="group" aria-label="Filtros">
         <Filter size={16} className="vendas-filtros-icone" aria-hidden="true" />
-        <select className="input-el" value={fForma} onChange={(e) => setFForma(e.target.value)} aria-label="Forma de pagamento">
-          <option value="">Forma de pagamento</option>
-          {opcoesFiltro.formas.map((f) => (
-            <option key={f} value={f}>
-              {labelFormaPdv(f)}
-            </option>
-          ))}
-        </select>
-        <select className="input-el" value={fVendedor} onChange={(e) => setFVendedor(e.target.value)} aria-label="Vendedor">
-          <option value="">Vendedor</option>
-          {opcoesFiltro.vendedores.map(([id, nome]) => (
-            <option key={id} value={id}>
-              {nome}
-            </option>
-          ))}
-        </select>
-        <select className="input-el" value={fCliente} onChange={(e) => setFCliente(e.target.value)} aria-label="Cliente">
-          <option value="">Cliente</option>
-          {opcoesFiltro.clientes.map(([id, nome]) => (
-            <option key={id} value={id}>
-              {nome}
-            </option>
-          ))}
-        </select>
+        <FiltroMultiplo
+          rotulo="Forma de pagamento"
+          opcoes={opcoesFiltro.formas.map((f) => ({ value: f, label: labelFormaPdv(f) }))}
+          selecionados={fFormas}
+          onChange={setFFormas}
+        />
+        <FiltroMultiplo
+          rotulo="Vendedor"
+          opcoes={opcoesFiltro.vendedores.map(([id, nome]) => ({ value: id, label: nome }))}
+          selecionados={fVendedores}
+          onChange={setFVendedores}
+        />
+        <FiltroMultiplo
+          rotulo="Cliente"
+          opcoes={opcoesFiltro.clientes.map(([id, nome]) => ({ value: id, label: nome }))}
+          selecionados={fClientes}
+          onChange={setFClientes}
+        />
         <input
           className="input-el vendas-filtros-produto"
           placeholder="Produto vendido"
