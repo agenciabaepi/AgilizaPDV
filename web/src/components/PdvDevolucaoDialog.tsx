@@ -12,7 +12,13 @@ type Props = {
   caixaAberto: boolean
   vendasHoje: VendaComNfce[]
   initialVendaId?: string | null
-  onSuccess?: (result: { vendaNumero: number; movimentos: number; valor: number; sangria: boolean }) => void
+  onSuccess?: (result: {
+    vendaNumero: number
+    movimentos: number
+    valor: number
+    sangria: boolean
+    cancelada: boolean
+  }) => void
 }
 
 function formatQty(n: number): string {
@@ -161,6 +167,7 @@ export function PdvDevolucaoDialog({
         movimentos: result.movimentos,
         valor: result.valor_estornado,
         sangria: result.sangria_registrada,
+        cancelada: result.venda_cancelada === true,
       })
       onClose()
     } catch (err) {

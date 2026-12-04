@@ -268,6 +268,9 @@ export function Pdv() {
   const [vendasDiaLoading, setVendasDiaLoading] = useState(false)
   const [devolucaoModalAberto, setDevolucaoModalAberto] = useState(false)
   const [devolucaoVendaId, setDevolucaoVendaId] = useState<string | null>(null)
+  /** Valor já devolvido de cada venda de hoje (desconta das somas). */
+  const [devolvidosDia, setDevolvidosDia] = useState<Record<string, number>>({})
+  const [vendasDiaRecarga, setVendasDiaRecarga] = useState(0)
   const [searchVendasDia, setSearchVendasDia] = useState('')
   const [vendaDetalheId, setVendaDetalheId] = useState<string | null>(null)
   const [vendaDetalhe, setVendaDetalhe] = useState<VendaDetalhes | null>(null)
@@ -513,12 +516,28 @@ export function Pdv() {
     if ((!vendasDiaModalAberto && !devolucaoModalAberto) || !empresaId || !window.electronAPI?.vendas) return
     setVendasDiaLoading(true)
     const { dataInicio, dataFim } = getHojeRange()
-    window.electronAPI.vendas
+    const api = window.electronAPI.vendas
+    api
       .list(empresaId, { dataInicio, dataFim, limit: 500 })
-      .then(setVendasDia)
-      .catch(() => setVendasDia([]))
+      .then(async (lista) => {
+        const devolvidos = api.valoresDevolvidos
+          ? await api.valoresDevolvidos(lista.map((v) => v.id)).catch(() => ({}))
+          : {}
+        setDevolvidosDia(devolvidos)
+        setVendasDia(lista)
+      })
+      .catch(() => {
+        setDevolvidosDia({})
+        setVendasDia([])
+      })
       .finally(() => setVendasDiaLoading(false))
-  }, [vendasDiaModalAberto, devolucaoModalAberto, empresaId, syncRefreshKey])
+  }, [vendasDiaModalAberto, devolucaoModalAberto, empresaId, syncRefreshKey, vendasDiaRecarga])
+
+  /** Valor da venda descontando o que já foi devolvido. */
+  const liquidoVenda = useCallback(
+    (v: { id: string; total: number }) => Math.max(0, (Number(v.total) || 0) - (devolvidosDia[v.id] ?? 0)),
+    [devolvidosDia]
+  )
 
   const abrirDevolucao = useCallback((vendaId?: string | null) => {
     setDevolucaoVendaId(vendaId ?? null)
@@ -1687,14 +1706,14 @@ export function Pdv() {
     return {
       total: vendasDiaFiltradas.length,
       concluidas: concluidas.length,
-      soma: concluidas.reduce((acc, v) => acc + (Number(v.total) || 0), 0),
+      soma: concluidas.reduce((acc, v) => acc + liquidoVenda(v), 0),
     }
-  }, [vendasDiaFiltradas])
+  }, [vendasDiaFiltradas, liquidoVenda])
 
   /** Total do dia para a meta — sem o filtro de busca da janela. */
   const vendidoHojeTotal = useMemo(
-    () => vendasDia.filter((v) => v.status === 'CONCLUIDA').reduce((acc, v) => acc + (Number(v.total) || 0), 0),
-    [vendasDia]
+    () => vendasDia.filter((v) => v.status === 'CONCLUIDA').reduce((acc, v) => acc + liquidoVenda(v), 0),
+    [vendasDia, liquidoVenda]
   )
 
   /** Nome no ranking "Mais vendidos hoje": variações entram com o nome do produto pai. */
@@ -1738,12 +1757,12 @@ export function Pdv() {
       if (v.status !== 'CONCLUIDA') continue
       const id = v.usuario_id || 'sem-vendedor'
       const atual = mapa.get(id) ?? { id, nome: nomeVendedorPorId.get(v.usuario_id) ?? 'Sem vendedor', total: 0, vendas: 0 }
-      atual.total += Number(v.total) || 0
+      atual.total += liquidoVenda(v)
       atual.vendas += 1
       mapa.set(id, atual)
     }
     return [...mapa.values()].sort((a, b) => b.total - a.total)
-  }, [vendasDia, nomeVendedorPorId])
+  }, [vendasDia, nomeVendedorPorId, liquidoVenda])
 
   const vendaDetalheLista = useMemo(
     () => (vendaDetalheId ? vendasDia.find((v) => v.id === vendaDetalheId) ?? null : null),
@@ -3257,6 +3276,11 @@ export function Pdv() {
                       Vendedor: {nomeVendedorPorId.get(v.usuario_id) ?? '—'}
                     </span>
                     <span className="pdv-vendas-dia-total">{formatMoney(v.total)}</span>
+                    {v.status === 'CONCLUIDA' && (devolvidosDia[v.id] ?? 0) > 0 && (
+                      <span className="pdv-vendas-dia-devolvido">
+                        Devolvido {formatMoney(devolvidosDia[v.id])} · fica {formatMoney(liquidoVenda(v))}
+                      </span>
+                    )}
                   </div>
                   <div className="pdv-vendas-dia-acoes">
                     <Button
@@ -3313,9 +3337,11 @@ export function Pdv() {
         caixaAberto={!!caixaAberto}
         vendasHoje={vendasDia}
         initialVendaId={devolucaoVendaId}
-        onSuccess={({ vendaNumero, movimentos, valor, sangria }) => {
+        onSuccess={({ vendaNumero, movimentos, valor, sangria, cancelada }) => {
+          setVendasDiaRecarga((n) => n + 1)
           op.saved(
             `Devolução da venda #${vendaNumero} registrada` +
+              (cancelada ? ' · venda cancelada (tudo devolvido)' : '') +
               (movimentos > 0 ? ` · ${movimentos} movimento(s) de estoque` : '') +
               (valor > 0 ? ` · ${formatMoney(valor)}` : '') +
               (sangria ? ' · estorno no caixa' : '') +

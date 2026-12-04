@@ -40,6 +40,58 @@ export type DevolverVendaResult = {
   movimentos: number
   valor_estornado: number
   sangria_registrada: boolean
+  /** Tudo foi devolvido: a venda passou a "Cancelada" e sai das somas. */
+  venda_cancelada: boolean
+}
+
+const SQL_DEVOLUCOES = 'web/sql/supabase-venda-devolucoes.sql'
+
+function tabelaDevolucoesFaltando(err: { message?: string; code?: string } | null): boolean {
+  if (!err) return false
+  const msg = String(err.message ?? '').toLowerCase()
+  return err.code === '42P01' || err.code === 'PGRST205' || (msg.includes('venda_devolucoes') && (msg.includes('does not exist') || msg.includes('schema cache')))
+}
+
+type DevolucaoRegistrada = { venda_id: string; produto_id: string; quantidade: number; valor: number }
+
+/** Devoluções gravadas em `venda_devolucoes` (vazio se a tabela ainda não foi criada). */
+async function devolucoesRegistradas(vendaIds: string[]): Promise<DevolucaoRegistrada[]> {
+  const ids = [...new Set(vendaIds.filter(Boolean))]
+  const out: DevolucaoRegistrada[] = []
+  for (let i = 0; i < ids.length; i += 200) {
+    const lote = ids.slice(i, i + 200)
+    for (let de = 0; ; de += 1000) {
+      const { data, error } = await supabase
+        .from('venda_devolucoes')
+        .select('venda_id, produto_id, quantidade, valor')
+        .in('venda_id', lote)
+        .range(de, de + 999)
+      if (error) {
+        if (tabelaDevolucoesFaltando(error)) return []
+        throw error
+      }
+      for (const r of data ?? []) {
+        const row = r as { venda_id: string; produto_id: string; quantidade: unknown; valor: unknown }
+        out.push({
+          venda_id: String(row.venda_id),
+          produto_id: String(row.produto_id),
+          quantidade: Number(row.quantidade) || 0,
+          valor: Number(row.valor) || 0,
+        })
+      }
+      if (!data || data.length < 1000) break
+    }
+  }
+  return out
+}
+
+/** Valor já devolvido de cada venda (para descontar das somas de vendas). */
+export async function valoresDevolvidos(vendaIds: string[]): Promise<Record<string, number>> {
+  const mapa: Record<string, number> = {}
+  for (const d of await devolucoesRegistradas(vendaIds)) {
+    mapa[d.venda_id] = round2((mapa[d.venda_id] ?? 0) + d.valor)
+  }
+  return mapa
 }
 
 function round2(n: number): number {
@@ -89,11 +141,21 @@ export async function loadDevolucaoPreview(vendaId: string): Promise<DevolucaoPr
     .eq('referencia_id', vendaId)
   if (dErr) throw dErr
 
-  const jaDevMap = new Map<string, number>()
+  // Devoluções antigas só existem no estoque; as novas ficam também em `venda_devolucoes`
+  // (inclusive de produtos sem controle de estoque). Vale o maior dos dois por produto.
+  const porEstoque = new Map<string, number>()
   for (const row of devolvidos ?? []) {
     const pid = String((row as { produto_id: string }).produto_id)
     const q = Number((row as { quantidade: number }).quantidade) || 0
-    jaDevMap.set(pid, (jaDevMap.get(pid) ?? 0) + q)
+    porEstoque.set(pid, (porEstoque.get(pid) ?? 0) + q)
+  }
+  const porRegistro = new Map<string, number>()
+  for (const d of await devolucoesRegistradas([vendaId])) {
+    porRegistro.set(d.produto_id, (porRegistro.get(d.produto_id) ?? 0) + d.quantidade)
+  }
+  const jaDevMap = new Map<string, number>()
+  for (const pid of new Set([...porEstoque.keys(), ...porRegistro.keys()])) {
+    jaDevMap.set(pid, Math.max(porEstoque.get(pid) ?? 0, porRegistro.get(pid) ?? 0))
   }
 
   type AccItem = {
@@ -204,6 +266,27 @@ export async function devolverVenda(input: DevolverVendaInput): Promise<Devolver
   let valorEstornado = 0
   const now = new Date().toISOString()
 
+  // Grava a devolução antes de mexer no estoque: é ela que tira o valor das somas de vendas.
+  const { error: regErr } = await supabase.from('venda_devolucoes').insert(
+    toProcess.map(({ item, quantidade }) => ({
+      id: crypto.randomUUID(),
+      empresa_id: input.empresa_id,
+      venda_id: input.venda_id,
+      produto_id: item.produto_id,
+      descricao: item.descricao,
+      quantidade,
+      valor: round2(quantidade * item.preco_unitario_liquido),
+      usuario_id: input.usuario_id,
+      created_at: now,
+    }))
+  )
+  if (regErr) {
+    if (tabelaDevolucoesFaltando(regErr)) {
+      throw new Error(`Falta criar a tabela de devoluções. Rode o script ${SQL_DEVOLUCOES} no Supabase e tente de novo.`)
+    }
+    throw new Error(`Falha ao registrar a devolução: ${regErr.message}`)
+  }
+
   for (const { item, quantidade } of toProcess) {
     valorEstornado += quantidade * item.preco_unitario_liquido
 
@@ -267,9 +350,36 @@ export async function devolverVenda(input: DevolverVendaInput): Promise<Devolver
 
   if (movimentos > 0) invalidateLojaOnlineCatalogCache(input.empresa_id)
 
+  // Devolveu tudo: a venda vira "Cancelada" e deixa de contar em todas as somas.
+  const devolvidoAgora = new Map<string, number>()
+  for (const { item, quantidade } of toProcess) {
+    devolvidoAgora.set(item.produto_id, (devolvidoAgora.get(item.produto_id) ?? 0) + quantidade)
+  }
+  const tudoDevolvido = preview.itens.every(
+    (i) => i.quantidade_disponivel - (devolvidoAgora.get(i.produto_id) ?? 0) <= 0.0001
+  )
+  let vendaCancelada = false
+  if (tudoDevolvido) {
+    const { data: cancelada, error: cErr } = await supabase
+      .from('vendas')
+      .update({ status: 'CANCELADA' })
+      .eq('id', input.venda_id)
+      .eq('empresa_id', input.empresa_id)
+      .select('id')
+      .maybeSingle()
+    if (cErr || !cancelada) {
+      throw new Error(
+        'Devolução registrada, mas não foi possível marcar a venda como cancelada' +
+          (cErr?.message ? `: ${cErr.message}` : '. Saia e entre de novo no painel e cancele a venda pela página Vendas.')
+      )
+    }
+    vendaCancelada = true
+  }
+
   return {
     movimentos,
     valor_estornado: valorEstornado,
     sangria_registrada: sangriaRegistrada,
+    venda_cancelada: vendaCancelada,
   }
 }

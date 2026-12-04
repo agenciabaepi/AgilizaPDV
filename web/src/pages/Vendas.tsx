@@ -112,6 +112,8 @@ export function Vendas() {
   const [dataDe, setDataDe] = useState(hojeYmd)
   const [dataAte, setDataAte] = useState(hojeYmd)
   const [extras, setExtras] = useState<Record<string, ExtrasVenda>>({})
+  /** Valor já devolvido de cada venda do período (desconta dos totais). */
+  const [devolvidos, setDevolvidos] = useState<Record<string, number>>({})
   const [nomesUsuarios, setNomesUsuarios] = useState<Record<string, string>>({})
   const [nomesClientes, setNomesClientes] = useState<Record<string, string>>({})
   const [fFormas, setFFormas] = useState<string[]>([])
@@ -176,12 +178,21 @@ export function Vendas() {
   useEffect(() => {
     if (vendas.length === 0) {
       setExtras({})
+      setDevolvidos({})
       return
     }
     let cancelado = false
     carregarExtrasVendas(vendas.map((v) => v.id))
       .then((e) => !cancelado && setExtras(e))
       .catch(() => !cancelado && setExtras({}))
+    const valoresDevolvidos = window.electronAPI.vendas.valoresDevolvidos
+    if (valoresDevolvidos) {
+      valoresDevolvidos(vendas.map((v) => v.id))
+        .then((d) => !cancelado && setDevolvidos(d))
+        .catch(() => !cancelado && setDevolvidos({}))
+    } else {
+      setDevolvidos({})
+    }
     return () => {
       cancelado = true
     }
@@ -276,6 +287,12 @@ export function Vendas() {
       await window.electronAPI.vendas.cancelar(vendaId, userId)
       setCancelarVendaId(null)
       loadVendas()
+    } catch (err) {
+      setCancelarVendaId(null)
+      setNfceMessage({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Não foi possível cancelar a venda.',
+      })
     } finally {
       setCancelandoId(null)
     }
@@ -384,8 +401,11 @@ export function Vendas() {
   }, [vendasPeriodo, extras, fFormas, fVendedores, fClientes, fProduto, fStatus, fNfce])
 
   const isPrazo = (v: VendaComNfce) => Number(v.venda_a_prazo) === 1
-  const totalNoCaixa = vendasFiltradas.filter((v) => !isPrazo(v)).reduce((acc, v) => acc + v.total, 0)
-  const totalPrazo = vendasFiltradas.filter((v) => isPrazo(v)).reduce((acc, v) => acc + v.total, 0)
+  /** Venda cancelada não soma; devolução parcial desconta o valor devolvido. */
+  const liquido = (v: VendaComNfce) =>
+    v.status === 'CONCLUIDA' ? Math.max(0, (Number(v.total) || 0) - (devolvidos[v.id] ?? 0)) : 0
+  const totalNoCaixa = vendasFiltradas.filter((v) => !isPrazo(v)).reduce((acc, v) => acc + liquido(v), 0)
+  const totalPrazo = vendasFiltradas.filter((v) => isPrazo(v)).reduce((acc, v) => acc + liquido(v), 0)
   const totalConcluidas = vendasFiltradas.filter((v) => v.status === 'CONCLUIDA').length
   const totalCanceladas = vendasFiltradas.filter((v) => v.status === 'CANCELADA').length
 
@@ -616,7 +636,14 @@ export function Vendas() {
                     <td className="vendas-table__pagamento">
                       {(extras[v.id]?.formas ?? []).map(labelFormaPdv).join(' + ') || '—'}
                     </td>
-                    <td className="vendas-table__valor">R$ {v.total.toFixed(2)}</td>
+                    <td className="vendas-table__valor">
+                      R$ {v.total.toFixed(2)}
+                      {v.status === 'CONCLUIDA' && (devolvidos[v.id] ?? 0) > 0 && (
+                        <small className="vendas-table__devolvido">
+                          Devolvido R$ {devolvidos[v.id].toFixed(2)}
+                        </small>
+                      )}
+                    </td>
                     <td className="vendas-table__situacao">
                       <div className="vendas-situacao-badges">
                         <span className={`nfce-pill nfce-pill--${v.status === 'CONCLUIDA' ? 'autorizada' : 'cancelada'}`}>
