@@ -421,6 +421,10 @@ export async function gerarCompetenciaContasPagar(
   competencia?: string
 ): Promise<{ criadas: number; competencia: string }> {
   const comp = competencia || currentCompetencia()
+  // Conta fixa vale do mês atual em diante: abrir um mês que já passou na tela
+  // não pode lançar contas nele (o mês já foi fechado).
+  if (comp < currentCompetencia()) return { criadas: 0, competencia: comp }
+
   const { data: fixas, error: fErr } = await supabase
     .from('contas_pagar_fixas')
     .select('*')
