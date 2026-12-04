@@ -56,6 +56,7 @@ import {
 import {
   devolverVenda,
   loadDevolucaoPreview,
+  valoresDevolvidos,
   type DevolverVendaInput,
   type DevolverVendaResult,
   type DevolucaoPreview,
@@ -3483,7 +3484,26 @@ export const webElectronAPI: Window['electronAPI'] = {
       if (error) throw error
       return data as Venda | null
     },
-    cancelar: async (vendaId, _usuarioId): Promise<Venda | null> => {
+    cancelar: async (vendaId, usuarioId): Promise<Venda | null> => {
+      // Cancelar = devolver o que ainda não foi devolvido: estorna o estoque, registra a devolução
+      // e marca a venda como "Cancelada" (o aviso da tela promete o estorno do estoque).
+      const preview = await loadDevolucaoPreview(vendaId)
+      const restantes = preview.itens
+        .filter((i) => i.quantidade_disponivel > 0)
+        .map((i) => ({ produto_id: i.produto_id, quantidade: i.quantidade_disponivel }))
+      if (preview.status === 'CONCLUIDA' && restantes.length > 0) {
+        const r = await devolverVenda({
+          empresa_id: preview.empresa_id,
+          venda_id: vendaId,
+          usuario_id: usuarioId,
+          itens: restantes,
+          estornar_caixa: false,
+        })
+        if (r.venda_cancelada) {
+          const { data } = await supabase.from('vendas').select('*').eq('id', vendaId).maybeSingle()
+          return data as Venda | null
+        }
+      }
       const { data, error } = await supabase
         .from('vendas')
         .update({ status: 'CANCELADA' })
@@ -3491,7 +3511,13 @@ export const webElectronAPI: Window['electronAPI'] = {
         .select('*')
         .maybeSingle()
       if (error) throw error
+      if (!data) {
+        throw new Error('A venda não foi cancelada (sem permissão ou sessão expirada). Saia e entre de novo no painel e tente outra vez.')
+      }
       return data as Venda | null
+    },
+    valoresDevolvidos: async (vendaIds: string[]): Promise<Record<string, number>> => {
+      return valoresDevolvidos(vendaIds)
     },
     previewDevolucao: async (vendaId: string): Promise<DevolucaoPreview> => {
       return loadDevolucaoPreview(vendaId)

@@ -596,6 +596,8 @@ export type DevolverVendaResult = {
   movimentos: number
   valor_estornado: number
   sangria_registrada: boolean
+  /** Painel web: tudo foi devolvido e a venda passou a "Cancelada". */
+  venda_cancelada?: boolean
 }
 
 export type LabelTemplate = {
@@ -759,6 +761,8 @@ declare global {
         updateCliente: (vendaId: string, clienteId: string) => Promise<Venda | null>
         /** Troca o vendedor da venda (só admin). Ainda não existe no app desktop. */
         updateVendedor?: (vendaId: string, usuarioId: string) => Promise<Venda | null>
+        /** Painel web: valor já devolvido de cada venda (venda_id → R$). */
+        valoresDevolvidos?: (vendaIds: string[]) => Promise<Record<string, number>>
         getStatusNfce: (vendaId: string) => Promise<StatusNfce | null>
         emitirNfce: (vendaId: string) => Promise<{ ok: boolean; chave?: string; protocolo?: string; error?: string }>
         emitirNfe: (vendaId: string) => Promise<{ ok: boolean; chave?: string; protocolo?: string; error?: string }>
