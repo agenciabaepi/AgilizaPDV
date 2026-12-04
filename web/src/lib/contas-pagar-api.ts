@@ -421,6 +421,10 @@ export async function gerarCompetenciaContasPagar(
   competencia?: string
 ): Promise<{ criadas: number; competencia: string }> {
   const comp = competencia || currentCompetencia()
+  // Conta fixa vale do mês atual em diante: abrir um mês que já passou na tela
+  // não pode lançar contas nele (o mês já foi fechado).
+  if (comp < currentCompetencia()) return { criadas: 0, competencia: comp }
+
   const { data: fixas, error: fErr } = await supabase
     .from('contas_pagar_fixas')
     .select('*')
@@ -428,12 +432,13 @@ export async function gerarCompetenciaContasPagar(
     .eq('ativa', 1)
   if (fErr) throw fErr
 
+  // Conta cancelada também conta como "já lançada": quem cancelou a conta fixa
+  // do mês não quer que ela volte sozinha na próxima vez que a tela abrir.
   const { data: existentes, error: eErr } = await supabase
     .from('contas_pagar')
     .select('conta_fixa_id')
     .eq('empresa_id', empresaId)
     .eq('competencia', comp)
-    .neq('status', 'CANCELADA')
     .not('conta_fixa_id', 'is', null)
   if (eErr) throw eErr
 
