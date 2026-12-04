@@ -8287,17 +8287,30 @@ html.landing-route body::-webkit-scrollbar-thumb:hover {
   }
 
   /* Cards de resumo: 2 por linha, compactos (só título e valor) */
+  /* Um bloco só, dividido por linhas finas (igual ao tema do painel) */
   .financeiro-kpis,
   .dashboard-kpis.financeiro-kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-2);
+    gap: 1px;
+    background: var(--color-border);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
   }
 
   .financeiro-kpis .dashboard-kpi {
-    padding: var(--space-2) var(--space-3);
-    gap: var(--space-2);
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    padding: var(--space-3);
+    gap: 0;
     min-width: 0;
     min-height: 0;
+    background: var(--color-surface);
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    transform: none;
   }
 
   .financeiro-kpis .dashboard-kpi__icon,
@@ -8310,13 +8323,17 @@ html.landing-route body::-webkit-scrollbar-thumb:hover {
     gap: 2px;
   }
 
-  .financeiro-kpis .dashboard-kpi__value {
-    font-size: var(--text-base);
+  .financeiro-kpis .dashboard-kpi__body {
+    width: 100%;
+  }
+
+  .dashboard-kpis.financeiro-kpis .dashboard-kpi__value {
+    font-size: 17px;
     overflow-wrap: anywhere;
   }
 
-  .financeiro-kpis .dashboard-kpi__label {
-    font-size: 11px;
+  .dashboard-kpis.financeiro-kpis .dashboard-kpi__label {
+    font-size: 12px;
   }
 
   /* Filtros: busca e categoria lado a lado */
