@@ -2,13 +2,13 @@
 
 Documentação completa, com exemplos: página `/docs/api` do sistema (pública).
 
-Consulta tudo; altera só produtos e estoque, e só com chave de escrita. Base: `https://SEU-ENDERECO/api/v1`.
+Consulta tudo; altera só produtos, estoque, categorias e fornecedores, e só com chave de escrita. Base: `https://SEU-ENDERECO/api/v1`.
 
 ## Ativar (uma vez)
 
 1. Rodar `web/sql/supabase-api-integracoes.sql` no SQL Editor do Supabase.
 2. Publicar o sistema (usa `SUPABASE_SERVICE_ROLE_KEY` e `SUPABASE_JWT_SECRET`, já usados no login).
-3. No painel: **Configurações → API → Gerar chave** (só administradores). Marque a permissão de escrita se a chave for cadastrar produtos.
+3. No painel: **Configurações → API → Gerar chave** (só administradores). Marque a permissão de escrita se a chave for cadastrar produtos, categorias ou fornecedores.
 
 A chave vale para uma empresa só, aparece uma única vez e pode ser revogada a qualquer momento.
 
@@ -36,6 +36,8 @@ Outros clientes MCP que permitem enviar cabeçalho usam a mesma URL. Clientes qu
 | --- | --- | --- |
 | `cadastrar_produto` | `POST /produtos` | `nome` e `preco` (ou `custo` + `markup`); `sku`, `codigo_barras`, `unidade`, `descricao`, `categoria`/`categoria_id`, `marca`/`marca_id`, `fornecedor_id`, `ncm`, `cfop`, `imagem_url`, `controla_estoque`, `estoque_inicial`, `estoque_minimo`, `loja_online` |
 | `atualizar_produto` | `PATCH /produtos/{id}` | só o que mudar; `ativo: false` tira de venda |
+| `cadastrar_categoria` | `POST /categorias` | `grupo`, `categoria`, `subcategoria` (nomes; reaproveita o que existe) |
+| `cadastrar_fornecedor` | `POST /fornecedores` | `razao_social`, `cnpj` (CPF ou CNPJ), contato, endereço, condição de pagamento |
 | `enviar_imagem` | `POST /imagens` | arquivo (multipart, campo `arquivo`; binário; ou `arquivo_base64`) **ou** `url`; `produto_id`, `galeria` |
 | `movimentar_estoque` | `POST /movimentos-estoque` | `produto_id`, `operacao` (`entrada`, `saida`, `saldo`), `quantidade`, `custo_unitario` |
 

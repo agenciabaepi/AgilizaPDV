@@ -102,7 +102,7 @@ export function ConfiguracoesApi() {
           <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', marginTop: 12, cursor: 'pointer' }}>
             <input type="checkbox" checked={escrita} onChange={(e) => setEscrita(e.target.checked)} style={{ marginTop: 3 }} />
             <span>
-              Permitir cadastrar e alterar produtos e atualizar o estoque
+              Permitir cadastrar produtos, categorias e fornecedores e atualizar o estoque
               <span style={{ display: 'block', fontSize: 13, color: 'var(--color-text-secondary)' }}>
                 Desmarcado, a chave só consulta.
               </span>

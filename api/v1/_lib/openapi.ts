@@ -64,7 +64,7 @@ export function openapi(origem: string) {
     info: {
       title: 'API AgilizaPDV',
       version: '1.0.0',
-      description: 'Consulta de vendas, produtos, estoque e financeiro da loja. Alterações (produtos e estoque) exigem chave com permissão de escrita.',
+      description: 'Consulta de vendas, produtos, estoque e financeiro da loja. Alterações (produtos, estoque, categorias e fornecedores) exigem chave com permissão de escrita.',
     },
     servers: [{ url: `${origem}/api/v1` }],
     security: [{ chave: [] }],

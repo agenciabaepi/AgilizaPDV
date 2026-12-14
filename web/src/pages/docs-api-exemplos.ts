@@ -161,6 +161,37 @@ export const EXEMPLOS: Record<string, Exemplo> = {
       ligada_como: 'principal',
     },
   },
+  cadastrar_categoria: {
+    caminho: '/categorias',
+    corpo: { grupo: 'Alimentos', categoria: 'Bebidas', subcategoria: 'Cafés' },
+    resposta: {
+      ok: true,
+      dados: {
+        id: 'cat-3',
+        caminho: 'Alimentos > Bebidas > Cafés',
+        niveis: [
+          { id: 'cat-1', nome: 'Alimentos', nivel: 1, tipo: 'grupo', criada: false },
+          { id: 'cat-2', nome: 'Bebidas', nivel: 2, tipo: 'categoria', criada: true },
+          { id: 'cat-3', nome: 'Cafés', nivel: 3, tipo: 'subcategoria', criada: true },
+        ],
+      },
+    },
+  },
+  cadastrar_fornecedor: {
+    caminho: '/fornecedores',
+    corpo: {
+      razao_social: 'Torrefação Exemplo Ltda',
+      cnpj: '11.222.333/0001-81',
+      email_principal: 'vendas@exemplo.com.br',
+      telefone_principal: '(12) 3333-4444',
+      endereco_cidade: 'Ilhabela',
+      endereco_estado: 'SP',
+    },
+    resposta: {
+      ok: true,
+      dados: { id: 'forn-1', razao_social: 'Torrefação Exemplo Ltda', cnpj: '11.222.333/0001-81', ativo: 1 },
+    },
+  },
   movimentos_de_estoque: {
     caminho: `/movimentos-estoque?produto_id=${produto.id}`,
     resposta: lista({
