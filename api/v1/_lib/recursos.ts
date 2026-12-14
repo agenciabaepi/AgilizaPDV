@@ -6,8 +6,10 @@ import {
   ApiErro, addDias, arred, booleano, data, db, emLotes, envelope, fimDoDia, hojeIso, inicioDoDia, inteiro,
   listar, nomes, num, paginacao, termoBusca, texto, todas, umDaEmpresa, type Linha, type Params,
 } from './base'
+import { ajustarEstoque, atualizarProduto, criarProduto, PARAMS_ATUALIZAR, PARAMS_CRIAR, PARAMS_ESTOQUE } from './escrita'
+import { PRODUTO_COLS, estoqueBaixo, mapProdutos } from './produto'
 
-export type ParamDef = { tipo: 'string' | 'integer' | 'boolean'; descricao: string; valores?: string[] }
+export type ParamDef = { tipo: 'string' | 'integer' | 'number' | 'boolean'; descricao: string; valores?: string[]; obrigatorio?: boolean }
 
 export type Recurso = {
   /** Nome da ferramenta MCP. */
@@ -15,6 +17,8 @@ export type Recurso = {
   /** Caminho depois de /api/v1. "{id}" indica consulta de um registro. */
   caminho: string
   descricao: string
+  /** Só nas operações que alteram dados. */
+  metodo?: 'POST' | 'PATCH'
   params?: Record<string, ParamDef>
   executar: (empresaId: string, p: Params) => Promise<unknown>
 }
@@ -26,7 +30,7 @@ const PAG: Record<string, ParamDef> = {
   pagina: { tipo: 'integer', descricao: 'Página, começando em 1.' },
   limite: { tipo: 'integer', descricao: 'Itens por página (padrão 50, máximo 200).' },
 }
-const ID: Record<string, ParamDef> = { id: { tipo: 'string', descricao: 'Identificador do registro.' } }
+const ID: Record<string, ParamDef> = { id: { tipo: 'string', descricao: 'Identificador do registro.', obrigatorio: true } }
 
 const flag = (v: unknown) => num(v) === 1
 const str = (v: unknown) => (v == null || v === '' ? null : String(v))
@@ -41,7 +45,24 @@ const idDe = (p: Params) => {
 const VENDA_COLS =
   'id, numero, status, subtotal, desconto_total, total, troco, cashback_usado, venda_a_prazo, data_vencimento, venda_online, cliente_id, usuario_id, created_at'
 
+/** Itens devolvidos (tabela do painel; vazio se ela ainda não existe). */
+async function devolucoes(vendaIds: string[], empresaId: string): Promise<Linha[]> {
+  try {
+    return await emLotes('venda_devolucoes', 'id, venda_id, produto_id, quantidade, valor', 'venda_id', vendaIds, empresaId)
+  } catch (e) {
+    if (['42P01', 'PGRST205'].includes(String((e as { code?: string }).code))) return []
+    throw e
+  }
+}
+
+function devolvidoPorVenda(rows: Linha[]): Map<string, number> {
+  const mapa = new Map<string, number>()
+  for (const r of rows) mapa.set(String(r.venda_id), arred((mapa.get(String(r.venda_id)) ?? 0) + num(r.valor)))
+  return mapa
+}
+
 async function mapVendas(rows: Linha[], empresaId: string) {
+  const devolvido = devolvidoPorVenda(await devolucoes(rows.map((r) => String(r.id)), empresaId))
   const [clientes, vendedores] = await Promise.all([
     nomes('clientes', rows.map((r) => r.cliente_id), empresaId),
     nomes('usuarios', rows.map((r) => r.usuario_id), empresaId),
@@ -54,6 +75,7 @@ async function mapVendas(rows: Linha[], empresaId: string) {
     subtotal: num(r.subtotal),
     desconto: num(r.desconto_total),
     total: num(r.total),
+    valor_devolvido: devolvido.get(String(r.id)) ?? 0,
     troco: num(r.troco),
     cashback_usado: num(r.cashback_usado),
     a_prazo: flag(r.venda_a_prazo),
@@ -88,7 +110,7 @@ async function vendasConcluidas(empresaId: string, p: Params) {
   return { de, ate, vendas: linhas, truncado }
 }
 
-async function rankingProdutos(vendaIds: string[]) {
+async function rankingProdutos(vendaIds: string[], devolvidos: Linha[]) {
   const itens = await emLotes('venda_itens', 'id, produto_id, descricao, quantidade, total', 'venda_id', vendaIds)
   const mapa = new Map<string, { produto_id: string | null; nome: string; quantidade: number; total: number }>()
   for (const i of itens) {
@@ -98,64 +120,16 @@ async function rankingProdutos(vendaIds: string[]) {
     e.total += num(i.total)
     mapa.set(chave, e)
   }
-  return [...mapa.values()].map((e) => ({ ...e, quantidade: arred(e.quantidade), total: arred(e.total) }))
+  for (const d of devolvidos) {
+    const e = mapa.get(String(d.produto_id))
+    if (!e) continue
+    e.quantidade -= num(d.quantidade)
+    e.total -= num(d.valor)
+  }
+  return [...mapa.values()].filter((e) => e.quantidade > 0).map((e) => ({ ...e, quantidade: arred(e.quantidade), total: arred(e.total) }))
 }
 
 /* ───────── Produtos / estoque ───────── */
-
-const PRODUTO_COLS =
-  'id, codigo, nome, sku, codigo_barras, descricao, preco, custo, markup, unidade, ativo, controla_estoque, estoque_atual, estoque_minimo, alerta_estoque_minimo, categoria_id, marca_id, fornecedor_id, produto_pai_id, variacao_valores_json, ncm, cfop, loja_online, created_at, updated_at'
-
-function estoqueBaixo(r: Linha): boolean {
-  return (
-    flag(r.ativo) && flag(r.controla_estoque) &&
-    (r.alerta_estoque_minimo == null || flag(r.alerta_estoque_minimo)) &&
-    num(r.estoque_atual) <= num(r.estoque_minimo)
-  )
-}
-
-function json(v: unknown): unknown {
-  try {
-    return v ? JSON.parse(String(v)) : null
-  } catch {
-    return null
-  }
-}
-
-async function mapProdutos(rows: Linha[], empresaId: string) {
-  const [categorias, marcas] = await Promise.all([
-    nomes('categorias', rows.map((r) => r.categoria_id), empresaId),
-    nomes('marcas', rows.map((r) => r.marca_id), empresaId),
-  ])
-  return rows.map((r) => ({
-    id: r.id,
-    codigo: r.codigo,
-    nome: r.nome,
-    sku: str(r.sku),
-    codigo_barras: str(r.codigo_barras),
-    descricao: str(r.descricao),
-    preco: num(r.preco),
-    custo: num(r.custo),
-    markup: num(r.markup),
-    unidade: str(r.unidade) ?? 'UN',
-    ativo: flag(r.ativo),
-    controla_estoque: flag(r.controla_estoque),
-    estoque_atual: num(r.estoque_atual),
-    estoque_minimo: num(r.estoque_minimo),
-    estoque_baixo: estoqueBaixo(r),
-    categoria_id: str(r.categoria_id),
-    categoria_nome: categorias.get(String(r.categoria_id)) || null,
-    marca_nome: marcas.get(String(r.marca_id)) || null,
-    fornecedor_id: str(r.fornecedor_id),
-    produto_pai_id: str(r.produto_pai_id),
-    variacao: json(r.variacao_valores_json),
-    ncm: str(r.ncm),
-    cfop: str(r.cfop),
-    na_loja_online: flag(r.loja_online),
-    criado_em: r.created_at,
-    atualizado_em: r.updated_at,
-  }))
-}
 
 async function listarProdutos(empresaId: string, p: Params) {
   const busca = termoBusca(p)
@@ -305,9 +279,12 @@ export const RECURSOS: Recurso[] = [
     executar: async (empresaId, p) => {
       const { de, ate, vendas, truncado } = await vendasConcluidas(empresaId, p)
       const ids = vendas.map((v) => String(v.id))
+      const devolvidos = await devolucoes(ids, empresaId)
+      const devolvido = devolvidoPorVenda(devolvidos)
+      const liquido = (v: Linha) => num(v.total) - (devolvido.get(String(v.id)) ?? 0)
       const [pagamentos, ranking, pagar, receber, produtos] = await Promise.all([
         emLotes('pagamentos', 'id, forma, valor', 'venda_id', ids),
-        rankingProdutos(ids),
+        rankingProdutos(ids, devolvidos),
         todas(() => db().from('contas_pagar').select('valor, vencimento').eq('empresa_id', empresaId).eq('status', 'PENDENTE').order('id')),
         todas(() => db().from('contas_receber').select('valor, vencimento').eq('empresa_id', empresaId).eq('status', 'PENDENTE').order('id')),
         todas(() =>
@@ -315,11 +292,11 @@ export const RECURSOS: Recurso[] = [
             .eq('empresa_id', empresaId).eq('ativo', 1).eq('controla_estoque', 1).order('id')
         ),
       ])
-      const faturamento = vendas.reduce((s, v) => s + num(v.total), 0)
+      const faturamento = vendas.reduce((s, v) => s + liquido(v), 0)
       const porDia: Record<string, number> = {}
       for (const v of vendas) {
         const dia = new Date(new Date(v.created_at).getTime() - 3 * 3600_000).toISOString().slice(0, 10)
-        porDia[dia] = arred((porDia[dia] ?? 0) + num(v.total))
+        porDia[dia] = arred((porDia[dia] ?? 0) + liquido(v))
       }
       const porForma: Record<string, number> = {}
       for (const pg of pagamentos) {
@@ -366,11 +343,12 @@ export const RECURSOS: Recurso[] = [
         todas(() => filtrarVendas(empresaId, p, 'id, total, status')),
       ])
       const concluidas = soma.linhas.filter((v) => v.status === 'CONCLUIDA')
+      const devolvido = devolvidoPorVenda(await devolucoes(concluidas.map((v) => String(v.id)), empresaId))
       return {
         ...pagina,
         totais: {
           vendas_concluidas: concluidas.length,
-          faturamento: arred(concluidas.reduce((s, v) => s + num(v.total), 0)),
+          faturamento: arred(concluidas.reduce((s, v) => s + num(v.total) - (devolvido.get(String(v.id)) ?? 0), 0)),
           truncado: soma.truncado,
         },
       }
@@ -405,7 +383,8 @@ export const RECURSOS: Recurso[] = [
     executar: async (empresaId, p) => {
       const { de, ate, vendas, truncado } = await vendasConcluidas(empresaId, p)
       const campo = texto(p, 'ordenar_por') === 'total' ? 'total' : 'quantidade'
-      const ranking = await rankingProdutos(vendas.map((v) => String(v.id)))
+      const ids = vendas.map((v) => String(v.id))
+      const ranking = await rankingProdutos(ids, await devolucoes(ids, empresaId))
       return {
         periodo: { de, ate },
         dados: ranking.sort((a, b) => b[campo] - a[campo]).slice(0, inteiro(p, 'limite', 20, 200)),
@@ -537,5 +516,32 @@ export const RECURSOS: Recurso[] = [
     descricao: 'Marcas de produtos.',
     params: PAG,
     executar: cadastro('marcas', 'id, nome, ativo', 'nome', []),
+  },
+  {
+    nome: 'cadastrar_produto',
+    caminho: '/produtos',
+    metodo: 'POST',
+    descricao:
+      'Cadastra um produto. Antes, procure em listar_produtos para não duplicar. Informe preco (ou custo e markup). Categoria e marca podem ir pelo nome: se não existirem, são criadas.',
+    params: PARAMS_CRIAR,
+    executar: criarProduto,
+  },
+  {
+    nome: 'atualizar_produto',
+    caminho: '/produtos/{id}',
+    metodo: 'PATCH',
+    descricao:
+      'Altera só os campos enviados de um produto. Texto vazio apaga o campo. Para tirar de venda, envie ativo=false (não há exclusão). O estoque é alterado por movimentar_estoque.',
+    params: PARAMS_ATUALIZAR,
+    executar: atualizarProduto,
+  },
+  {
+    nome: 'movimentar_estoque',
+    caminho: '/movimentos-estoque',
+    metodo: 'POST',
+    descricao:
+      'Atualiza o estoque de um produto: "entrada" soma, "saida" subtrai, "saldo" define a quantidade contada. Envie chave_idempotencia única para não lançar duas vezes se repetir o pedido.',
+    params: PARAMS_ESTOQUE,
+    executar: ajustarEstoque,
   },
 ]

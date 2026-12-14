@@ -23,6 +23,7 @@ export function ConfiguracoesApi() {
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState<string | null>(null)
   const [nome, setNome] = useState('')
+  const [escrita, setEscrita] = useState(false)
   const [criando, setCriando] = useState(false)
   const [nova, setNova] = useState<string | null>(null)
   const [revogar, setRevogar] = useState<ChaveApi | null>(null)
@@ -48,8 +49,9 @@ export function ConfiguracoesApi() {
     e.preventDefault()
     setCriando(true)
     try {
-      setNova(await criarChaveApi(nome))
+      setNova(await criarChaveApi(nome, escrita))
       setNome('')
+      setEscrita(false)
       await carregar()
     } catch (err) {
       setErro(mensagemDe(err))
@@ -82,7 +84,7 @@ export function ConfiguracoesApi() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <PageTitle title="API e integrações" subtitle="Conecte uma IA ou outro sistema aos dados da sua loja (somente leitura)." />
+      <PageTitle title="API e integrações" subtitle="Conecte uma IA ou outro sistema aos dados da sua loja." />
 
       {erro && <Alert variant="error">{erro}</Alert>}
 
@@ -97,11 +99,20 @@ export function ConfiguracoesApi() {
               {criando ? 'Gerando...' : 'Gerar chave'}
             </Button>
           </form>
+          <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', marginTop: 12, cursor: 'pointer' }}>
+            <input type="checkbox" checked={escrita} onChange={(e) => setEscrita(e.target.checked)} style={{ marginTop: 3 }} />
+            <span>
+              Permitir cadastrar e alterar produtos e atualizar o estoque
+              <span style={{ display: 'block', fontSize: 13, color: 'var(--color-text-secondary)' }}>
+                Desmarcado, a chave só consulta.
+              </span>
+            </span>
+          </label>
 
           {nova && (
             <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
               <Alert variant="warning" title="Copie a chave agora">
-                Ela não será mostrada de novo. Quem tiver essa chave consegue ler vendas, clientes e o financeiro da loja.
+                Ela não será mostrada de novo. Quem tiver essa chave tem acesso aos dados da loja, incluindo vendas, clientes e o financeiro.
               </Alert>
               <code style={codigo}>{nova}</code>
               <div>
@@ -128,7 +139,7 @@ export function ConfiguracoesApi() {
                 style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '10px 0', borderBottom: '1px solid var(--color-border)', opacity: c.revogada_em ? 0.55 : 1 }}
               >
                 <div style={{ minWidth: 0 }}>
-                  <strong>{c.nome}</strong> <code>{c.prefixo}…</code>
+                  <strong>{c.nome}</strong> <code>{c.prefixo}…</code> · {c.escrita ? 'leitura e escrita' : 'só leitura'}
                   <div style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>
                     Criada em {dataHora(c.criada_em)} · último uso: {dataHora(c.ultimo_uso_em)}
                     {c.revogada_em && ` · revogada em ${dataHora(c.revogada_em)}`}

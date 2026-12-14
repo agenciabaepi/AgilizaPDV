@@ -19,8 +19,10 @@ export function tabelaAusente(error: { code?: string; message?: string } | null)
 export const erroSemTabela = () =>
   new ApiErro(503, 'api_nao_instalada', 'A API ainda não foi ativada no banco (rodar web/sql/supabase-api-integracoes.sql).')
 
-/** Devolve a empresa dona da chave do cabeçalho "Authorization: Bearer agz_…" (ou "X-Api-Key"). */
-export async function autenticar(headers: Record<string, unknown>): Promise<string> {
+export type Contexto = { empresaId: string; chaveId: string; escrita: boolean }
+
+/** Identifica a chave do cabeçalho "Authorization: Bearer agz_…" (ou "X-Api-Key"). */
+export async function autenticar(headers: Record<string, unknown>): Promise<Contexto> {
   const chave = String(headers['x-api-key'] ?? headers.authorization ?? '').replace(/^Bearer\s+/i, '').trim()
   if (!chave.startsWith('agz_')) {
     throw new ApiErro(401, 'sem_chave', 'Envie a chave no cabeçalho "Authorization: Bearer agz_…".')
@@ -28,7 +30,7 @@ export async function autenticar(headers: Record<string, unknown>): Promise<stri
   const { data, error } = await db().rpc('api_usar_chave', { p_hash: hashChave(chave), p_limite: LIMITE_POR_MINUTO })
   if (tabelaAusente(error)) throw erroSemTabela()
   if (error) throw error
-  const linha = (data as { empresa_id: string; excedeu: boolean }[] | null)?.[0]
+  const linha = (data as { chave_id: string; empresa_id: string; excedeu: boolean; escrita?: boolean }[] | null)?.[0]
   if (!linha) throw new ApiErro(401, 'chave_invalida', 'Chave inválida ou revogada.')
   if (linha.excedeu) {
     throw new ApiErro(429, 'limite_excedido', `Limite de ${LIMITE_POR_MINUTO} requisições por minuto excedido.`)
@@ -40,5 +42,5 @@ export async function autenticar(headers: Record<string, unknown>): Promise<stri
   if (assinatura && computePublicStatus(assinatura).bloqueado) {
     throw new ApiErro(402, 'assinatura_bloqueada', 'A assinatura da empresa está bloqueada.')
   }
-  return linha.empresa_id
+  return { empresaId: linha.empresa_id, chaveId: linha.chave_id, escrita: linha.escrita === true }
 }

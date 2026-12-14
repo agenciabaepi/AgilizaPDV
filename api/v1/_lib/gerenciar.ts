@@ -1,13 +1,13 @@
 /**
  * Gestão das chaves pelo painel (login no servidor, só administradores).
- * GET → lista · POST { nome } → cria (a chave completa só volta aqui) · DELETE ?id= → revoga.
+ * GET → lista · POST { nome, escrita } → cria (a chave completa só volta aqui) · DELETE ?id= → revoga.
  */
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { verificarToken } from '../../auth/_lib/jwt'
 import { ApiErro, db, texto } from './base'
 import { erroSemTabela, novaChave, tabelaAusente } from './chave'
 
-const COLUNAS = 'id, nome, prefixo, criada_em, ultimo_uso_em, revogada_em'
+const COLUNAS = 'id, nome, prefixo, escrita, criada_em, ultimo_uso_em, revogada_em'
 const MAX_ATIVAS = 10
 
 export async function gerenciarChaves(req: VercelRequest, res: VercelResponse) {
@@ -36,7 +36,7 @@ export async function gerenciarChaves(req: VercelRequest, res: VercelResponse) {
   }
 
   if (req.method === 'POST') {
-    const body = (typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body) as { nome?: unknown }
+    const body = (typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body) as { nome?: unknown; escrita?: unknown }
     const nome = String(body?.nome ?? '').trim().slice(0, 60)
     if (!nome) throw new ApiErro(400, 'parametro_invalido', 'Dê um nome para a chave (ex.: "Assistente IA").')
     const { count, error: cErr } = await db().from('api_chaves').select('id', { count: 'exact', head: true })
@@ -47,7 +47,7 @@ export async function gerenciarChaves(req: VercelRequest, res: VercelResponse) {
     }
     const { chave, hash, prefixo } = novaChave()
     const { data, error } = await db().from('api_chaves')
-      .insert({ empresa_id: empresaId, nome, prefixo, hash, criada_por: claims.sub })
+      .insert({ empresa_id: empresaId, nome, prefixo, hash, criada_por: claims.sub, escrita: body?.escrita === true })
       .select(COLUNAS).single()
     falhar(error)
     res.status(201).json({ ok: true, chave, registro: data })

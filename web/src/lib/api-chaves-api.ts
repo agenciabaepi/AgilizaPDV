@@ -5,6 +5,7 @@ export type ChaveApi = {
   id: string
   nome: string
   prefixo: string
+  escrita: boolean
   criada_em: string
   ultimo_uso_em: string | null
   revogada_em: string | null
@@ -26,8 +27,8 @@ export async function listarChavesApi(): Promise<ChaveApi[]> {
   return (await chamar<{ chaves: ChaveApi[] }>('/api/v1/chaves')).chaves
 }
 
-export async function criarChaveApi(nome: string): Promise<string> {
-  return (await chamar<{ chave: string }>('/api/v1/chaves', { method: 'POST', body: JSON.stringify({ nome }) })).chave
+export async function criarChaveApi(nome: string, escrita: boolean): Promise<string> {
+  return (await chamar<{ chave: string }>('/api/v1/chaves', { method: 'POST', body: JSON.stringify({ nome, escrita }) })).chave
 }
 
 export async function revogarChaveApi(id: string): Promise<void> {
