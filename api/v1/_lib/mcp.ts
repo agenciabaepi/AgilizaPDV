@@ -31,7 +31,7 @@ function ferramentas(ctx: Contexto) {
       required: Object.entries(r.params ?? {}).filter(([, d]) => d.obrigatorio).map(([nome]) => nome),
       additionalProperties: false,
     },
-    annotations: r.metodo ? { readOnlyHint: false, destructiveHint: r.metodo === 'PATCH' || r.nome === 'movimentar_estoque' } : { readOnlyHint: true },
+    annotations: r.metodo ? { readOnlyHint: false, destructiveHint: r.metodo === 'PATCH' || r.nome === 'movimentar_estoque' || r.nome === 'enviar_imagem' } : { readOnlyHint: true },
   }))
 }
 

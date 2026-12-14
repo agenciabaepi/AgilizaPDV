@@ -7,6 +7,7 @@ import {
   listar, nomes, num, paginacao, termoBusca, texto, todas, umDaEmpresa, type Linha, type Params,
 } from './base'
 import { ajustarEstoque, atualizarProduto, criarProduto, PARAMS_ATUALIZAR, PARAMS_CRIAR, PARAMS_ESTOQUE } from './escrita'
+import { enviarImagem, PARAMS_IMAGEM } from './imagem'
 import { PRODUTO_COLS, analisarEstoqueBaixo, mapProdutos } from './produto'
 
 export type ParamDef = { tipo: 'string' | 'integer' | 'number' | 'boolean'; descricao: string; valores?: string[]; obrigatorio?: boolean }
@@ -548,5 +549,14 @@ export const RECURSOS: Recurso[] = [
       'Atualiza o estoque de um produto: "entrada" soma, "saida" subtrai, "saldo" define a quantidade contada. Envie chave_idempotencia única para não lançar duas vezes se repetir o pedido.',
     params: PARAMS_ESTOQUE,
     executar: ajustarEstoque,
+  },
+  {
+    nome: 'enviar_imagem',
+    caminho: '/imagens',
+    metodo: 'POST',
+    descricao:
+      'Salva uma imagem no sistema e devolve o link; com produto_id, já coloca no produto. Se a imagem está na internet, envie "url". Para um arquivo local, prefira o envio direto pela API REST (multipart) em vez de base64. JPG, PNG, WEBP ou GIF, até 4 MB.',
+    params: PARAMS_IMAGEM,
+    executar: enviarImagem,
   },
 ]

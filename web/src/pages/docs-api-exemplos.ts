@@ -66,6 +66,8 @@ type Exemplo = {
   /** Trecho depois de /api/v1 no pedido de exemplo. */
   caminho: string
   corpo?: object
+  /** Substitui o comando curl gerado (ex.: envio de arquivo). */
+  pedido?: (base: string) => string
   resposta: object
 }
 
@@ -133,6 +135,31 @@ export const EXEMPLOS: Record<string, Exemplo> = {
     caminho: `/produtos/${produto.id}`,
     corpo: { preco: 13.9 },
     resposta: { ok: true, dados: { ...produto, preco: 13.9, markup: 85.33 } },
+  },
+  enviar_imagem: {
+    caminho: '/imagens',
+    pedido: (base) =>
+      [
+        '# Enviando o arquivo',
+        `curl -X POST "${base}/imagens" \\`,
+        '  -H "Authorization: Bearer SUA_CHAVE" \\',
+        '  -F "arquivo=@foto.jpg" \\',
+        `  -F "produto_id=${produto.id}"`,
+        '',
+        '# Copiando de um link',
+        `curl -X POST "${base}/imagens" \\`,
+        '  -H "Authorization: Bearer SUA_CHAVE" \\',
+        '  -H "Content-Type: application/json" \\',
+        `  -d '{ "url": "https://exemplo.com/foto.jpg", "produto_id": "${produto.id}" }'`,
+      ].join('\n'),
+    resposta: {
+      ok: true,
+      url: 'https://SEU-PROJETO.supabase.co/storage/v1/object/public/produto-midias/produtos/loja-1/foto.jpg',
+      tipo: 'image/jpeg',
+      bytes: 183204,
+      produto_id: produto.id,
+      ligada_como: 'principal',
+    },
   },
   movimentos_de_estoque: {
     caminho: `/movimentos-estoque?produto_id=${produto.id}`,

@@ -35,6 +35,7 @@ const ERROS = [
   ['404', 'Registro ou rota não encontrada.', 'Confira o id e o endereço.'],
   ['405', 'Método errado para a rota.', 'Use GET para consultar, POST para criar e PATCH para alterar.'],
   ['409', 'Produto repetido, estoque insuficiente ou produto sem controle de estoque.', 'A mensagem informa o motivo e, se for repetido, o id existente.'],
+  ['413', 'Imagem maior que o limite.', 'Reduza o tamanho e envie de novo.'],
   ['429', 'Mais de 120 pedidos em um minuto.', 'Espere um minuto e continue.'],
   ['503', 'API não ativada no banco de dados.', 'Fale com o suporte.'],
 ]
@@ -48,7 +49,8 @@ Regras:
 4. Para estoque: mercadoria que chegou é "entrada", perda ou uso é "saida", contagem de prateleira é "saldo".
 5. Envie chave_idempotencia em todo lançamento de estoque, para não lançar duas vezes.
 6. Antes de cadastrar vários de uma vez, mostre a lista e espere eu confirmar.
-7. No fim, diga o que foi criado, o que foi alterado e o que falhou.`
+7. Imagens: use enviar_imagem. Envie só fotos do próprio produto que eu tenha mandado ou que a loja possa usar.
+8. No fim, diga o que foi criado, o que foi alterado e o que falhou.`
 
 function Codigo({ children }: { children: string }) {
   const [copiado, setCopiado] = useState(false)
@@ -121,6 +123,8 @@ function Operacao({ item, base }: { item: Item; base: string }) {
   const auth = '-H "Authorization: Bearer SUA_CHAVE"'
   const pedido = !exemplo
     ? null
+    : exemplo.pedido
+      ? exemplo.pedido(base)
     : exemplo.corpo
       ? `curl -X ${item.metodo} "${base}${exemplo.caminho}" \\\n  ${auth} \\\n  -H "Content-Type: application/json" \\\n  -d '${JSON.stringify(exemplo.corpo, null, 2)}'`
       : `curl ${auth} \\\n  "${base}${exemplo.caminho}"`
@@ -242,6 +246,7 @@ export function DocsApiPage() {
         <p>Exemplos do que pedir:</p>
         <ul className="landing-static-list">
           <li>“Cadastre estes produtos da nota: …”</li>
+          <li>“Coloque esta foto no produto café torrado.”</li>
           <li>“Chegaram 24 unidades do suco de uva, dê entrada.”</li>
           <li>“Contei 7 unidades do café na prateleira, ajuste o estoque.”</li>
           <li>“Aumente em 10% o preço dos produtos da categoria Bebidas, mostrando a lista antes.”</li>
@@ -253,8 +258,9 @@ export function DocsApiPage() {
         <p>Exigem chave com permissão de escrita. Clique em uma operação para ver os campos e exemplos.</p>
         {operacoes(true)}
         <p style={{ marginTop: 12 }}>
-          Produto novo entra fora da loja online, a não ser que envie <code>loja_online: true</code>. A imagem fica como link,
-          sem cópia do arquivo. A API não cria variações; em produto com variações, lance o estoque em cada uma, e a mudança
+          Produto novo entra fora da loja online, a não ser que envie <code>loja_online: true</code>. Em{' '}
+          <code>imagem_url</code> o link é guardado como está; para copiar o arquivo para o sistema, use <code>POST /imagens</code>
+          (JPG, PNG, WEBP ou GIF, até 4 MB; em base64 o limite prático é de 3 MB). A API não cria variações; em produto com variações, lance o estoque em cada uma, e a mudança
           de preço do principal não vai para elas.
         </p>
       </Secao>
