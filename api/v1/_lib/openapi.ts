@@ -34,6 +34,19 @@ export function openapi(origem: string) {
                     additionalProperties: false,
                   },
                 },
+                ...(noCorpo.some(([nome]) => nome === 'arquivo_base64')
+                  ? {
+                      'multipart/form-data': {
+                        schema: {
+                          type: 'object',
+                          properties: {
+                            arquivo: { type: 'string', format: 'binary' },
+                            ...Object.fromEntries(noCorpo.filter(([n]) => !['arquivo_base64', 'url'].includes(n)).map(([n, d]) => [n, esquema(d)])),
+                          },
+                        },
+                      },
+                    }
+                  : {}),
               },
             },
           }

@@ -7,6 +7,39 @@ import { atenderMcp } from './_lib/mcp'
 import { openapi } from './_lib/openapi'
 import { RECURSOS } from './_lib/recursos'
 
+const tipoConteudo = (req: VercelRequest) => String(req.headers['content-type'] ?? '')
+const ehArquivo = (req: VercelRequest) => /^(multipart\/form-data|image\/|application\/octet-stream)/i.test(tipoConteudo(req))
+
+/** Bytes do pedido. A Vercel só entrega pronto o octet-stream; o resto vem pelo fluxo. */
+function bytesDoPedido(req: VercelRequest): Promise<Buffer> {
+  if (Buffer.isBuffer(req.body)) return Promise.resolve(req.body)
+  return new Promise((resolve, reject) => {
+    const partes: Buffer[] = []
+    req.on('data', (c: Buffer) => partes.push(c))
+    req.on('end', () => resolve(Buffer.concat(partes)))
+    req.on('error', reject)
+  })
+}
+
+/** Arquivo enviado direto (multipart ou binário) vira "arquivo_base64"; os demais campos do formulário passam. */
+async function corpoArquivo(req: VercelRequest): Promise<Record<string, unknown>> {
+  const bytes = await bytesDoPedido(req)
+  if (!/^multipart\//i.test(tipoConteudo(req))) return { arquivo_base64: bytes.toString('base64') }
+  let form: any
+  try {
+    form = await new Response(bytes as any, { headers: { 'content-type': tipoConteudo(req) } }).formData()
+  } catch {
+    throw new ApiErro(400, 'formulario_invalido', 'Não foi possível ler o formulário enviado.')
+  }
+  const out: Record<string, unknown> = {}
+  for (const [nome, valor] of form.entries() as Iterable<[string, any]>) {
+    if (typeof valor === 'string') out[nome] = valor
+    else if (nome === 'arquivo') out.arquivo_base64 = Buffer.from(await valor.arrayBuffer()).toString('base64')
+    else throw new ApiErro(400, 'parametro_desconhecido', 'Envie o arquivo no campo "arquivo".')
+  }
+  return out
+}
+
 function corpo(req: VercelRequest): Record<string, unknown> {
   try {
     const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body
@@ -44,7 +77,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const recurso = doCaminho.find((r) => (r.metodo ?? 'GET') === req.method)
     if (!recurso) throw new ApiErro(405, 'metodo', `Use ${doCaminho.map((r) => r.metodo ?? 'GET').join(' ou ')} nesta rota.`)
 
-    const params = recurso.metodo ? { ...corpo(req), ...query } : query
+    const recebido = !recurso.metodo ? {} : ehArquivo(req) && route === 'imagens' ? await corpoArquivo(req) : corpo(req)
+    const params = { ...recebido, ...query }
     res.status(recurso.metodo === 'POST' ? 201 : 200).json(await executar(recurso, ctx, params))
   } catch (e) {
     if (e instanceof ApiErro) {

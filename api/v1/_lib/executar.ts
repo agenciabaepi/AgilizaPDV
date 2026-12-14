@@ -34,6 +34,7 @@ export async function executar(recurso: Recurso, ctx: Contexto, params: Params):
 /** Toda escrita fica registrada em api_alteracoes; a chave_idempotencia evita lançar duas vezes. */
 async function registrando(recurso: Recurso, ctx: Contexto, params: Params): Promise<unknown> {
   const { chave_idempotencia: _, ...dados } = params
+  if (typeof dados.arquivo_base64 === 'string') dados.arquivo_base64 = `(${dados.arquivo_base64.length} caracteres)`
   const idempotencia = texto(params, 'chave_idempotencia')?.slice(0, 100) ?? null
   const { data: registro, error } = await db()
     .from('api_alteracoes')

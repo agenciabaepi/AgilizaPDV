@@ -14,6 +14,15 @@ const LOJA_ONLINE_GET = new Set(['pagamentos-disponiveis', 'status-pagamento', '
 /** Rotas que validam o método no próprio handler (GET/POST/DELETE). */
 const LOJA_ONLINE_ANY_METHOD = new Set(['ia-metricas', 'ia-heatmap'])
 
+function readRawBody(req: IncomingMessage): Promise<Buffer> {
+  return new Promise((ok, falha) => {
+    const partes: Buffer[] = []
+    req.on('data', (c: Buffer) => partes.push(c))
+    req.on('end', () => ok(Buffer.concat(partes)))
+    req.on('error', falha)
+  })
+}
+
 function readJsonBody(req: IncomingMessage): Promise<unknown> {
   return new Promise((resolvePromise, reject) => {
     const chunks: Buffer[] = []
@@ -202,7 +211,8 @@ async function handleRouterRequest(
     },
   }
   try {
-    const body = req.method === 'POST' || req.method === 'PATCH' ? await readJsonBody(req) : {}
+    const binario = /^(multipart|image\/|application\/octet-stream)/i.test(String(req.headers['content-type'] ?? ''))
+    const body = req.method !== 'POST' && req.method !== 'PATCH' ? {} : binario ? await readRawBody(req) : await readJsonBody(req)
     const query = { ...Object.fromEntries(url.searchParams), route, ...(id ? { id: decodeURIComponent(id) } : {}) }
     const mod = await server.ssrLoadModule(resolve(server.config.root, `../api/${grupo}/[route].ts`))
     await mod.default(

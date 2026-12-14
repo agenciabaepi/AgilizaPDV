@@ -36,12 +36,13 @@ Outros clientes MCP que permitem enviar cabeçalho usam a mesma URL. Clientes qu
 | --- | --- | --- |
 | `cadastrar_produto` | `POST /produtos` | `nome` e `preco` (ou `custo` + `markup`); `sku`, `codigo_barras`, `unidade`, `descricao`, `categoria`/`categoria_id`, `marca`/`marca_id`, `fornecedor_id`, `ncm`, `cfop`, `imagem_url`, `controla_estoque`, `estoque_inicial`, `estoque_minimo`, `loja_online` |
 | `atualizar_produto` | `PATCH /produtos/{id}` | só o que mudar; `ativo: false` tira de venda |
+| `enviar_imagem` | `POST /imagens` | arquivo (multipart, campo `arquivo`; binário; ou `arquivo_base64`) **ou** `url`; `produto_id`, `galeria` |
 | `movimentar_estoque` | `POST /movimentos-estoque` | `produto_id`, `operacao` (`entrada`, `saida`, `saldo`), `quantidade`, `custo_unitario` |
 
 - Seguem as regras do painel: código sequencial, textos em maiúsculas, histórico de preço e estoque por movimentação.
 - Nome, SKU ou código de barras repetido é recusado (409).
 - Produto novo entra **fora** da loja online, a não ser que envie `loja_online: true`.
-- `imagem_url` guarda o link (https); o arquivo não é copiado, então o link precisa continuar no ar.
+- `imagem_url` guarda o link (https) como está. `POST /imagens` copia o arquivo para o Storage (bucket `produto-midias`): JPG, PNG, WEBP ou GIF, até 4 MB.
 - Não cria variações. Em produto com variações, o estoque é lançado em cada variação e a mudança de preço do principal não vai para elas.
 - `chave_idempotencia` (opcional): repetir o pedido com o mesmo valor não lança de novo.
 - Toda alteração fica em `api_alteracoes` (chave, ação, dados e horário).
