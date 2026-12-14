@@ -17,14 +17,35 @@ create table if not exists public.api_chaves (
   janela_contagem integer not null default 0
 );
 
+-- Chave só de leitura (padrão) ou de leitura e escrita (cadastro de produtos e estoque).
+alter table public.api_chaves add column if not exists escrita boolean not null default false;
+
+-- Registro de toda alteração feita pela API. "idempotencia" impede repetir o mesmo lançamento.
+create table if not exists public.api_alteracoes (
+  id text primary key default gen_random_uuid()::text,
+  empresa_id text not null references public.empresas(id) on delete cascade,
+  chave_id text not null,
+  acao text not null,
+  dados jsonb,
+  resultado jsonb,
+  idempotencia text,
+  criada_em timestamptz not null default now()
+);
+create unique index if not exists api_alteracoes_idempotencia_idx
+  on public.api_alteracoes (chave_id, idempotencia) where idempotencia is not null;
+create index if not exists api_alteracoes_empresa_idx on public.api_alteracoes (empresa_id, criada_em desc);
+alter table public.api_alteracoes enable row level security;
+revoke all on public.api_alteracoes from anon, authenticated;
+
 create index if not exists api_chaves_empresa_idx on public.api_chaves (empresa_id);
 
 alter table public.api_chaves enable row level security;
 revoke all on public.api_chaves from anon, authenticated;
 
 -- Confere a chave e conta o uso na janela de 1 minuto, numa única operação.
-create or replace function public.api_usar_chave(p_hash text, p_limite integer)
-returns table (chave_id text, empresa_id text, excedeu boolean)
+drop function if exists public.api_usar_chave(text, integer);
+create function public.api_usar_chave(p_hash text, p_limite integer)
+returns table (chave_id text, empresa_id text, excedeu boolean, escrita boolean)
 language sql
 as $$
   update public.api_chaves c set
@@ -34,7 +55,7 @@ as $$
                            then 1 else c.janela_contagem + 1 end,
     ultimo_uso_em = now()
   where c.hash = p_hash and c.revogada_em is null
-  returning c.id, c.empresa_id, c.janela_contagem > p_limite;
+  returning c.id, c.empresa_id, c.janela_contagem > p_limite, c.escrita;
 $$;
 
 revoke all on function public.api_usar_chave(text, integer) from public, anon, authenticated;

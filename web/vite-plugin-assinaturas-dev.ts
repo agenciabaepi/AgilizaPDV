@@ -202,7 +202,7 @@ async function handleRouterRequest(
     },
   }
   try {
-    const body = req.method === 'POST' ? await readJsonBody(req) : {}
+    const body = req.method === 'POST' || req.method === 'PATCH' ? await readJsonBody(req) : {}
     const query = { ...Object.fromEntries(url.searchParams), route, ...(id ? { id: decodeURIComponent(id) } : {}) }
     const mod = await server.ssrLoadModule(resolve(server.config.root, `../api/${grupo}/[route].ts`))
     await mod.default(

@@ -7,6 +7,16 @@ import { atenderMcp } from './_lib/mcp'
 import { openapi } from './_lib/openapi'
 import { RECURSOS } from './_lib/recursos'
 
+function corpo(req: VercelRequest): Record<string, unknown> {
+  try {
+    const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body
+    if (b && typeof b === 'object' && !Array.isArray(b)) return b
+  } catch {
+    // cai no erro abaixo
+  }
+  throw new ApiErro(400, 'json_invalido', 'Envie um objeto JSON com "Content-Type: application/json".')
+}
+
 /**
  * API de integração do AgilizaPDV (docs/api.md). Uma única função na Vercel:
  * /api/v1/<recurso>[/<id>] (o id chega como query, via rewrite no vercel.json), /api/v1/mcp e /api/v1/openapi.json.
@@ -25,14 +35,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
     if (route === 'chaves') return await gerenciarChaves(req, res)
 
-    const empresaId = await autenticar(req.headers)
-    if (route === 'mcp') return await atenderMcp(req, res, empresaId)
+    const ctx = await autenticar(req.headers)
+    if (route === 'mcp') return await atenderMcp(req, res, ctx)
 
-    if (req.method !== 'GET') throw new ApiErro(405, 'metodo', 'A API é somente leitura: use GET.')
     const caminho = query.id !== undefined ? `/${route}/{id}` : `/${route}`
-    const recurso = RECURSOS.find((r) => r.caminho === caminho)
-    if (!recurso) throw new ApiErro(404, 'rota_inexistente', 'Rota não encontrada. Veja /api/v1/openapi.json.')
-    res.status(200).json(await executar(recurso, empresaId, query))
+    const doCaminho = RECURSOS.filter((r) => r.caminho === caminho)
+    if (!doCaminho.length) throw new ApiErro(404, 'rota_inexistente', 'Rota não encontrada. Veja /api/v1/openapi.json.')
+    const recurso = doCaminho.find((r) => (r.metodo ?? 'GET') === req.method)
+    if (!recurso) throw new ApiErro(405, 'metodo', `Use ${doCaminho.map((r) => r.metodo ?? 'GET').join(' ou ')} nesta rota.`)
+
+    const params = recurso.metodo ? { ...corpo(req), ...query } : query
+    res.status(recurso.metodo === 'POST' ? 201 : 200).json(await executar(recurso, ctx, params))
   } catch (e) {
     if (e instanceof ApiErro) {
       if (e.status === 429) res.setHeader('Retry-After', '60')

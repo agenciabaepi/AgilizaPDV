@@ -1,12 +1,12 @@
 # API de integração do AgilizaPDV
 
-Somente leitura. Base: `https://SEU-ENDERECO/api/v1`.
+Consulta tudo; altera só produtos e estoque, e só com chave de escrita. Base: `https://SEU-ENDERECO/api/v1`.
 
 ## Ativar (uma vez)
 
 1. Rodar `web/sql/supabase-api-integracoes.sql` no SQL Editor do Supabase.
 2. Publicar o sistema (usa `SUPABASE_SERVICE_ROLE_KEY` e `SUPABASE_JWT_SECRET`, já usados no login).
-3. No painel: **Configurações → API → Gerar chave** (só administradores).
+3. No painel: **Configurações → API → Gerar chave** (só administradores). Marque a permissão de escrita se a chave for cadastrar produtos.
 
 A chave vale para uma empresa só, aparece uma única vez e pode ser revogada a qualquer momento.
 
@@ -27,6 +27,22 @@ claude mcp add --transport http agiliza-pdv https://SEU-ENDERECO/api/v1/mcp --he
 ```
 
 Outros clientes MCP que permitem enviar cabeçalho usam a mesma URL. Clientes que só aceitam OAuth ainda não são atendidos.
+
+## Escrita (chave com permissão)
+
+| Ferramenta MCP | REST | Corpo |
+| --- | --- | --- |
+| `cadastrar_produto` | `POST /produtos` | `nome` e `preco` (ou `custo` + `markup`); `sku`, `codigo_barras`, `unidade`, `descricao`, `categoria`/`categoria_id`, `marca`/`marca_id`, `fornecedor_id`, `ncm`, `cfop`, `imagem_url`, `controla_estoque`, `estoque_inicial`, `estoque_minimo`, `loja_online` |
+| `atualizar_produto` | `PATCH /produtos/{id}` | só o que mudar; `ativo: false` tira de venda |
+| `movimentar_estoque` | `POST /movimentos-estoque` | `produto_id`, `operacao` (`entrada`, `saida`, `saldo`), `quantidade`, `custo_unitario` |
+
+- Seguem as regras do painel: código sequencial, textos em maiúsculas, histórico de preço e estoque por movimentação.
+- Nome, SKU ou código de barras repetido é recusado (409).
+- Produto novo entra **fora** da loja online, a não ser que envie `loja_online: true`.
+- `imagem_url` guarda o link (https); o arquivo não é copiado, então o link precisa continuar no ar.
+- Não cria variações. Em produto com variações, o estoque é lançado em cada variação e a mudança de preço do principal não vai para elas.
+- `chave_idempotencia` (opcional): repetir o pedido com o mesmo valor não lança de novo.
+- Toda alteração fica em `api_alteracoes` (chave, ação, dados e horário).
 
 ## REST
 

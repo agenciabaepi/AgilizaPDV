@@ -4,18 +4,20 @@
  */
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { ApiErro, type Params } from './base'
+import type { Contexto } from './chave'
 import { executar } from './executar'
 import { RECURSOS } from './recursos'
 
 const VERSOES = ['2025-06-18', '2025-03-26', '2024-11-05']
 
 const INSTRUCOES =
-  'Dados (somente leitura) de uma loja no AgilizaPDV: vendas, produtos, estoque, contas a pagar e a receber, clientes e fornecedores. ' +
+  'Dados de uma loja no AgilizaPDV: vendas, produtos, estoque, contas a pagar e a receber, clientes e fornecedores. ' +
   'Valores em reais; datas no horário de Brasília. Para visão geral use resumo_do_negocio. ' +
-  'Nas listas, confira paginacao.total_paginas antes de concluir algo sobre o conjunto, e prefira os "totais" já calculados.'
+  'Nas listas, confira paginacao.total_paginas antes de concluir algo sobre o conjunto, e prefira os "totais" já calculados. ' +
+  'Ao cadastrar ou alterar: procure o produto antes, use as categorias e marcas existentes, não invente preço, custo ou quantidade — pergunte.'
 
-function ferramentas() {
-  return RECURSOS.map((r) => ({
+function ferramentas(ctx: Contexto) {
+  return RECURSOS.filter((r) => ctx.escrita || !r.metodo).map((r) => ({
     name: r.nome,
     description: r.descricao,
     inputSchema: {
@@ -26,16 +28,16 @@ function ferramentas() {
           { type: d.tipo, description: d.descricao, ...(d.valores ? { enum: d.valores } : {}) },
         ])
       ),
-      required: r.caminho.includes('{id}') ? ['id'] : [],
+      required: Object.entries(r.params ?? {}).filter(([, d]) => d.obrigatorio).map(([nome]) => nome),
       additionalProperties: false,
     },
-    annotations: { readOnlyHint: true },
+    annotations: r.metodo ? { readOnlyHint: false, destructiveHint: r.metodo === 'PATCH' || r.nome === 'movimentar_estoque' } : { readOnlyHint: true },
   }))
 }
 
 type Pedido = { jsonrpc?: string; id?: string | number | null; method?: string; params?: any }
 
-async function responder(pedido: Pedido, empresaId: string): Promise<object | null> {
+async function responder(pedido: Pedido, ctx: Contexto): Promise<object | null> {
   if (pedido?.id === undefined || pedido.id === null) return null // notificação: sem resposta
   const base = { jsonrpc: '2.0', id: pedido.id }
   const ok = (result: unknown) => ({ ...base, result })
@@ -54,16 +56,16 @@ async function responder(pedido: Pedido, empresaId: string): Promise<object | nu
     case 'ping':
       return ok({})
     case 'tools/list':
-      return ok({ tools: ferramentas() })
+      return ok({ tools: ferramentas(ctx) })
     case 'tools/call': {
       const recurso = RECURSOS.find((r) => r.nome === pedido.params?.name)
       if (!recurso) return falha(-32602, 'Ferramenta desconhecida.')
       try {
-        const resultado = await executar(recurso, empresaId, (pedido.params?.arguments ?? {}) as Params)
+        const resultado = await executar(recurso, ctx, (pedido.params?.arguments ?? {}) as Params)
         return ok({ content: [{ type: 'text', text: JSON.stringify(resultado) }] })
       } catch (e) {
         if (!(e instanceof ApiErro)) console.error('[api-mcp]', recurso.nome, e)
-        const msg = e instanceof ApiErro ? e.message : 'Erro interno ao consultar os dados.'
+        const msg = e instanceof ApiErro ? e.message : 'Erro interno.'
         return ok({ content: [{ type: 'text', text: msg }], isError: true })
       }
     }
@@ -72,7 +74,7 @@ async function responder(pedido: Pedido, empresaId: string): Promise<object | nu
   }
 }
 
-export async function atenderMcp(req: VercelRequest, res: VercelResponse, empresaId: string) {
+export async function atenderMcp(req: VercelRequest, res: VercelResponse, ctx: Contexto) {
   if (req.method !== 'POST') {
     res.status(405).json({ ok: false, error: 'O endpoint MCP aceita apenas POST.' })
     return
@@ -92,7 +94,7 @@ export async function atenderMcp(req: VercelRequest, res: VercelResponse, empres
   }
   const respostas: object[] = []
   for (const p of pedidos) {
-    const r = await responder(p, empresaId)
+    const r = await responder(p, ctx)
     if (r) respostas.push(r)
   }
   if (!respostas.length) {
