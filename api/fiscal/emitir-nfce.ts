@@ -1,6 +1,16 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
+  // Aquecimento pedido pelo PDV: só carrega as bibliotecas, não lê nem grava nada.
+  if (req.method === 'GET' && req.query?.aquecer) {
+    try {
+      await Promise.all([import('./_lib/auth'), import('./_lib/emit'), import('@nfewizard/nfce')])
+    } catch {
+      /* a emissão de verdade mostra o erro */
+    }
+    res.status(204).end()
+    return
+  }
   if (req.method !== 'POST') {
     res.status(405).json({ ok: false, error: 'Método não permitido.' })
     return
