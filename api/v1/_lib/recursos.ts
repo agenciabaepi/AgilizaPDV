@@ -8,6 +8,7 @@ import {
 } from './base'
 import { ajustarEstoque, atualizarProduto, criarProduto, PARAMS_ATUALIZAR, PARAMS_CRIAR, PARAMS_ESTOQUE } from './escrita'
 import { enviarImagem, PARAMS_IMAGEM } from './imagem'
+import { cadastrarCategoria, cadastrarFornecedor, FORNECEDOR_COLS, PARAMS_CATEGORIA, PARAMS_FORNECEDOR } from './cadastros'
 import { PRODUTO_COLS, analisarEstoqueBaixo, mapProdutos } from './produto'
 
 export type ParamDef = { tipo: 'string' | 'integer' | 'number' | 'boolean'; descricao: string; valores?: string[]; obrigatorio?: boolean }
@@ -251,9 +252,6 @@ const pContas = (statusValidos: string[]): Record<string, ParamDef> => ({
 const CLIENTE_COLS =
   'id, nome, tipo_pessoa, cpf_cnpj, razao_social, nome_fantasia, telefone, email, endereco, endereco_logradouro, endereco_numero, endereco_bairro, endereco_municipio, endereco_uf, endereco_cep, limite_credito, observacoes, created_at'
 // Dados bancários do fornecedor ficam de fora de propósito.
-const FORNECEDOR_COLS =
-  'id, razao_social, nome_fantasia, cnpj, nome_responsavel, telefone_principal, celular_whatsapp, email_principal, endereco_cidade, endereco_estado, categoria_fornecedor, prazo_medio_pagamento, condicao_pagamento_padrao, ativo, created_at'
-
 function cadastro(tabela: string, colunas: string, ordem: string, camposBusca: string[]) {
   return (empresaId: string, p: Params) => {
     const busca = termoBusca(p)
@@ -531,6 +529,24 @@ export const RECURSOS: Recurso[] = [
       'Cadastra um produto. Antes, procure em listar_produtos para não duplicar. Informe preco (ou custo e markup). Categoria e marca podem ir pelo nome: se não existirem, são criadas.',
     params: PARAMS_CRIAR,
     executar: criarProduto,
+  },
+  {
+    nome: 'cadastrar_categoria',
+    caminho: '/categorias',
+    metodo: 'POST',
+    descricao:
+      'Cadastra grupo, categoria e subcategoria pelos nomes. O que já existe é reaproveitado. Devolve o id do último nível, para usar em categoria_id ao cadastrar produtos.',
+    params: PARAMS_CATEGORIA,
+    executar: cadastrarCategoria,
+  },
+  {
+    nome: 'cadastrar_fornecedor',
+    caminho: '/fornecedores',
+    metodo: 'POST',
+    descricao:
+      'Cadastra um fornecedor. Recusa CPF/CNPJ ou nome já cadastrado. Devolve o id, para usar em fornecedor_id nos produtos.',
+    params: PARAMS_FORNECEDOR,
+    executar: cadastrarFornecedor,
   },
   {
     nome: 'atualizar_produto',

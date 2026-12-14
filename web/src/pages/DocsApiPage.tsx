@@ -189,7 +189,7 @@ export function DocsApiPage() {
     <LandingStaticPage
       eyebrow="Integrações"
       title="Documentação da API"
-      lead="Conecte uma IA ou outro sistema à sua loja: consultar vendas, produtos, estoque e financeiro, cadastrar produtos e atualizar o estoque."
+      lead="Conecte uma IA ou outro sistema à sua loja: consultar vendas, produtos, estoque e financeiro, cadastrar produtos, categorias e fornecedores e atualizar o estoque."
     >
       <nav aria-label="Nesta página" style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
         {SECOES.map(([id, titulo]) => (
@@ -207,7 +207,7 @@ export function DocsApiPage() {
       <Secao id="comeco" titulo="Começo rápido">
         <ol className="landing-static-list">
           <li>No painel, como administrador, abra <strong>Configurações → API</strong>.</li>
-          <li>Dê um nome à chave. Para cadastrar produtos ou mexer no estoque, marque a permissão de escrita.</li>
+          <li>Dê um nome à chave. Para cadastrar ou mexer no estoque, marque a permissão de escrita.</li>
           <li>Clique em <strong>Gerar chave</strong> e copie na hora: ela só aparece uma vez.</li>
           <li>Conecte a IA ou o sistema, como abaixo.</li>
         </ol>
