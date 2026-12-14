@@ -1,5 +1,7 @@
 # API de integração do AgilizaPDV
 
+Documentação completa, com exemplos: página `/docs/api` do sistema (pública).
+
 Consulta tudo; altera só produtos e estoque, e só com chave de escrita. Base: `https://SEU-ENDERECO/api/v1`.
 
 ## Ativar (uma vez)

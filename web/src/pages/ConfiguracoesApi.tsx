@@ -159,7 +159,10 @@ export function ConfiguracoesApi() {
       <Card>
         <CardHeader>Como conectar</CardHeader>
         <CardBody>
-          <p style={{ marginTop: 0 }}><strong>IA com suporte a MCP</strong> (Claude Code, Cursor e outros) — endereço <code>{base}/mcp</code>:</p>
+          <p style={{ marginTop: 0 }}>
+            <a href="/docs/api" target="_blank" rel="noreferrer"><strong>Abrir a documentação completa</strong></a> (pode enviar o link a quem for integrar).
+          </p>
+          <p><strong>IA com suporte a MCP</strong> (Claude Code, Cursor e outros) — endereço <code>{base}/mcp</code>:</p>
           <code style={codigo}>{exemploMcp}</code>
           <p><strong>Outro sistema</strong> (REST) — envie a chave no cabeçalho <code>Authorization</code>:</p>
           <code style={codigo}>{exemploRest}</code>
