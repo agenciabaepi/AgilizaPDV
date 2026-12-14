@@ -54,6 +54,7 @@ const EmpresasSuporte = lazy(() => import('./pages/EmpresasSuporte').then((m) =>
 const ConfiguracoesLoja = lazy(() => import('./pages/ConfiguracoesLoja').then((m) => ({ default: m.ConfiguracoesLoja })))
 const ConfiguracoesNotasFiscais = lazy(() => import('./pages/ConfiguracoesNotasFiscais').then((m) => ({ default: m.ConfiguracoesNotasFiscais })))
 const ConfiguracoesImpressoras = lazy(() => import('./pages/ConfiguracoesImpressoras').then((m) => ({ default: m.ConfiguracoesImpressoras })))
+const ConfiguracoesApi = lazy(() => import('./pages/ConfiguracoesApi').then((m) => ({ default: m.ConfiguracoesApi })))
 const ProdutoSaude = lazy(() => import('./pages/ProdutoSaude').then((m) => ({ default: m.ProdutoSaude })))
 const Etiquetas = lazy(() => import('./pages/Etiquetas').then((m) => ({ default: m.Etiquetas })))
 const Usuarios = lazy(() => import('./pages/Usuarios').then((m) => ({ default: m.Usuarios })))
@@ -249,6 +250,7 @@ function AdminApp() {
                 path="/configuracoes-loja/impressoras"
                 element={<TenantRoute adminOnly><ConfiguracoesImpressoras /></TenantRoute>}
               />
+              <Route path="/configuracoes-loja/api" element={<TenantRoute adminOnly><ConfiguracoesApi /></TenantRoute>} />
               <Route path="/dashboard" element={<TenantRoute><Dashboard /></TenantRoute>} />
               <Route path="/produtos" element={<TenantRoute><Produtos /></TenantRoute>} />
               <Route path="/produtos/novo" element={<TenantRoute><ProdutoCadastro /></TenantRoute>} />
