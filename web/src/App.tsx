@@ -55,6 +55,7 @@ const ConfiguracoesLoja = lazy(() => import('./pages/ConfiguracoesLoja').then((m
 const ConfiguracoesNotasFiscais = lazy(() => import('./pages/ConfiguracoesNotasFiscais').then((m) => ({ default: m.ConfiguracoesNotasFiscais })))
 const ConfiguracoesImpressoras = lazy(() => import('./pages/ConfiguracoesImpressoras').then((m) => ({ default: m.ConfiguracoesImpressoras })))
 const ConfiguracoesApi = lazy(() => import('./pages/ConfiguracoesApi').then((m) => ({ default: m.ConfiguracoesApi })))
+const DocsApiPage = lazy(() => import('./pages/DocsApiPage').then((m) => ({ default: m.DocsApiPage })))
 const ProdutoSaude = lazy(() => import('./pages/ProdutoSaude').then((m) => ({ default: m.ProdutoSaude })))
 const Etiquetas = lazy(() => import('./pages/Etiquetas').then((m) => ({ default: m.Etiquetas })))
 const Usuarios = lazy(() => import('./pages/Usuarios').then((m) => ({ default: m.Usuarios })))
@@ -344,6 +345,7 @@ function LegalPublicApp() {
 <Routes>
         <Route path="/politica-privacidade" element={<PoliticaPrivacidadePage />} />
         <Route path="/termos-servico" element={<TermosServicoPage />} />
+        <Route path="/docs/api" element={<DocsApiPage />} />
         <Route path="*" element={<Navigate to="/politica-privacidade" replace />} />
       </Routes>
 </Suspense>

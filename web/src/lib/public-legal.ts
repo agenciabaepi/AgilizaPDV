@@ -1,4 +1,4 @@
-export const PUBLIC_LEGAL_PATHS = ['/politica-privacidade', '/termos-servico'] as const
+export const PUBLIC_LEGAL_PATHS = ['/politica-privacidade', '/termos-servico', '/docs/api'] as const
 
 export function normalizePublicPath(pathname: string): string {
   if (pathname.length > 1 && pathname.endsWith('/')) return pathname.slice(0, -1)
