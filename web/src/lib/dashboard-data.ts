@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { analisarEstoqueBaixo } from './estoque-baixo'
 import { labelFormaPagamento } from './forma-pagamento-labels'
 import { filterPedidosPorPeriodo } from './loja-online-pedidos-utils'
 import { pedidoPrecisaAcaoAdmin, normalizePedido } from './loja-online-pedido-status'
@@ -210,9 +211,7 @@ export async function loadDashboardData(
   const receitaPdv = pdv.reduce((s, v) => s + v.total, 0)
   const receitaOnline = online.reduce((s, v) => s + v.total, 0)
 
-  const estoqueBaixo = saldos.filter(
-    (s) => (s.alerta_estoque_minimo ?? 1) === 1 && s.saldo <= s.estoque_minimo
-  ).length
+  const estoqueBaixo = analisarEstoqueBaixo(saldos).total
 
   const vendaIdsConcluidas = concluidas.map((v) => v.id)
   const [topProdutos, formasPagamento] = await Promise.all([

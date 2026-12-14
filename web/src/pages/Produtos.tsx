@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo, useRef, Fragment } from 'react'
+import { analisarEstoqueBaixo } from '../lib/estoque-baixo'
 import { useNavigate } from 'react-router-dom'
 import { isCapaCustomProduto } from '../capa-custom/lib/capa-catalogo'
 import { Layout } from '../components/Layout'
@@ -68,13 +69,6 @@ function labelVariacaoFilho(pai: Produto, filho: ProdutoVariacaoRow): string {
 
 function toCaixaAlta(value: string): string {
   return value.toLocaleUpperCase('pt-BR')
-}
-
-/** Saldo zero, negativo ou até o mínimo (inclusive) — só quando controla estoque. */
-function isProdutoEstoqueCritico(p: Produto, saldo: number): boolean {
-  if (p.controla_estoque !== 1) return false
-  if (p.alerta_estoque_minimo !== 1) return false
-  return saldo <= p.estoque_minimo
 }
 
 function ProdutoListThumb({ src }: { src: string | null | undefined }) {
@@ -275,6 +269,7 @@ export function Produtos() {
 
 
   const saldosMap = new Map(saldos.map((s) => [s.produto_id, s.saldo]))
+  const estoqueCritico = analisarEstoqueBaixo(saldos).ids
 
 
   const openNew = () => {
@@ -643,7 +638,7 @@ export function Produtos() {
   const totalProdutos = list.length
   const totalAtivos = list.filter((p) => p.ativo === 1).length
   const totalInativos = list.filter((p) => p.ativo === 0).length
-  const totalEstoqueBaixo = list.filter((p) => isProdutoEstoqueCritico(p, saldosMap.get(p.id) ?? 0)).length
+  const totalEstoqueBaixo = list.filter((p) => estoqueCritico.has(p.id)).length
 
   return (
     <Layout>
@@ -897,7 +892,7 @@ export function Produtos() {
           <tbody>
             {list.map((p) => {
               const saldoLista = saldosMap.get(p.id) ?? 0
-              const estoqueAlerta = isProdutoEstoqueCritico(p, saldoLista)
+              const estoqueAlerta = estoqueCritico.has(p.id)
               const filhosGrade = filhosVisiveisDoPai(
                 p,
                 filhosByParent[p.id] ?? filhosNoCatalogo.get(p.id) ?? []

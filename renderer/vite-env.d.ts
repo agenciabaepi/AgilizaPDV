@@ -347,6 +347,7 @@ export type EstoqueMovimento = {
 }
 
 export type ProdutoSaldo = {
+  produto_pai_id?: string | null
   produto_id: string
   nome: string
   unidade: string
