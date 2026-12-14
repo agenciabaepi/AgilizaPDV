@@ -7,7 +7,7 @@ import {
   listar, nomes, num, paginacao, termoBusca, texto, todas, umDaEmpresa, type Linha, type Params,
 } from './base'
 import { ajustarEstoque, atualizarProduto, criarProduto, PARAMS_ATUALIZAR, PARAMS_CRIAR, PARAMS_ESTOQUE } from './escrita'
-import { PRODUTO_COLS, estoqueBaixo, mapProdutos } from './produto'
+import { PRODUTO_COLS, analisarEstoqueBaixo, mapProdutos } from './produto'
 
 export type ParamDef = { tipo: 'string' | 'integer' | 'number' | 'boolean'; descricao: string; valores?: string[]; obrigatorio?: boolean }
 
@@ -148,8 +148,13 @@ async function listarProdutos(empresaId: string, p: Params) {
   }
   if (!baixo) return listar(montar(), p, (rows) => mapProdutos(rows, empresaId))
   // O PostgREST não compara duas colunas: o filtro de estoque baixo é aplicado aqui.
-  const { linhas } = await todas(() => montar().eq('controla_estoque', 1))
-  const filtradas = linhas.filter(estoqueBaixo)
+  // Lê todos os ativos (sem busca/categoria) para saber quais produtos têm variações.
+  const [{ linhas }, todos] = await Promise.all([
+    todas(() => montar().eq('controla_estoque', 1)),
+    todas(() => db().from('produtos').select('id, produto_pai_id').eq('empresa_id', empresaId).eq('ativo', ativo ? 1 : 0).order('id')),
+  ])
+  const comVariacoes = new Set(todos.linhas.map((r) => r.produto_pai_id).filter(Boolean))
+  const filtradas = analisarEstoqueBaixo(linhas).linhas.filter((r) => !comVariacoes.has(r.id))
   const pg = paginacao(p)
   return envelope(await mapProdutos(filtradas.slice(pg.de, pg.de + pg.limite), empresaId), filtradas.length, pg)
 }
@@ -288,7 +293,7 @@ export const RECURSOS: Recurso[] = [
         todas(() => db().from('contas_pagar').select('valor, vencimento').eq('empresa_id', empresaId).eq('status', 'PENDENTE').order('id')),
         todas(() => db().from('contas_receber').select('valor, vencimento').eq('empresa_id', empresaId).eq('status', 'PENDENTE').order('id')),
         todas(() =>
-          db().from('produtos').select('ativo, controla_estoque, alerta_estoque_minimo, estoque_atual, estoque_minimo')
+          db().from('produtos').select('id, produto_pai_id, ativo, controla_estoque, alerta_estoque_minimo, estoque_atual, estoque_minimo')
             .eq('empresa_id', empresaId).eq('ativo', 1).eq('controla_estoque', 1).order('id')
         ),
       ])
@@ -321,7 +326,7 @@ export const RECURSOS: Recurso[] = [
         produtos_mais_vendidos: ranking.sort((a, b) => b.quantidade - a.quantidade).slice(0, 10),
         contas_a_pagar_em_aberto: abertas(pagar.linhas),
         contas_a_receber_em_aberto: abertas(receber.linhas),
-        produtos_com_estoque_baixo: produtos.linhas.filter(estoqueBaixo).length,
+        produtos_com_estoque_baixo: analisarEstoqueBaixo(produtos.linhas).produtos,
         truncado,
       }
     },
@@ -400,7 +405,7 @@ export const RECURSOS: Recurso[] = [
       busca: { ...pBusca, descricao: 'Nome, SKU, código de barras ou código interno.' },
       categoria_id: { tipo: 'string', descricao: 'Só desta categoria.' },
       ativo: { tipo: 'boolean', descricao: 'Padrão true.' },
-      estoque_baixo: { tipo: 'boolean', descricao: 'true = só produtos no estoque mínimo ou abaixo.' },
+      estoque_baixo: { tipo: 'boolean', descricao: 'true = só itens no estoque mínimo ou abaixo (cada variação aparece; o produto principal de variações não).' },
       ...PAG,
     },
     executar: listarProdutos,

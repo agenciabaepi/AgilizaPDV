@@ -15,6 +15,16 @@ export function estoqueBaixo(r: Linha): boolean {
   )
 }
 
+/**
+ * Mesma regra do painel (web/src/lib/estoque-baixo.ts): em produto com variações o estoque fica nelas,
+ * então o saldo do principal é ignorado. Devolve as linhas baixas e a contagem por produto.
+ */
+export function analisarEstoqueBaixo(rows: Linha[]): { linhas: Linha[]; produtos: number } {
+  const comVariacoes = new Set(rows.map((r) => r.produto_pai_id).filter(Boolean))
+  const linhas = rows.filter((r) => !comVariacoes.has(r.id) && estoqueBaixo(r))
+  return { linhas, produtos: new Set(linhas.map((r) => r.produto_pai_id || r.id)).size }
+}
+
 function json(v: unknown): unknown {
   try {
     return v ? JSON.parse(String(v)) : null

@@ -154,7 +154,7 @@ export function Dashboard() {
           <DashboardKpiCard
             label="Estoque baixo"
             value={kpis ? String(kpis.estoqueBaixo) : '—'}
-            hint="Produtos abaixo do mínimo"
+            hint="Produtos no mínimo ou abaixo"
             icon={<Package size={22} strokeWidth={1.8} />}
             variant={kpis && kpis.estoqueBaixo > 0 ? 'danger' : 'neutral'}
           />
@@ -315,7 +315,7 @@ export function Dashboard() {
                     <CardBody>
                       <AlertTriangle size={24} />
                       <h4>Estoque crítico</h4>
-                      <p>{kpis.estoqueBaixo} produto(s) abaixo do mínimo</p>
+                      <p>{kpis.estoqueBaixo} produto(s) no estoque mínimo ou abaixo</p>
                       <Link to="/estoque" className="btn btn--secondary btn--sm">
                         Ver estoque
                       </Link>

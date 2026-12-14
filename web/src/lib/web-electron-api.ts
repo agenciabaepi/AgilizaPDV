@@ -3172,7 +3172,7 @@ export const webElectronAPI: Window['electronAPI'] = {
     listSaldos: async (empresaId): Promise<ProdutoSaldo[]> => {
       const { data, error } = await supabase
         .from('produtos')
-        .select('id, nome, unidade, estoque_minimo, estoque_atual, alerta_estoque_minimo')
+        .select('id, nome, unidade, estoque_minimo, estoque_atual, alerta_estoque_minimo, produto_pai_id')
         .eq('empresa_id', empresaId)
         .eq('ativo', 1)
         .eq('controla_estoque', 1)
@@ -3185,6 +3185,7 @@ export const webElectronAPI: Window['electronAPI'] = {
         saldo: Number(r.estoque_atual) || 0,
         estoque_minimo: (r.estoque_minimo as number | null) ?? 0,
         alerta_estoque_minimo: r.alerta_estoque_minimo != null ? Number(r.alerta_estoque_minimo) : 1,
+        produto_pai_id: (r.produto_pai_id as string | null) ?? null,
       }))
     },
     registrarMovimento: async (d: RegistrarMovimentoInput): Promise<EstoqueMovimento> => {
