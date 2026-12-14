@@ -42,6 +42,7 @@ function applyAssinaturasEnv(env: Record<string, string>): void {
     'SUPABASE_URL',
     'SUPABASE_SERVICE_ROLE_KEY',
     'SUPABASE_ANON_KEY',
+    'SUPABASE_JWT_SECRET',
     'VITE_SUPABASE_URL',
     'VITE_SUPABASE_ANON_KEY',
     'ASSINATURA_VALOR_MENSAL',
@@ -174,6 +175,48 @@ async function handleApiRequest(
   }
 }
 
+/** API de integração (/api/v1) e login no servidor (/api/auth): usam o mesmo roteador da Vercel. */
+async function handleRouterRequest(
+  server: ViteDevServer,
+  req: IncomingMessage,
+  res: ServerResponse,
+  grupo: 'v1' | 'auth'
+): Promise<void> {
+  const url = new URL(req.url ?? '', 'http://localhost')
+  const [route, id] = url.pathname.replace(`/api/${grupo}/`, '').split('/')
+  const vercelRes = {
+    status(code: number) {
+      res.statusCode = code
+      return vercelRes
+    },
+    setHeader(name: string, value: string | number) {
+      res.setHeader(name, value)
+      return vercelRes
+    },
+    json(payload: unknown) {
+      res.setHeader('Content-Type', 'application/json')
+      res.end(JSON.stringify(payload))
+    },
+    end(payload?: string) {
+      res.end(payload)
+    },
+  }
+  try {
+    const body = req.method === 'POST' ? await readJsonBody(req) : {}
+    const query = { ...Object.fromEntries(url.searchParams), route, ...(id ? { id: decodeURIComponent(id) } : {}) }
+    const mod = await server.ssrLoadModule(resolve(server.config.root, `../api/${grupo}/[route].ts`))
+    await mod.default(
+      { method: req.method, headers: { 'x-forwarded-proto': 'http', ...req.headers }, body, query },
+      vercelRes
+    )
+  } catch (err) {
+    console.error(`[api-${grupo}-dev]`, err)
+    res.statusCode = 500
+    res.setHeader('Content-Type', 'application/json')
+    res.end(JSON.stringify({ ok: false, error: 'Erro interno.' }))
+  }
+}
+
 export function assinaturasDevApiPlugin(env: Record<string, string>): Plugin {
   return {
     name: 'agiliza-assinaturas-dev-api',
@@ -182,6 +225,9 @@ export function assinaturasDevApiPlugin(env: Record<string, string>): Plugin {
 
       server.middlewares.use(async (req, res, next) => {
         const url = req.url ?? ''
+
+        if (url.startsWith('/api/v1/')) return handleRouterRequest(server, req, res, 'v1')
+        if (url.startsWith('/api/auth/')) return handleRouterRequest(server, req, res, 'auth')
 
         if (url.startsWith('/api/assinaturas/')) {
           const route = url.replace('/api/assinaturas/', '').replace(/\?.*$/, '')

@@ -29,6 +29,7 @@ import {
   Clock,
   FileSpreadsheet,
   Printer,
+  Plug,
   ListChecks,
 } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
@@ -50,6 +51,7 @@ const PATH_TO_MODULO: Record<string, ModuloId> = {
   '/configuracoes-loja': 'configuracoes',
   '/configuracoes-loja/notas-fiscais': 'configuracoes',
   '/configuracoes-loja/impressoras': 'configuracoes',
+  '/configuracoes-loja/api': 'configuracoes',
   '/assinatura': 'configuracoes',
   '/loja-online': 'loja_online',
   '/loja-online/capas': 'capa_personalizada',
@@ -148,6 +150,7 @@ const ribbonItems: Record<Exclude<TabId, 'pdv'>, { path: string; label: string; 
     { path: '/configuracoes-loja', label: 'Dados da loja', icon: <Settings size={20} strokeWidth={1.75} />, modulo: 'configuracoes', adminOnly: true },
     { path: '/configuracoes-loja/notas-fiscais', label: 'Notas fiscais', icon: <FileCheck size={20} strokeWidth={1.75} />, modulo: 'configuracoes', adminOnly: true },
     { path: '/configuracoes-loja/impressoras', label: 'Impressoras', icon: <Printer size={20} strokeWidth={1.75} />, modulo: 'configuracoes', adminOnly: true },
+    { path: '/configuracoes-loja/api', label: 'API', icon: <Plug size={20} strokeWidth={1.75} />, modulo: 'configuracoes', adminOnly: true },
     { path: '/assinatura', label: 'Assinatura', icon: <CreditCard size={20} strokeWidth={1.75} />, modulo: 'configuracoes', adminOnly: true },
   ],
   'loja-online': [
