@@ -5744,6 +5744,9 @@ html.landing-route body::-webkit-scrollbar-thumb:hover {
 .pdv-vendedor-tela-cheia-actions {
   width: 100%;
   max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
 }
 
 /* Modal pré-visualização cupom */

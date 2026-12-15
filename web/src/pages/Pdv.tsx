@@ -126,10 +126,15 @@ function isProdutoRaiz(p: Produto): boolean {
   return !(p as ProdutoPdv).produto_pai_id
 }
 
+/** Minúsculas e sem acento: "agua" encontra "Água", "cafe" encontra "Café". */
+function semAcento(texto: string): string {
+  return texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+}
+
 function produtoMatchTermo(p: Produto, t: string): boolean {
   return (
-    p.nome.toLowerCase().includes(t) ||
-    (p.sku?.toLowerCase().includes(t) ?? false) ||
+    semAcento(p.nome).includes(t) ||
+    (p.sku ? semAcento(p.sku).includes(t) : false) ||
     (p.codigo_barras?.toLowerCase().includes(t) ?? false) ||
     (p.codigo != null && String(p.codigo).includes(t))
   )
@@ -141,7 +146,7 @@ function filhosDoPai(list: Produto[], paiId: string): Produto[] {
 
 function filtrarProdutosCatalogo(list: Produto[], term: string): Produto[] {
   const pais = list.filter(isProdutoRaiz)
-  const t = term.trim().toLowerCase()
+  const t = semAcento(term.trim())
   if (!t) return pais
   return pais.filter(
     (pai) => produtoMatchTermo(pai, t) || filhosDoPai(list, pai.id).some((f) => produtoMatchTermo(f, t))
@@ -1646,12 +1651,12 @@ export function Pdv() {
   )
 
   const clientesFiltrados = useMemo(() => {
-    const termo = clienteSearch.trim().toLowerCase()
+    const termo = semAcento(clienteSearch.trim())
     if (!termo) return clientes.slice(0, 8)
     return clientes
       .filter(
         (c) =>
-          c.nome.toLowerCase().includes(termo) ||
+          semAcento(c.nome).includes(termo) ||
           (c.cpf_cnpj ?? '').replace(/\D/g, '').includes(termo.replace(/\D/g, ''))
       )
       .slice(0, 8)
@@ -1912,6 +1917,18 @@ export function Pdv() {
                       disabled={!vendedorId}
                     >
                       Continuar para o PDV
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="lg"
+                      fullWidth
+                      onClick={() => {
+                        setSearchVendasDia('')
+                        setVendasDiaModalAberto(true)
+                      }}
+                    >
+                      <Receipt size={16} strokeWidth={1.75} /> Ver vendas de hoje
                     </Button>
                   </div>
                 </div>
