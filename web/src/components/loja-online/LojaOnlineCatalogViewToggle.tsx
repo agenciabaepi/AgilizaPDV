@@ -8,7 +8,7 @@ const OPCOES: {
 }[] = [
   { value: '2', label: '2 colunas', icon: Columns2 },
   { value: '3', label: '3 colunas', icon: Columns3 },
-  { value: '4', label: '4 colunas', icon: LayoutGrid },
+  { value: '4', label: 'Grade compacta', icon: LayoutGrid },
   { value: 'lista', label: 'Lista', icon: List },
 ]
 
