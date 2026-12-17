@@ -1,0 +1,61 @@
+{
+  "expo": {
+    "name": "Agiliza PDV",
+    "slug": "agiliza-pdv",
+    "scheme": "agilizapdv",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "app.agilizapdv.gestor",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Usamos a câmera para ler o código de barras dos produtos.",
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleDisplayName": "Agiliza PDV"
+      },
+      "appleTeamId": "H2DL9W54L2"
+    },
+    "android": {
+      "package": "app.agilizapdv.gestor",
+      "adaptiveIcon": {
+        "backgroundColor": "#1D4ED8",
+        "foregroundImage": "./assets/android-icon-foreground.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      "expo-secure-store",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "backgroundColor": "#1D4ED8",
+          "dark": {
+            "backgroundColor": "#1D4ED8"
+          }
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Usamos a câmera para ler o código de barras dos produtos.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "owner": "agenciabaepi"
+  }
+}
