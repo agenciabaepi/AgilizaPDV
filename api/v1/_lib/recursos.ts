@@ -153,10 +153,11 @@ async function listarProdutos(empresaId: string, p: Params) {
   // Lê todos os ativos (sem busca/categoria) para saber quais produtos têm variações.
   const [{ linhas }, todos] = await Promise.all([
     todas(() => montar().eq('controla_estoque', 1)),
-    todas(() => db().from('produtos').select('id, produto_pai_id').eq('empresa_id', empresaId).eq('ativo', ativo ? 1 : 0).order('id')),
+    todas(() => db().from('produtos').select('id, produto_pai_id, alerta_estoque_minimo').eq('empresa_id', empresaId).eq('ativo', ativo ? 1 : 0).order('id')),
   ])
   const comVariacoes = new Set(todos.linhas.map((r) => r.produto_pai_id).filter(Boolean))
-  const filtradas = analisarEstoqueBaixo(linhas).linhas.filter((r) => !comVariacoes.has(r.id))
+  const semAlerta = new Set(todos.linhas.filter((r) => r.alerta_estoque_minimo === 0).map((r) => r.id))
+  const filtradas = analisarEstoqueBaixo(linhas).linhas.filter((r) => !comVariacoes.has(r.id) && !semAlerta.has(r.produto_pai_id))
   const pg = paginacao(p)
   return envelope(await mapProdutos(filtradas.slice(pg.de, pg.de + pg.limite), empresaId), filtradas.length, pg)
 }
