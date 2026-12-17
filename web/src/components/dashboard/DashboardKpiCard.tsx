@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import { TrendingDown, TrendingUp } from 'lucide-react'
 
 type DashboardKpiCardProps = {
@@ -8,6 +9,8 @@ type DashboardKpiCardProps = {
   icon: ReactNode
   variant?: 'primary' | 'success' | 'warning' | 'danger' | 'info' | 'neutral'
   trend?: { value: string; up?: boolean }
+  /** Torna o card um link. */
+  to?: string
 }
 
 const VARIANT_CLASS: Record<NonNullable<DashboardKpiCardProps['variant']>, string> = {
@@ -26,8 +29,9 @@ export function DashboardKpiCard({
   icon,
   variant = 'primary',
   trend,
+  to,
 }: DashboardKpiCardProps) {
-  return (
+  const card = (
     <div className={`dashboard-kpi ${VARIANT_CLASS[variant]}`}>
       <div className="dashboard-kpi__icon">{icon}</div>
       <div className="dashboard-kpi__body">
@@ -42,5 +46,12 @@ export function DashboardKpiCard({
         )}
       </div>
     </div>
+  )
+  return to ? (
+    <Link to={to} style={{ display: 'grid', color: 'inherit', textDecoration: 'none' }}>
+      {card}
+    </Link>
+  ) : (
+    card
   )
 }

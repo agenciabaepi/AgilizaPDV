@@ -1,5 +1,5 @@
 /** Leitura de produtos, compartilhada entre consultas e escrita. */
-import { nomes, num, type Linha } from './base'
+import { nomes, num, type Linha, db } from './base'
 
 export const PRODUTO_COLS =
   'id, codigo, nome, sku, codigo_barras, descricao, imagem, preco, custo, markup, unidade, ativo, controla_estoque, estoque_atual, estoque_minimo, alerta_estoque_minimo, categoria_id, marca_id, fornecedor_id, produto_pai_id, variacao_valores_json, ncm, cfop, loja_online, created_at, updated_at'
@@ -21,7 +21,9 @@ export function estoqueBaixo(r: Linha): boolean {
  */
 export function analisarEstoqueBaixo(rows: Linha[]): { linhas: Linha[]; produtos: number } {
   const comVariacoes = new Set(rows.map((r) => r.produto_pai_id).filter(Boolean))
-  const linhas = rows.filter((r) => !comVariacoes.has(r.id) && estoqueBaixo(r))
+  // Alerta desligado no principal vale para todas as variações.
+  const semAlerta = new Set(rows.filter((r) => r.alerta_estoque_minimo === 0).map((r) => r.id))
+  const linhas = rows.filter((r) => !comVariacoes.has(r.id) && !semAlerta.has(r.produto_pai_id) && estoqueBaixo(r))
   return { linhas, produtos: new Set(linhas.map((r) => r.produto_pai_id || r.id)).size }
 }
 
@@ -36,10 +38,20 @@ function json(v: unknown): unknown {
 /** Imagem antiga em base64 não vai na resposta (são centenas de KB por produto). */
 const link = (v: unknown) => (/^https?:\/\//i.test(String(v ?? '')) ? String(v) : null)
 
+async function principaisSemAlerta(ids: unknown[], empresaId: string): Promise<Set<unknown>> {
+  const unicos = [...new Set(ids.filter(Boolean))] as string[]
+  if (!unicos.length) return new Set()
+  const { data, error } = await db().from('produtos').select('id')
+    .eq('empresa_id', empresaId).eq('alerta_estoque_minimo', 0).in('id', unicos)
+  if (error) throw error
+  return new Set((data ?? []).map((r) => r.id))
+}
+
 export async function mapProdutos(rows: Linha[], empresaId: string) {
-  const [categorias, marcas] = await Promise.all([
+  const [categorias, marcas, semAlerta] = await Promise.all([
     nomes('categorias', rows.map((r) => r.categoria_id), empresaId),
     nomes('marcas', rows.map((r) => r.marca_id), empresaId),
+    principaisSemAlerta(rows.map((r) => r.produto_pai_id), empresaId),
   ])
   return rows.map((r) => ({
     id: r.id,
@@ -57,7 +69,7 @@ export async function mapProdutos(rows: Linha[], empresaId: string) {
     controla_estoque: flag(r.controla_estoque),
     estoque_atual: num(r.estoque_atual),
     estoque_minimo: num(r.estoque_minimo),
-    estoque_baixo: estoqueBaixo(r),
+    estoque_baixo: !semAlerta.has(r.produto_pai_id) && estoqueBaixo(r),
     categoria_id: str(r.categoria_id),
     categoria_nome: categorias.get(String(r.categoria_id)) || null,
     marca_id: str(r.marca_id),

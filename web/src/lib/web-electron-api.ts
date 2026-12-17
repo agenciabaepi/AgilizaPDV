@@ -3178,13 +3178,16 @@ export const webElectronAPI: Window['electronAPI'] = {
         .eq('controla_estoque', 1)
         .order('nome')
       if (error) throw error
+      const semAlerta = new Set((data ?? []).filter((r) => r.alerta_estoque_minimo === 0).map((r) => r.id))
       return (data ?? []).map((r: Record<string, unknown>) => ({
         produto_id: r.id as string,
         nome: r.nome as string,
         unidade: r.unidade as string,
         saldo: Number(r.estoque_atual) || 0,
         estoque_minimo: (r.estoque_minimo as number | null) ?? 0,
-        alerta_estoque_minimo: r.alerta_estoque_minimo != null ? Number(r.alerta_estoque_minimo) : 1,
+        alerta_estoque_minimo: semAlerta.has(r.produto_pai_id as string)
+          ? 0
+          : r.alerta_estoque_minimo != null ? Number(r.alerta_estoque_minimo) : 1,
         produto_pai_id: (r.produto_pai_id as string | null) ?? null,
       }))
     },
