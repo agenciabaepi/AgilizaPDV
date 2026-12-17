@@ -33,6 +33,8 @@ import {
   Plug,
   ListChecks,
 } from 'lucide-react'
+import { IconeWhatsApp, SuporteWhatsApp } from './SuporteWhatsApp'
+import { SUPORTE_WHATSAPP_URL } from '../lib/suporte'
 import { useAuth } from '../hooks/useAuth'
 import { useSubscription } from '../hooks/useSubscription'
 import { useIsMobile } from '../hooks/useMediaQuery'
@@ -792,6 +794,17 @@ export function Layout({ children }: { children: React.ReactNode }) {
                       Assinatura
                     </button>
                   )}
+                  <a
+                    className="app-header-profile-menu-item"
+                    role="menuitem"
+                    href={SUPORTE_WHATSAPP_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => setProfileMenuOpen(false)}
+                  >
+                    <IconeWhatsApp size={16} />
+                    Suporte
+                  </a>
                   <div className="app-header-profile-menu-divider" aria-hidden="true" />
                   <button
                     type="button"
@@ -816,6 +829,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
         >
           <div className="page-content">{children}</div>
         </main>
+
+        {/* No PDV o botão cobriria o fechamento da venda; lá o suporte fica no menu do usuário. */}
+        {!isPdvPage && <SuporteWhatsApp acimaDoMenu={showBottomNav} />}
 
         {showBottomNav && (
           <nav className="app-bottom-nav" aria-label="Navegação rápida">

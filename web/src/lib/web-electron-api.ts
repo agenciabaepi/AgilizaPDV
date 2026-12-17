@@ -358,11 +358,9 @@ async function webGetStatusNfce(vendaId: string): Promise<StatusNfce | null> {
 }
 
 /** Dados do cupom da NFC-e, usados tanto no HTML (navegador) quanto no Agiliza Impressão. */
-async function webCarregarNfceCupom(vendaId: string) {
-  const detalhes = await webGetVendaDetalhes(vendaId)
-  if (!detalhes) return null
-  const status = await webGetStatusNfce(vendaId)
-  if (!status?.emitida) return null
+async function webMontarNfceCupom(vendaId: string) {
+  const [detalhes, status] = await Promise.all([webGetVendaDetalhes(vendaId), webGetStatusNfce(vendaId)])
+  if (!detalhes || !status?.emitida) return null
 
   const empresaId = detalhes.venda.empresa_id
   const [{ data: empresa }, { data: config }, fiscal] = await Promise.all([
@@ -415,9 +413,61 @@ async function webCarregarNfceCupom(vendaId: string) {
   }
 }
 
-async function webBuildNfceCupomHtml(vendaId: string): Promise<string | null> {
-  const dados = await webCarregarNfceCupom(vendaId)
-  if (!dados) return null
+/**
+ * Cupom já carregado fica guardado por alguns minutos: a pré-visualização, o "Imprimir" e a
+ * reimpressão usam os mesmos dados sem consultar tudo de novo. Qualquer mudança na venda ou nas
+ * configurações da loja descarta (ver invalidarCupomCache).
+ */
+const CUPOM_CACHE_MS = 10 * 60 * 1000
+const detalhesCache = new Map<string, { at: number; promessa: Promise<VendaDetalhes | null> }>()
+const nfceCupomCache = new Map<string, { at: number; promessa: ReturnType<typeof webMontarNfceCupom> }>()
+
+function lerComCache<T>(
+  cache: Map<string, { at: number; promessa: Promise<T> }>,
+  vendaId: string,
+  carregar: (id: string) => Promise<T>,
+  podeGuardar: (dados: T) => boolean
+): Promise<T> {
+  const guardado = cache.get(vendaId)
+  if (guardado && Date.now() - guardado.at < CUPOM_CACHE_MS) return guardado.promessa
+  const promessa = carregar(vendaId)
+  cache.set(vendaId, { at: Date.now(), promessa })
+  const descartar = () => {
+    if (cache.get(vendaId)?.promessa === promessa) cache.delete(vendaId)
+  }
+  promessa.then((dados) => {
+    if (!podeGuardar(dados)) descartar()
+  }, descartar)
+  return promessa
+}
+
+function invalidarCupomCache(vendaId?: string) {
+  if (vendaId) {
+    detalhesCache.delete(vendaId)
+    nfceCupomCache.delete(vendaId)
+  } else {
+    detalhesCache.clear()
+    nfceCupomCache.clear()
+  }
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('agiliza:syncDataUpdated', () => invalidarCupomCache())
+}
+
+/** Pedido da loja online muda de status depois da venda: não guarda. */
+function webGetVendaDetalhes(vendaId: string): Promise<VendaDetalhes | null> {
+  return lerComCache(detalhesCache, vendaId, webCarregarVendaDetalhes, (d) => d != null && d.venda.venda_online !== 1)
+}
+
+/** Só guarda NFC-e autorizada (enquanto não for, consulta sempre). */
+function webCarregarNfceCupom(vendaId: string) {
+  return lerComCache(nfceCupomCache, vendaId, webMontarNfceCupom, (d) => d != null)
+}
+
+async function webNfceCupomHtmlDeDados(
+  dados: NonNullable<Awaited<ReturnType<typeof webMontarNfceCupom>>>
+): Promise<string> {
   let qrCodeDataUrl: string | undefined
   if (dados.consultaUrl) {
     try {
@@ -433,6 +483,11 @@ async function webBuildNfceCupomHtml(vendaId: string): Promise<string | null> {
     tributosAprox: dados.tributosAprox,
   })
   return nfceCupomDocumentHtml(html)
+}
+
+async function webBuildNfceCupomHtml(vendaId: string): Promise<string | null> {
+  const dados = await webCarregarNfceCupom(vendaId)
+  return dados ? webNfceCupomHtmlDeDados(dados) : null
 }
 
 async function webGetDanfePdfDataUrl(vendaId: string): Promise<{ ok: boolean; dataUrl?: string; error?: string }> {
@@ -980,6 +1035,14 @@ export function invalidateProdutosCaches(empresaId?: string) {
 export function peekProdutosCatalogo(empresaId: string): Produto[] | null {
   const key = produtosListCacheKey(empresaId, { apenasAtivos: true })
   return produtosListCache.peek(key) ?? readProdutosSessionCatalog(empresaId)
+}
+
+let nfceAquecidaEm = 0
+/** Carrega a função de emissão antes da venda terminar (a primeira chamada depois de um tempo parada é lenta). */
+export function aquecerEmissaoNfce(): void {
+  if (Date.now() - nfceAquecidaEm < 4 * 60 * 1000) return
+  nfceAquecidaEm = Date.now()
+  void fetch('/api/fiscal/emitir-nfce?aquecer=1').catch(() => {})
 }
 
 export function prefetchProdutosCatalogo(empresaId: string): void {
@@ -1594,20 +1657,21 @@ function parseDataVencimentoCupom(raw: string | null | undefined): string | null
   return m ? m[1] : s.slice(0, 10)
 }
 
-async function webGetVendaDetalhes(vendaId: string): Promise<VendaDetalhes | null> {
+async function webCarregarVendaDetalhes(vendaId: string): Promise<VendaDetalhes | null> {
   const { data: vendaRaw, error: vErr } = await supabase.from('vendas').select('*').eq('id', vendaId).maybeSingle()
   if (vErr || !vendaRaw) return null
 
   let dataVenc = parseDataVencimentoCupom((vendaRaw as { data_vencimento?: string | null }).data_vencimento)
-  if (!dataVenc) {
-    const { data: cr } = await supabase
-      .from('contas_receber')
-      .select('vencimento')
-      .eq('venda_id', vendaId)
-      .limit(1)
-      .maybeSingle()
-    if (cr?.vencimento != null) dataVenc = parseDataVencimentoCupom(String(cr.vencimento))
-  }
+  // Todas as consultas abaixo saem juntas: em fila, cada uma custava uma ida e volta ao banco.
+  const vencimentoContaPromise = dataVenc
+    ? Promise.resolve(null)
+    : Promise.resolve(
+        supabase.from('contas_receber').select('vencimento').eq('venda_id', vendaId).limit(1).maybeSingle()
+      )
+  const clienteIdCupom = (vendaRaw as { cliente_id?: string | null }).cliente_id
+  const clientePromise = clienteIdCupom
+    ? Promise.resolve(supabase.from('clientes').select('nome, cpf_cnpj').eq('id', clienteIdCupom).maybeSingle())
+    : Promise.resolve(null)
 
   const raw = vendaRaw as Record<string, unknown>
   const venda: Venda = {
@@ -1630,20 +1694,6 @@ async function webGetVendaDetalhes(vendaId: string): Promise<VendaDetalhes | nul
     venda_online: Number(raw.venda_online) === 1 ? 1 : 0,
   }
 
-  let clienteNomeCupom: string | null = null
-  let clienteDocCupom: string | null = null
-  if (venda.cliente_id) {
-    const { data: c } = await supabase
-      .from('clientes')
-      .select('nome, cpf_cnpj')
-      .eq('id', venda.cliente_id)
-      .maybeSingle()
-    if (c) {
-      clienteNomeCupom = c.nome?.trim() || null
-      clienteDocCupom = c.cpf_cnpj?.trim() || null
-    }
-  }
-
   const pedidoOnlinePromise =
     venda.venda_online === 1
       ? supabase
@@ -1657,8 +1707,16 @@ async function webGetVendaDetalhes(vendaId: string): Promise<VendaDetalhes | nul
 
   const cashbackCupomPromise = getCashbackCupomExtrasWeb(venda.empresa_id, venda).catch(() => null)
 
-  const [{ data: empresa }, { data: config }, { data: itens }, { data: pagamentos }, { data: vendedor }, { data: pedidoRaw }] =
-    await Promise.all([
+  const [
+    { data: empresa },
+    { data: config },
+    { data: itens },
+    { data: pagamentos },
+    { data: vendedor },
+    { data: pedidoRaw },
+    contaRes,
+    clienteRes,
+  ] = await Promise.all([
       supabase.from('empresas').select('nome, cnpj').eq('id', venda.empresa_id).maybeSingle(),
       supabase
         .from('empresas_config')
@@ -1672,7 +1730,16 @@ async function webGetVendaDetalhes(vendaId: string): Promise<VendaDetalhes | nul
       supabase.from('pagamentos').select('forma, valor').eq('venda_id', vendaId),
       supabase.from('usuarios').select('nome').eq('id', venda.usuario_id).maybeSingle(),
       pedidoOnlinePromise,
+      vencimentoContaPromise,
+      clientePromise,
     ])
+
+  if (contaRes?.data?.vencimento != null) {
+    dataVenc = parseDataVencimentoCupom(String(contaRes.data.vencimento))
+    venda.data_vencimento = dataVenc ?? venda.data_vencimento
+  }
+  const clienteNomeCupom: string | null = clienteRes?.data?.nome?.trim() || null
+  const clienteDocCupom: string | null = clienteRes?.data?.cpf_cnpj?.trim() || null
 
   const pedido_online =
     pedidoRaw != null
@@ -1747,17 +1814,6 @@ async function webFinalizarVenda(data: FinalizarVendaInput): Promise<Venda> {
   const empresa_id = data.empresa_id
   const usuario_id = data.usuario_id
 
-  const { data: caixaRows, error: caixaErr } = await supabase
-    .from('caixas')
-    .select('id')
-    .eq('empresa_id', empresa_id)
-    .eq('status', 'ABERTO')
-    .order('aberto_em', { ascending: false })
-    .limit(1)
-  if (caixaErr) throw caixaErr
-  const caixa = caixaRows?.[0] as { id: string } | undefined
-  if (!caixa) throw new Error('Não há caixa aberto. Abra o caixa antes de vender.')
-
   if (!data.itens.length) throw new Error('Adicione ao menos um item à venda.')
   if (!data.pagamentos.length) throw new Error('Adicione ao menos uma forma de pagamento.')
 
@@ -1823,6 +1879,17 @@ async function webFinalizarVenda(data: FinalizarVendaInput): Promise<Venda> {
     pagamentos: data.pagamentos.map((pag) => ({ forma: pag.forma, valor: pag.valor })),
   })
   if (viaRpc) return viaRpc
+
+  const { data: caixaRows, error: caixaErr } = await supabase
+    .from('caixas')
+    .select('id')
+    .eq('empresa_id', empresa_id)
+    .eq('status', 'ABERTO')
+    .order('aberto_em', { ascending: false })
+    .limit(1)
+  if (caixaErr) throw caixaErr
+  const caixa = caixaRows?.[0] as { id: string } | undefined
+  if (!caixa) throw new Error('Não há caixa aberto. Abra o caixa antes de vender.')
 
   const numero = await webNextNumeroVenda(empresa_id)
 
@@ -1987,6 +2054,7 @@ export const webElectronAPI: Window['electronAPI'] = {
     },
     getConfig: async (empresaId): Promise<EmpresaConfig | null> => fetchEmpresaConfig(empresaId),
     updateConfig: async (empresaId, d: UpdateEmpresaConfigInput): Promise<EmpresaConfig | null> => {
+      invalidarCupomCache()
       const currentConfig = await fetchEmpresaConfig(empresaId)
       if (!currentConfig) return null
 
@@ -2520,6 +2588,7 @@ export const webElectronAPI: Window['electronAPI'] = {
     },
     getFiscalConfig: async (empresaId): Promise<EmpresaFiscalConfig | null> => fetchFiscalConfig(empresaId),
     updateFiscalConfig: async (empresaId, d: UpdateFiscalConfigInput): Promise<EmpresaFiscalConfig | null> => {
+      invalidarCupomCache()
       const current = await fetchFiscalConfig(empresaId)
       if (!current) return null
       const payload = {
@@ -2696,11 +2765,12 @@ export const webElectronAPI: Window['electronAPI'] = {
 
       const qtyMap = new Map<string, number>()
       const vendaIds = (vendas ?? []).map((v) => String(v.id))
-      for (let i = 0; i < vendaIds.length; i += 200) {
-        const { data: itens, error: errItens } = await supabase
-          .from('venda_itens')
-          .select('produto_id, quantidade')
-          .in('venda_id', vendaIds.slice(i, i + 200))
+      const lotes: string[][] = []
+      for (let i = 0; i < vendaIds.length; i += 200) lotes.push(vendaIds.slice(i, i + 200))
+      const respostas = await Promise.all(
+        lotes.map((lote) => supabase.from('venda_itens').select('produto_id, quantidade').in('venda_id', lote))
+      )
+      for (const { data: itens, error: errItens } of respostas) {
         if (errItens) throw errItens
         for (const item of itens ?? []) {
           if (!item.produto_id) continue
@@ -3489,6 +3559,7 @@ export const webElectronAPI: Window['electronAPI'] = {
       return data as Venda | null
     },
     cancelar: async (vendaId, usuarioId): Promise<Venda | null> => {
+      invalidarCupomCache(vendaId)
       // Cancelar = devolver o que ainda não foi devolvido: estorna o estoque, registra a devolução
       // e marca a venda como "Cancelada" (o aviso da tela promete o estorno do estoque).
       const preview = await loadDevolucaoPreview(vendaId)
@@ -3527,6 +3598,7 @@ export const webElectronAPI: Window['electronAPI'] = {
       return loadDevolucaoPreview(vendaId)
     },
     devolver: async (input: DevolverVendaInput): Promise<DevolverVendaResult> => {
+      invalidarCupomCache(input.venda_id)
       return devolverVenda(input)
     },
     updateCliente: async (vendaId, clienteId): Promise<Venda | null> => {
@@ -3537,6 +3609,7 @@ export const webElectronAPI: Window['electronAPI'] = {
         .select('*')
         .maybeSingle()
       if (error) throw error
+      invalidarCupomCache(vendaId)
       return data as Venda | null
     },
     updateVendedor: async (vendaId, usuarioId): Promise<Venda | null> => {
@@ -3547,6 +3620,7 @@ export const webElectronAPI: Window['electronAPI'] = {
         .select('*')
         .maybeSingle()
       if (error) throw error
+      invalidarCupomCache(vendaId)
       return data as Venda | null
     },
     getStatusNfce: webGetStatusNfce,
@@ -3555,7 +3629,11 @@ export const webElectronAPI: Window['electronAPI'] = {
       if (!session || !('empresa_id' in session)) {
         return { ok: false, error: 'Sessão inválida.' }
       }
-      return fiscalApiPost('emitir-nfce', { vendaId, empresaId: session.empresa_id })
+      try {
+        return await fiscalApiPost('emitir-nfce', { vendaId, empresaId: session.empresa_id })
+      } finally {
+        invalidarCupomCache(vendaId)
+      }
     },
     emitirNfe: async (vendaId: string) => {
       const session = loadSession()
@@ -3758,9 +3836,8 @@ export const webElectronAPI: Window['electronAPI'] = {
         )
         if (agente.usado) return { ok: agente.ok, error: agente.error }
       }
-      const html = await webBuildNfceCupomHtml(vendaId)
-      if (!html) return { ok: false, error: 'NFC-e não emitida ou cupom indisponível.' }
-      return webPrintHtml(html)
+      if (!dados) return { ok: false, error: 'NFC-e não emitida ou cupom indisponível.' }
+      return webPrintHtml(await webNfceCupomHtmlDeDados(dados))
     },
     getDetalhes: webGetVendaDetalhes,
     getHtml: async (vendaId) => {
@@ -3805,8 +3882,10 @@ export const webElectronAPI: Window['electronAPI'] = {
 
   cashback: {
     getConfig: async (empresaId: string) => getCashbackConfig(empresaId),
-    updateConfig: async (empresaId: string, data: Record<string, unknown>) =>
-      updateCashbackConfig(empresaId, data as Parameters<typeof updateCashbackConfig>[1]),
+    updateConfig: async (empresaId: string, data: Record<string, unknown>) => {
+      invalidarCupomCache()
+      return updateCashbackConfig(empresaId, data as Parameters<typeof updateCashbackConfig>[1])
+    },
     listRegras: async () => [],
     createRegra: async () => ({}),
     deleteRegra: async () => false,

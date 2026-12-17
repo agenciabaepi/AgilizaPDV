@@ -26,6 +26,7 @@ import lojaProdutoMobileShot from '../imagens/landing-loja-produto-mobile.png'
 import video1 from '../videos/1.mp4'
 import video2 from '../videos/2.mp4'
 import { usePlanos } from '../hooks/usePlanos'
+import { SuporteWhatsApp } from '../components/SuporteWhatsApp'
 
 const HERO_TAG = 'VAREJO'
 const HERO_TITLE = 'Sistema para loja que destaca seu negócio no varejo'
@@ -562,6 +563,7 @@ export function LandingPage() {
       </section>
 
       <LandingSiteFooter />
+      <SuporteWhatsApp />
     </div>
   )
 }

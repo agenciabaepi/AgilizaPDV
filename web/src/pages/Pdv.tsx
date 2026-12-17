@@ -9,8 +9,10 @@ import {
   usuarioLogadoPodeVender,
   usuarioPodeSerVendedor,
 } from '../lib/usuario-vendedor'
-import { deveEmitirCupomFiscalAutomatico } from '../lib/cupom-fiscal-auto'
-import { peekProdutosCatalogo } from '../lib/web-electron-api'
+import { cupomFiscalAutoAtivo, deveEmitirCupomFiscalAutomatico } from '../lib/cupom-fiscal-auto'
+import { aquecerEmissaoNfce, peekProdutosCatalogo } from '../lib/web-electron-api'
+import { ProdutoMiniatura } from '../components/ProdutoMiniatura'
+import { impressaoDiretaAtiva } from '../lib/impressao-agente'
 import { fetchProdutoVariacoesFilhos } from '../lib/produto-variacoes-api'
 import { labelCombinacao, parseVariacaoEixos, parseVariacaoValores } from '../lib/produto-variacoes'
 import type { Produto, Caixa, Cliente, Usuario, CaixaResumoFechamento, VendaComNfce, VendaDetalhes, EmpresaConfig } from '../vite-env'
@@ -126,10 +128,15 @@ function isProdutoRaiz(p: Produto): boolean {
   return !(p as ProdutoPdv).produto_pai_id
 }
 
+/** Minúsculas e sem acento: "agua" encontra "Água", "cafe" encontra "Café". */
+function semAcento(texto: string): string {
+  return texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+}
+
 function produtoMatchTermo(p: Produto, t: string): boolean {
   return (
-    p.nome.toLowerCase().includes(t) ||
-    (p.sku?.toLowerCase().includes(t) ?? false) ||
+    semAcento(p.nome).includes(t) ||
+    (p.sku ? semAcento(p.sku).includes(t) : false) ||
     (p.codigo_barras?.toLowerCase().includes(t) ?? false) ||
     (p.codigo != null && String(p.codigo).includes(t))
   )
@@ -141,7 +148,7 @@ function filhosDoPai(list: Produto[], paiId: string): Produto[] {
 
 function filtrarProdutosCatalogo(list: Produto[], term: string): Produto[] {
   const pais = list.filter(isProdutoRaiz)
-  const t = term.trim().toLowerCase()
+  const t = semAcento(term.trim())
   if (!t) return pais
   return pais.filter(
     (pai) => produtoMatchTermo(pai, t) || filhosDoPai(list, pai.id).some((f) => produtoMatchTermo(f, t))
@@ -208,7 +215,8 @@ function elementoMantemFocoLeitor(el: Element | null): boolean {
 }
 
 const PDV_PANEL_PRODUTOS_LIMITE = 80
-const PDV_IMAGEM_LOTE = 16
+/** O lote traz só os links das fotos: o painel inteiro cabe numa consulta. */
+const PDV_IMAGEM_LOTE = 80
 const PDV_IMAGEM_PREFETCH = 48
 
 export function Pdv() {
@@ -901,6 +909,16 @@ export function Pdv() {
       .catch(() => setCashbackSaldo(null))
       .finally(() => setCashbackSaldoLoading(false))
   }, [empresaId, clienteId])
+
+  // Com NFC-e automática, "acorda" a função de emissão enquanto o operador ainda escolhe o pagamento.
+  useEffect(() => {
+    if (pagamentoDrawerAberto && cupomFiscalAutoAtivo(empresaConfig)) aquecerEmissaoNfce()
+  }, [pagamentoDrawerAberto, empresaConfig])
+
+  // Descobre a impressora enquanto a pré-visualização carrega, para o "Imprimir" não esperar por isso.
+  useEffect(() => {
+    if (cupomPreviewModalAberto && empresaId) void impressaoDiretaAtiva(empresaId)
+  }, [cupomPreviewModalAberto, empresaId])
 
   useEffect(() => {
     if (!cupomPreviewModalAberto || !ultimaVendaId) return
@@ -1646,12 +1664,12 @@ export function Pdv() {
   )
 
   const clientesFiltrados = useMemo(() => {
-    const termo = clienteSearch.trim().toLowerCase()
+    const termo = semAcento(clienteSearch.trim())
     if (!termo) return clientes.slice(0, 8)
     return clientes
       .filter(
         (c) =>
-          c.nome.toLowerCase().includes(termo) ||
+          semAcento(c.nome).includes(termo) ||
           (c.cpf_cnpj ?? '').replace(/\D/g, '').includes(termo.replace(/\D/g, ''))
       )
       .slice(0, 8)
@@ -1770,7 +1788,7 @@ export function Pdv() {
   )
 
   /** Card de produto do painel "Buscar produto" (grade principal e fileira de mais vendidos). */
-  const renderCardProdutoPainel = (p: Produto, index: number, posicaoRanking?: number) => {
+  const renderCardProdutoPainel = (p: Produto, posicaoRanking?: number) => {
     const imagem = produtoImagens[p.id]
     const aguardandoImagem = imagem === undefined
     const filhos = filhosByPai.get(p.id) ?? []
@@ -1786,12 +1804,7 @@ export function Pdv() {
       >
         <div className="pdv-produto-card-img">
           {imagem ? (
-            <img
-              src={imagem}
-              alt=""
-              loading={posicaoRanking || index < PDV_IMAGEM_LOTE ? 'eager' : 'lazy'}
-              decoding="async"
-            />
+            <ProdutoMiniatura src={imagem} />
           ) : (
             <ProdutoPlaceholder loading={aguardandoImagem} />
           )}
@@ -1912,6 +1925,18 @@ export function Pdv() {
                       disabled={!vendedorId}
                     >
                       Continuar para o PDV
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="lg"
+                      fullWidth
+                      onClick={() => {
+                        setSearchVendasDia('')
+                        setVendasDiaModalAberto(true)
+                      }}
+                    >
+                      <Receipt size={16} strokeWidth={1.75} /> Ver vendas de hoje
                     </Button>
                   </div>
                 </div>
@@ -3641,7 +3666,7 @@ export function Pdv() {
                 <span className="pdv-mais-vendidos-periodo">últimos 90 dias</span>
               </div>
               <div className="pdv-mais-vendidos-lista">
-                {produtosMaisVendidos.map((p, index) => renderCardProdutoPainel(p, index, index + 1))}
+                {produtosMaisVendidos.map((p, index) => renderCardProdutoPainel(p, index + 1))}
               </div>
             </section>
           )}
@@ -3652,7 +3677,7 @@ export function Pdv() {
             {catalogoLoading && catalogo.length === 0 ? (
               <p className="pdv-empty">Carregando produtos...</p>
             ) : (
-              produtosPanel.map((p, index) => renderCardProdutoPainel(p, index))
+              produtosPanel.map((p) => renderCardProdutoPainel(p))
             )}
           </div>
           {!catalogoLoading && produtosPanel.length === 0 && (

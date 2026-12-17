@@ -4,6 +4,11 @@ name: Build/release Agiliza Impressão
 
 on:
   workflow_dispatch:
+  # No PR só testa e monta o instalador no Windows; publicar é só na main.
+  pull_request:
+    paths:
+      - 'impressao-desktop/**'
+      - '.github/workflows/build-impressao.yml'
   push:
     paths:
       - 'impressao-desktop/**'
@@ -49,6 +54,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Testar o envio para a impressora
+        run: |
+          npm test
+          node test/smoke-windows.js
+
       - name: Build Windows installer
         shell: pwsh
         run: |
@@ -72,6 +82,7 @@ jobs:
           echo "tag=impressao-$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Create GitHub release
+        if: github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.ver.outputs.tag }}
@@ -88,6 +99,7 @@ jobs:
       # Canal fixo: a atualização automática lê latest.yml daqui, e o botão
       # "Baixar" do sistema aponta para Agiliza-Impressao-Setup.exe (nome sem versão).
       - name: Atualizar canal fixo impressao-atual
+        if: github.event_name != 'pull_request'
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -5744,6 +5744,9 @@ html.landing-route body::-webkit-scrollbar-thumb:hover {
 .pdv-vendedor-tela-cheia-actions {
   width: 100%;
   max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
 }
 
 /* Modal pré-visualização cupom */
@@ -19147,6 +19150,12 @@ html.loja-store-route #root::-webkit-scrollbar {
   grid-template-columns: 1fr !important;
   gap: 12px !important;
 }
+/* No computador a grade maior mostra 5 produtos por linha, para os cards não ficarem enormes. */
+@media (min-width: 960px) {
+  .loja-catalogo-grid.loja-catalogo-grid--joog.loja-catalogo-grid--cols-4 {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  }
+}
 /* Joog cards: fundo branco com borda bem fina */
 .loja-catalogo-grid--joog .loja-joog-card,
 .loja-catalogo-grid--joog .loja-joog-card.loja-galaxy-card--grid,
@@ -19176,7 +19185,7 @@ html.loja-store-route #root::-webkit-scrollbar {
 .loja-catalogo-grid--joog-3 .loja-joog-card.loja-galaxy-card--grid .loja-joog-card-media,
 .loja-catalogo-grid--joog-3 .loja-joog-card.loja-galaxy-card--aligned .loja-joog-card-media {
   width: 100%;
-  aspect-ratio: 3 / 4 !important;
+  aspect-ratio: 1 / 1 !important;
   height: auto !important;
   max-height: none !important;
   background: #fff;
@@ -19201,7 +19210,7 @@ html.loja-store-route #root::-webkit-scrollbar {
   height: 100% !important;
   max-width: none !important;
   max-height: none !important;
-  object-fit: cover;
+  object-fit: contain;
   object-position: center;
 }
 .loja-catalogo-grid--joog .loja-joog-card-wish,
@@ -19360,7 +19369,7 @@ html.loja-store-route #root::-webkit-scrollbar {
   .loja-catalogo-grid.loja-catalogo-grid--joog.loja-catalogo-grid--cols-4 {
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
   }
-  .loja-joog-cat-view-btn[aria-label='4 colunas'] {
+  .loja-joog-cat-view-btn[aria-label='Grade compacta'] {
     display: none;
   }
   .loja-catalogo-grid--lista .loja-joog-card.loja-joog-card--list {
