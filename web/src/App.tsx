@@ -26,6 +26,7 @@ import { isPublicLegalPath, normalizePublicPath } from './lib/public-legal'
  */
 const Cadastro = lazy(() => import('./pages/Cadastro').then((m) => ({ default: m.Cadastro })))
 const Dashboard = lazy(() => import('./pages/Dashboard').then((m) => ({ default: m.Dashboard })))
+const PicosMovimento = lazy(() => import('./pages/PicosMovimento').then((m) => ({ default: m.PicosMovimento })))
 const Produtos = lazy(() => import('./pages/Produtos').then((m) => ({ default: m.Produtos })))
 const ProdutoCadastro = lazy(() => import('./pages/ProdutoCadastro').then((m) => ({ default: m.ProdutoCadastro })))
 const CategoriasLayout = lazy(() => import('./pages/categorias/CategoriasLayout').then((m) => ({ default: m.CategoriasLayout })))
@@ -254,6 +255,7 @@ function AdminApp() {
               />
               <Route path="/configuracoes-loja/api" element={<TenantRoute adminOnly><ConfiguracoesApi /></TenantRoute>} />
               <Route path="/dashboard" element={<TenantRoute><Dashboard /></TenantRoute>} />
+              <Route path="/dashboard/picos" element={<TenantRoute><PicosMovimento /></TenantRoute>} />
               <Route path="/produtos" element={<TenantRoute><Produtos /></TenantRoute>} />
               <Route path="/produtos/novo" element={<TenantRoute><ProdutoCadastro /></TenantRoute>} />
               <Route path="/produtos/:id" element={<TenantRoute><ProdutoCadastro /></TenantRoute>} />
