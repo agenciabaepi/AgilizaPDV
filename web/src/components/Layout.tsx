@@ -4,6 +4,7 @@ import {
   LayoutDashboard,
   Package,
   Warehouse,
+  PackageMinus,
   Users,
   Truck,
   Wallet,
@@ -69,6 +70,7 @@ const PATH_TO_MODULO: Record<string, ModuloId> = {
   '/fornecedores': 'fornecedores',
   '/usuarios': 'usuarios',
   '/estoque': 'estoque',
+  '/estoque/baixo': 'estoque',
   '/lista-compras': 'estoque',
   '/caixa': 'caixa',
   '/vendas': 'vendas',
@@ -171,6 +173,7 @@ const ribbonItems: Record<Exclude<TabId, 'pdv'>, { path: string; label: string; 
   ],
   movimentacao: [
     { path: '/estoque', label: 'Estoque', icon: <Warehouse size={20} strokeWidth={1.75} />, modulo: 'estoque' },
+    { path: '/estoque/baixo', label: 'Estoque baixo', icon: <PackageMinus size={20} strokeWidth={1.75} />, modulo: 'estoque' },
     { path: '/lista-compras', label: 'Lista de compras', icon: <ListChecks size={20} strokeWidth={1.75} />, modulo: 'estoque' },
     { path: '/caixa', label: 'Caixa', icon: <Wallet size={20} strokeWidth={1.75} />, modulo: 'caixa' },
   ],
@@ -236,7 +239,7 @@ function getTabFromPath(pathname: string): TabId {
   if (pathname.startsWith('/marcas')) return 'cadastro'
   if (pathname.startsWith('/produtos')) return 'cadastro'
   if (['/etiquetas', '/clientes', '/fornecedores', '/usuarios'].includes(pathname)) return 'cadastro'
-  if (['/estoque', '/lista-compras', '/caixa'].includes(pathname)) return 'movimentacao'
+  if (['/estoque', '/estoque/baixo', '/lista-compras', '/caixa'].includes(pathname)) return 'movimentacao'
   if (['/vendas', '/nfce', '/nfe', '/nfe/criar', '/financeiro/fluxo-caixa', '/financeiro/contas-pagar', '/financeiro/contas-receber', '/financeiro/cashback', '/financeiro/comissoes', '/financeiro/demonstrativos'].includes(pathname))
     return 'financeiro'
   return 'inicio'

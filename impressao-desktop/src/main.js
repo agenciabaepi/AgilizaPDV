@@ -7,7 +7,7 @@ import { decodeConnectionCode } from "./connection.js";
 import { DEFAULT_PRINTER_SETTINGS, ENCODINGS, PAPER_WIDTHS, renderJob } from "./escpos.js";
 import { trayIcon } from "./icon.js";
 import { Updater } from "./updater.js";
-import { printRaw } from "./windows-printer.js";
+import { printRaw, stopPrinter, warmUpPrinter } from "./windows-printer.js";
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 const LOG_SIZE = 50;
@@ -105,6 +105,8 @@ async function startAgent(code) {
   await next.hello();
   agent = next;
   agent.start();
+  // Deixa o processo de impressão pronto para o primeiro cupom.
+  if (process.platform === "win32") void warmUpPrinter();
 }
 
 async function stopAgent() {
@@ -313,6 +315,7 @@ app.on("window-all-closed", () => {});
 
 app.on("before-quit", () => {
   quitting = true;
+  stopPrinter();
 });
 
 app.whenReady().then(async () => {
