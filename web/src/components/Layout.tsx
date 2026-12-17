@@ -58,6 +58,7 @@ const PATH_TO_MODULO: Record<string, ModuloId> = {
   '/loja-online': 'loja_online',
   '/loja-online/capas': 'capa_personalizada',
   '/dashboard': 'dashboard',
+  '/dashboard/picos': 'dashboard',
   '/produtos': 'produtos',
   '/etiquetas': 'etiquetas',
   '/categorias': 'categorias',
@@ -147,6 +148,7 @@ const tabs: { id: TabId; label: string; icon: React.ReactNode; path?: string; mo
 const ribbonItems: Record<Exclude<TabId, 'pdv'>, { path: string; label: string; icon: React.ReactNode; modulo: ModuloId; adminOnly?: boolean }[]> = {
   inicio: [
     { path: '/dashboard', label: 'Dashboard', icon: <LayoutDashboard size={20} strokeWidth={1.75} />, modulo: 'dashboard' },
+    { path: '/dashboard/picos', label: 'Horários de pico', icon: <ChartNoAxesCombined size={20} strokeWidth={1.75} />, modulo: 'dashboard' },
   ],
   configuracoes: [
     { path: '/configuracoes-loja', label: 'Dados da loja', icon: <Settings size={20} strokeWidth={1.75} />, modulo: 'configuracoes', adminOnly: true },
@@ -229,7 +231,7 @@ function getTabFromPath(pathname: string): TabId {
   if (pathname === '/loja-online' || pathname.startsWith('/loja-online/')) return 'loja-online'
   if (pathname === '/configuracoes-loja' || pathname.startsWith('/configuracoes-loja/')) return 'configuracoes'
   if (pathname === '/assinatura') return 'configuracoes'
-  if (pathname === '/dashboard') return 'inicio'
+  if (pathname === '/dashboard' || pathname === '/dashboard/picos') return 'inicio'
   if (pathname.startsWith('/categorias')) return 'cadastro'
   if (pathname.startsWith('/marcas')) return 'cadastro'
   if (pathname.startsWith('/produtos')) return 'cadastro'
