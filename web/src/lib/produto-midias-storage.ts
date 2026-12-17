@@ -182,6 +182,8 @@ async function uploadProdutoMidiaFile(params: {
   const { error } = await supabase.storage.from(PRODUTO_MIDIAS_BUCKET).upload(path, file, {
     upsert: false,
     contentType,
+    // Nome único por arquivo: o navegador pode guardar sem revalidar.
+    cacheControl: '31536000',
   })
   if (error) {
     if (isBucketMissingError(error.message)) throw new Error(MSG_BUCKET)
