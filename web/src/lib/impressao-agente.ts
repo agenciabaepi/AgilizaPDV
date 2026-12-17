@@ -147,7 +147,7 @@ export async function enviarTeste(empresaId: string, impressoraId: string, envia
 
 // ── Envio dos cupons ────────────────────────────────────────────────────────
 
-type Destino = { impressoraId: string } | null
+type Destino = { impressoraId: string; estacaoIds: string[] } | null
 const cache = new Map<string, { at: number; destino: Destino }>()
 const CACHE_MS = 30 * 1000
 
@@ -166,10 +166,10 @@ export async function resolverDestino(empresaId: string): Promise<Destino> {
   try {
     const [impressoras, estacoes] = await Promise.all([listImpressoras(empresaId), listEstacoes(empresaId)])
     const ativas = impressoras.filter((i) => i.ativo)
-    const algumOnline = estacoes.some(estacaoOnline)
-    if (algumOnline && ativas.length) {
+    const online = estacoes.filter(estacaoOnline)
+    if (online.length && ativas.length) {
       const escolhida = salvo ? ativas.find((i) => i.id === salvo) : ativas.length === 1 ? ativas[0] : undefined
-      if (escolhida) destino = { impressoraId: escolhida.id }
+      if (escolhida) destino = { impressoraId: escolhida.id, estacaoIds: online.map((e) => e.id) }
     }
   } catch {
     // Tabelas ainda não criadas ou sem internet: segue pelo navegador.
@@ -206,5 +206,20 @@ export async function imprimirViaAgente(
     cache.delete(empresaId)
     return { usado: false, ok: false, error: error.message }
   }
+  avisarEstacoes(destino.estacaoIds)
   return { usado: true, ok: true }
+}
+
+/**
+ * Acorda o programa na hora. Sem o aviso ele só vê o cupom na próxima consulta à fila (até 2 s).
+ * O aviso vai vazio; se falhar, a consulta periódica imprime do mesmo jeito.
+ */
+function avisarEstacoes(estacaoIds: string[]): void {
+  for (const id of estacaoIds) {
+    const canal = supabase.channel(`impressao-estacao:${id}`)
+    void canal
+      .httpSend('jobs', {})
+      .catch(() => {})
+      .finally(() => void supabase.removeChannel(canal))
+  }
 }

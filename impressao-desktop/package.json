@@ -1,7 +1,7 @@
 {
   "name": "agiliza-impressao",
   "productName": "Agiliza Impressão",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Imprime cupons do Agiliza PDV direto na impressora térmica, sem passar pelo navegador.",
   "author": "AgilizaPDV",
   "private": true,
@@ -9,6 +9,7 @@
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
+    "test": "node --test test/windows-printer.test.js",
     "dist:win": "electron-builder --win nsis --x64 --publish never"
   },
   "dependencies": {
