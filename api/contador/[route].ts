@@ -108,23 +108,32 @@ async function xmls(req: VercelRequest, res: VercelResponse) {
   const { ini, fim } = limitesDoMes(mes)
   const empresaId = claims.empresa_id
 
-  const itens: { tipo: 'NFC-e' | 'NF-e'; chave: string; numero: number | null; data: string; path: string; bucket: string }[] = []
+  const itens: { vendaId: string; tipo: 'NFC-e' | 'NF-e'; chave: string; numero: number | null; data: string; path: string; bucket: string }[] = []
   for (const [tabela, bucket, tipo, colNumero] of [
     ['venda_nfce', NFCE_BUCKET, 'NFC-e', 'numero_nfce'],
     ['venda_nfe', NFE_BUCKET, 'NF-e', 'numero_nfe'],
   ] as const) {
     for (let de = 0; de < 50_000; de += 1000) {
       const { data, error } = await db().from(tabela)
-        .select(`chave, ${colNumero}, created_at, xml_supabase_path`)
+        .select(`venda_id, chave, ${colNumero}, created_at, xml_supabase_path`)
         .eq('status', 'AUTORIZADA').like('xml_supabase_path', `${empresaId}/%`)
         .gte('created_at', ini).lt('created_at', fim)
         .order('created_at').range(de, de + 999)
       if (error) throw error
       for (const r of (data ?? []) as any[]) {
-        itens.push({ tipo, chave: r.chave ?? '', numero: r[colNumero] ?? null, data: r.created_at, path: r.xml_supabase_path, bucket })
+        itens.push({ vendaId: String(r.venda_id), tipo, chave: r.chave ?? '', numero: r[colNumero] ?? null, data: r.created_at, path: r.xml_supabase_path, bucket })
       }
       if (!data || data.length < 1000) break
     }
+  }
+
+  // Valor de cada nota = total da venda.
+  const totais = new Map<string, number>()
+  const ids = [...new Set(itens.map((i) => i.vendaId))]
+  for (let i = 0; i < ids.length; i += 200) {
+    const { data, error } = await db().from('vendas').select('id, total').eq('empresa_id', empresaId).in('id', ids.slice(i, i + 200))
+    if (error) throw error
+    for (const v of (data ?? []) as any[]) totais.set(String(v.id), Number(v.total) || 0)
   }
 
   // Links temporários (10 min) direto do storage: o XML não passa pela função.
@@ -139,7 +148,7 @@ async function xmls(req: VercelRequest, res: VercelResponse) {
   }
   const arquivos = itens
     .filter((i) => links.has(`${i.bucket}/${i.path}`))
-    .map((i) => ({ tipo: i.tipo, chave: i.chave, numero: i.numero, data: i.data, url: links.get(`${i.bucket}/${i.path}`)! }))
+    .map((i) => ({ tipo: i.tipo, chave: i.chave, numero: i.numero, data: i.data, valor: totais.get(i.vendaId) ?? null, url: links.get(`${i.bucket}/${i.path}`)! }))
   res.status(200).json({ ok: true, mes, mesesDisponiveis: permitidos, arquivos })
 }
 

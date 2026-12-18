@@ -47,7 +47,7 @@ export async function entrarContador(email: string, senha: string): Promise<Sess
   return s
 }
 
-export type ArquivoXml = { tipo: 'NFC-e' | 'NF-e'; chave: string; numero: number | null; data: string; url: string }
+export type ArquivoXml = { tipo: 'NFC-e' | 'NF-e'; chave: string; numero: number | null; data: string; valor: number | null; url: string }
 export type ListaXml = { mes: string; mesesDisponiveis: string[]; arquivos: ArquivoXml[] }
 
 export async function listarXmls(token: string, mes?: string): Promise<ListaXml> {
@@ -86,4 +86,16 @@ export async function baixarZip(lista: ListaXml, aoProgredir?: (feito: number, t
   el.click()
   setTimeout(() => URL.revokeObjectURL(url), 10_000)
   return ok
+}
+
+/** Baixa um único XML pelo link temporário. */
+export async function baixarUm(a: ArquivoXml): Promise<void> {
+  const r = await fetch(a.url)
+  if (!r.ok) throw new Error('Não foi possível baixar este XML. Atualize a página e tente de novo.')
+  const url = URL.createObjectURL(new Blob([await r.text()], { type: 'application/xml' }))
+  const el = document.createElement('a')
+  el.href = url
+  el.download = `${a.chave && a.chave.length >= 44 ? a.chave : `${a.tipo}-${a.numero ?? ''}`}.xml`
+  el.click()
+  setTimeout(() => URL.revokeObjectURL(url), 10_000)
 }
