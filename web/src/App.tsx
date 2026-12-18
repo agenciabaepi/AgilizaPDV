@@ -56,6 +56,8 @@ const EmpresasSuporte = lazy(() => import('./pages/EmpresasSuporte').then((m) =>
 const ConfiguracoesLoja = lazy(() => import('./pages/ConfiguracoesLoja').then((m) => ({ default: m.ConfiguracoesLoja })))
 const ConfiguracoesNotasFiscais = lazy(() => import('./pages/ConfiguracoesNotasFiscais').then((m) => ({ default: m.ConfiguracoesNotasFiscais })))
 const ConfiguracoesImpressoras = lazy(() => import('./pages/ConfiguracoesImpressoras').then((m) => ({ default: m.ConfiguracoesImpressoras })))
+const ConfiguracoesContador = lazy(() => import('./pages/ConfiguracoesContador').then((m) => ({ default: m.ConfiguracoesContador })))
+const ContadorApp = lazy(() => import('./pages/ContadorApp').then((m) => ({ default: m.ContadorApp })))
 const ConfiguracoesApi = lazy(() => import('./pages/ConfiguracoesApi').then((m) => ({ default: m.ConfiguracoesApi })))
 const DocsApiPage = lazy(() => import('./pages/DocsApiPage').then((m) => ({ default: m.DocsApiPage })))
 const ProdutoSaude = lazy(() => import('./pages/ProdutoSaude').then((m) => ({ default: m.ProdutoSaude })))
@@ -253,6 +255,7 @@ function AdminApp() {
                 path="/configuracoes-loja/impressoras"
                 element={<TenantRoute adminOnly><ConfiguracoesImpressoras /></TenantRoute>}
               />
+              <Route path="/configuracoes-loja/contador" element={<TenantRoute adminOnly><ConfiguracoesContador /></TenantRoute>} />
               <Route path="/configuracoes-loja/api" element={<TenantRoute adminOnly><ConfiguracoesApi /></TenantRoute>} />
               <Route path="/dashboard" element={<TenantRoute><Dashboard /></TenantRoute>} />
               <Route path="/dashboard/picos" element={<TenantRoute><PicosMovimento /></TenantRoute>} />
@@ -337,6 +340,14 @@ export default function App() {
 
   if (isSaasRoute) {
     return <SaasApp />
+  }
+
+  if (typeof window !== 'undefined' && window.location.hash.startsWith('#/contador')) {
+    return (
+      <Suspense fallback={<RotaCarregando />}>
+        <ContadorApp />
+      </Suspense>
+    )
   }
 
   return <AdminApp />

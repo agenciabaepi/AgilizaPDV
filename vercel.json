@@ -24,6 +24,10 @@
       "maxDuration": 15,
       "memory": 512
     },
+    "api/contador/**/*.ts": {
+      "maxDuration": 30,
+      "memory": 512
+    },
     "api/v1/**/*.ts": {
       "maxDuration": 30,
       "memory": 512
