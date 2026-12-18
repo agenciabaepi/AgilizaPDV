@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { BrowserRouter, HashRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider } from './hooks/useAuth'
 import { SubscriptionProvider } from './hooks/useSubscription'
@@ -305,6 +305,15 @@ function AdminApp() {
 }
 
 export default function App() {
+  // Trocar só o #/contador na barra de endereço não recarrega a página: recarrega para abrir o portal.
+  useEffect(() => {
+    const noContador = window.location.hash.startsWith('#/contador')
+    const aoMudar = () => {
+      if (window.location.hash.startsWith('#/contador') !== noContador) window.location.reload()
+    }
+    window.addEventListener('hashchange', aoMudar)
+    return () => window.removeEventListener('hashchange', aoMudar)
+  }, [])
   const lojaSlug = getLojaSlugFromHostname()
   const customDomainHost =
     typeof window !== 'undefined' && isLojaOnlineCustomDomainHost(window.location.hostname)
