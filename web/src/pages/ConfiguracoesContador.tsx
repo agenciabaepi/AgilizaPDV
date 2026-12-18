@@ -18,7 +18,7 @@ export function ConfiguracoesContador() {
   const [excluir, setExcluir] = useState<Contador | null>(null)
   const [novaSenha, setNovaSenha] = useState<{ c: Contador; valor: string } | null>(null)
 
-  const link = `${window.location.origin}/#/contador`
+  const link = `${window.location.origin}/contador`
 
   const carregar = useCallback(async () => {
     try {

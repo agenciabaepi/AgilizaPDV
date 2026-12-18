@@ -351,7 +351,7 @@ export default function App() {
     return <SaasApp />
   }
 
-  if (typeof window !== 'undefined' && window.location.hash.startsWith('#/contador')) {
+  if (typeof window !== 'undefined' && (window.location.pathname.startsWith('/contador') || window.location.hash.startsWith('#/contador'))) {
     return (
       <Suspense fallback={<RotaCarregando />}>
         <ContadorApp />
