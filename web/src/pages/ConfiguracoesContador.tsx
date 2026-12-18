@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Copy, Trash2, Upload, UserPlus } from 'lucide-react'
+import { Layout } from '../components/Layout'
 import { Alert, ConfirmDialog, useOperationToast } from '../components/ui'
 import {
   criarContador, editarContador, excluirContador, excluirImportado, importarArquivos, listarContadores, listarImportados,
@@ -94,6 +95,7 @@ export function ConfiguracoesContador() {
   }
 
   return (
+    <Layout>
     <div className="cc-wrap">
       <div className="cc-head">
         <h1>Acesso do contador</h1>
@@ -223,5 +225,6 @@ export function ConfiguracoesContador() {
         variant="danger"
       />
     </div>
+    </Layout>
   )
 }

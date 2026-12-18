@@ -1,10 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Download, FileText, LogOut, Receipt, Search, Wallet } from 'lucide-react'
+import { CalendarDays, Download, Eye, EyeOff, FileDown, FileText, Lock, LogOut, Receipt, Search, ShieldCheck, Wallet } from 'lucide-react'
 import logo from '../assets/logo.svg'
 import './ContadorApp.css'
-import { AuthLayout } from '../components/AuthLayout'
-import { Input } from '../components/ui/Input'
-import { Button } from '../components/ui/Button'
 import { Alert } from '../components/ui/Alert'
 import {
   baixarUm, baixarZip, entrarContador, lerSessaoContador, listarXmls, sairContador,
@@ -26,6 +23,7 @@ export function ContadorApp() {
   const [senha, setSenha] = useState('')
   const [erro, setErro] = useState('')
   const [busy, setBusy] = useState(false)
+  const [verSenha, setVerSenha] = useState(false)
   const [mes, setMes] = useState<string | undefined>()
   const [lista, setLista] = useState<ListaXml | null>(null)
   const [progresso, setProgresso] = useState<string | null>(null)
@@ -105,14 +103,45 @@ export function ContadorApp() {
 
   if (!sessao) {
     return (
-      <AuthLayout subtitle="Acesso do contador — download dos XMLs das notas fiscais.">
-        <form onSubmit={entrar} className="login-form" style={{ marginTop: 'var(--space-5)' }}>
-          <Input label="E-mail" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" required />
-          <Input label="Senha" type="password" value={senha} onChange={(e) => setSenha(e.target.value)} autoComplete="current-password" required />
-          {erro && <Alert variant="error">{erro}</Alert>}
-          <Button type="submit" disabled={busy || !email || !senha}>{busy ? 'Entrando...' : 'Entrar'}</Button>
-        </form>
-      </AuthLayout>
+      <div className="ctl-page">
+        <aside className="ctl-brand">
+          <img src={logo} alt="Agiliza" className="ctl-logo" />
+          <div className="ctl-brand-body">
+            <h1>As notas fiscais do mês, num só lugar.</h1>
+            <p>Portal exclusivo para o contador baixar os XMLs de NFC-e e NF-e da loja, sem precisar pedir arquivos.</p>
+            <ul>
+              <li><span><FileDown size={18} /></span>Todos os XMLs do mês em um único ZIP</li>
+              <li><span><CalendarDays size={18} /></span>Mês atual e mês anterior sempre à mão</li>
+              <li><span><ShieldCheck size={18} /></span>Acesso seguro: só enxerga os XMLs, mais nada</li>
+            </ul>
+          </div>
+          <small>© Agiliza PDV</small>
+        </aside>
+        <main className="ctl-form-side">
+          <form className="ctl-card" onSubmit={entrar}>
+            <img src={logo} alt="Agiliza" className="ctl-logo-m" />
+            <div className="ctl-lock"><Lock size={20} /></div>
+            <h2>Acesso do contador</h2>
+            <p>Entre com o e-mail e a senha que a loja criou para você.</p>
+            <label className="ctl-field">
+              <span>E-mail</span>
+              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" placeholder="voce@escritorio.com.br" required autoFocus />
+            </label>
+            <label className="ctl-field">
+              <span>Senha</span>
+              <div className="ctl-pass">
+                <input type={verSenha ? 'text' : 'password'} value={senha} onChange={(e) => setSenha(e.target.value)} autoComplete="current-password" placeholder="Sua senha" required />
+                <button type="button" onClick={() => setVerSenha((v) => !v)} aria-label={verSenha ? 'Ocultar senha' : 'Mostrar senha'}>
+                  {verSenha ? <EyeOff size={17} /> : <Eye size={17} />}
+                </button>
+              </div>
+            </label>
+            {erro && <Alert variant="error">{erro}</Alert>}
+            <button type="submit" className="ct-btn ctl-submit" disabled={busy || !email || !senha}>{busy ? 'Entrando...' : 'Entrar'}</button>
+            <div className="ctl-foot"><ShieldCheck size={14} /> Conexão protegida. Esqueceu a senha? Peça uma nova à loja.</div>
+          </form>
+        </main>
+      </div>
     )
   }
 
