@@ -189,7 +189,7 @@ async function handleRouterRequest(
   server: ViteDevServer,
   req: IncomingMessage,
   res: ServerResponse,
-  grupo: 'v1' | 'auth'
+  grupo: 'v1' | 'auth' | 'contador'
 ): Promise<void> {
   const url = new URL(req.url ?? '', 'http://localhost')
   const [route, id] = url.pathname.replace(`/api/${grupo}/`, '').split('/')
@@ -238,6 +238,7 @@ export function assinaturasDevApiPlugin(env: Record<string, string>): Plugin {
 
         if (url.startsWith('/api/v1/')) return handleRouterRequest(server, req, res, 'v1')
         if (url.startsWith('/api/auth/')) return handleRouterRequest(server, req, res, 'auth')
+        if (url.startsWith('/api/contador/')) return handleRouterRequest(server, req, res, 'contador')
 
         if (url.startsWith('/api/assinaturas/')) {
           const route = url.replace('/api/assinaturas/', '').replace(/\?.*$/, '')
