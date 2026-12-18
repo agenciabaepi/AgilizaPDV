@@ -37,7 +37,7 @@ export function ContadorApp() {
     let vivo = true
     setLista(null)
     setErro('')
-    listarXmls(sessao.token, mes ?? '').then(
+    listarXmls(sessao.token, mes).then(
       (l) => vivo && setLista(l),
       (e) => {
         if (!vivo) return

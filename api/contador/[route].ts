@@ -103,7 +103,7 @@ async function xmls(req: VercelRequest, res: VercelResponse) {
   if (!c || !c.ativo || c.empresa_id !== claims.empresa_id) throw new Erro(401, 'Acesso desativado. Fale com a loja.')
 
   const permitidos = mesesPermitidos()
-  const mes = String(req.query.mes ?? permitidos[0])
+  const mes = String(req.query.mes || permitidos[0])
   if (!permitidos.includes(mes)) throw new Erro(400, 'Só é possível baixar o mês atual ou o anterior.')
   const { ini, fim } = limitesDoMes(mes)
   const empresaId = claims.empresa_id

@@ -50,8 +50,8 @@ export async function entrarContador(email: string, senha: string): Promise<Sess
 export type ArquivoXml = { tipo: 'NFC-e' | 'NF-e'; chave: string; numero: number | null; data: string; url: string }
 export type ListaXml = { mes: string; mesesDisponiveis: string[]; arquivos: ArquivoXml[] }
 
-export async function listarXmls(token: string, mes: string): Promise<ListaXml> {
-  return chamar<ListaXml>(`/api/contador/xmls?mes=${encodeURIComponent(mes)}`, token)
+export async function listarXmls(token: string, mes?: string): Promise<ListaXml> {
+  return chamar<ListaXml>(`/api/contador/xmls${mes ? `?mes=${encodeURIComponent(mes)}` : ''}`, token)
 }
 
 /** Baixa os XMLs pelos links temporários e entrega um ZIP (separado por NFC-e / NF-e). */
