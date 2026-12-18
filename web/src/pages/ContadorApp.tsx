@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Download, LogOut, Search } from 'lucide-react'
+import { Download, FileText, LogOut, Receipt, Search, Wallet } from 'lucide-react'
+import logo from '../assets/logo.svg'
+import './ContadorApp.css'
 import { AuthLayout } from '../components/AuthLayout'
 import { Input } from '../components/ui/Input'
 import { Button } from '../components/ui/Button'
@@ -16,8 +18,6 @@ const nomeMes = (m: string) => {
 }
 const brl = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const dataBr = (iso: string) => new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
-
-const caixa = { border: '1px solid var(--color-border)', borderRadius: 10, padding: '10px 14px', flex: '1 1 130px' } as const
 
 /** Portal do contador (/contador): login próprio, resumo do mês e download dos XMLs. Nada além disso. */
 export function ContadorApp() {
@@ -118,89 +118,106 @@ export function ContadorApp() {
 
   const qtd = lista?.arquivos.length ?? 0
   const filtroAtivo = tipo !== 'todos' || !!busca.trim()
+  const mesAtual = lista?.mes ?? mes
   return (
-    <AuthLayout wide subtitle={`${sessao.empresa || 'Loja'} — olá, ${sessao.nome}`}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16, marginTop: 'var(--space-5)' }}>
-        <div style={{ display: 'flex', gap: 12, alignItems: 'flex-end', flexWrap: 'wrap' }}>
-          <label style={{ flex: '1 1 200px' }}>
-            <span style={{ display: 'block', fontSize: 13, marginBottom: 4 }}>Mês</span>
-            <select
-              value={lista?.mes ?? mes ?? ''}
-              onChange={(e) => setMes(e.target.value)}
-              style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: '1px solid var(--color-border)', background: 'var(--color-surface, #fff)', color: 'inherit' }}
-            >
-              {(lista?.mesesDisponiveis ?? []).map((m) => <option key={m} value={m}>{nomeMes(m)}</option>)}
-            </select>
-          </label>
-          <Button variant="ghost" leftIcon={<LogOut size={16} />} onClick={sair}>Sair</Button>
+    <div className="ct-page">
+      <header className="ct-header">
+        <div className="ct-header-in">
+          <img src={logo} alt="Agiliza" className="ct-logo" />
+          <div className="ct-user">
+            <div className="ct-user-txt">
+              <strong>{sessao.nome}</strong>
+              <span>{sessao.empresa || 'Loja'}</span>
+            </div>
+            <button className="ct-btn ct-btn--ghost" onClick={sair}><LogOut size={15} /> Sair</button>
+          </div>
+        </div>
+      </header>
+
+      <main className="ct-main">
+        <div className="ct-title-row">
+          <div>
+            <h1 className="ct-title">XMLs das notas fiscais</h1>
+            <p className="ct-sub">{sessao.empresa || 'Loja'}{mesAtual ? ` · ${nomeMes(mesAtual)}` : ''}</p>
+          </div>
+          <div className="ct-seg" role="group" aria-label="Mês">
+            {(lista?.mesesDisponiveis ?? []).map((m) => (
+              <button key={m} aria-pressed={m === mesAtual} onClick={() => setMes(m)}>{nomeMes(m)}</button>
+            ))}
+          </div>
         </div>
 
         {erro && <Alert variant="error">{erro}</Alert>}
-        {!lista && !erro && <p style={{ margin: 0 }}>Carregando...</p>}
+        {!lista && !erro && (
+          <>
+            <div className="ct-stats"><div className="ct-skel" /><div className="ct-skel" /><div className="ct-skel" /></div>
+            <div className="ct-skel" style={{ height: 240 }} />
+          </>
+        )}
 
         {lista && (
           <>
-            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-              <div style={caixa}><div style={{ fontSize: 12, opacity: 0.7 }}>NFC-e autorizadas</div><strong style={{ fontSize: 22 }}>{resumo.nfce}</strong></div>
-              <div style={caixa}><div style={{ fontSize: 12, opacity: 0.7 }}>NF-e autorizadas</div><strong style={{ fontSize: 22 }}>{resumo.nfe}</strong></div>
-              <div style={caixa}><div style={{ fontSize: 12, opacity: 0.7 }}>Valor total das notas</div><strong style={{ fontSize: 22 }}>{brl(resumo.valor)}</strong></div>
+            <div className="ct-stats">
+              <div className="ct-stat">
+                <div className="ct-stat-ic" style={{ background: 'var(--pastel-sky)' }}><Receipt size={20} /></div>
+                <div><div className="ct-stat-lb">NFC-e autorizadas</div><div className="ct-stat-vl">{resumo.nfce}</div></div>
+              </div>
+              <div className="ct-stat">
+                <div className="ct-stat-ic" style={{ background: 'var(--pastel-lilac)' }}><FileText size={20} /></div>
+                <div><div className="ct-stat-lb">NF-e autorizadas</div><div className="ct-stat-vl">{resumo.nfe}</div></div>
+              </div>
+              <div className="ct-stat">
+                <div className="ct-stat-ic" style={{ background: 'var(--pastel-mint)' }}><Wallet size={20} /></div>
+                <div><div className="ct-stat-lb">Valor total das notas</div><div className="ct-stat-vl">{brl(resumo.valor)}</div></div>
+              </div>
             </div>
 
-            {qtd === 0 ? (
-              <p style={{ margin: 0 }}>Nenhum XML autorizado em {nomeMes(lista.mes)}.</p>
-            ) : (
-              <>
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+            <div className="ct-card">
+              <div className="ct-tools">
+                <div className="ct-seg" role="group" aria-label="Tipo">
                   {(['todos', 'NFC-e', 'NF-e'] as const).map((t) => (
-                    <Button key={t} size="sm" variant={tipo === t ? 'primary' : 'secondary'} onClick={() => setTipo(t)}>
-                      {t === 'todos' ? 'Todas' : t}
-                    </Button>
+                    <button key={t} aria-pressed={tipo === t} onClick={() => setTipo(t)}>{t === 'todos' ? 'Todas' : t}</button>
                   ))}
-                  <div style={{ flex: '1 1 200px', position: 'relative' }}>
-                    <Search size={14} style={{ position: 'absolute', left: 10, top: 12, opacity: 0.5 }} />
-                    <input
-                      value={busca}
-                      onChange={(e) => setBusca(e.target.value)}
-                      placeholder="Buscar por número ou chave"
-                      style={{ width: '100%', padding: '8px 10px 8px 30px', borderRadius: 8, border: '1px solid var(--color-border)', background: 'transparent', color: 'inherit' }}
-                    />
+                </div>
+                <label className="ct-search">
+                  <Search size={15} />
+                  <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por número ou chave" />
+                </label>
+                <button className="ct-btn ct-btn--full" onClick={baixar} disabled={filtrados.length === 0 || !!progresso}>
+                  <Download size={16} />
+                  {progresso ?? `Baixar ZIP (${filtrados.length})${filtroAtivo ? ' filtrado' : ''}`}
+                </button>
+              </div>
+
+              {qtd === 0 ? (
+                <div className="ct-vazio">Nenhum XML autorizado em {nomeMes(lista.mes)}.</div>
+              ) : filtrados.length === 0 ? (
+                <div className="ct-vazio">Nenhuma nota encontrada com esse filtro.</div>
+              ) : (
+                <div className="ct-list">
+                  <div className="ct-row ct-row--head">
+                    <span>Tipo</span><span>Nº</span><span>Data</span><span>Valor</span><span>Chave de acesso</span><span />
                   </div>
+                  {filtrados.map((a) => (
+                    <div className="ct-row" key={a.url}>
+                      <span className="c-tipo"><span className={`ct-tag${a.tipo === 'NF-e' ? ' ct-tag--nfe' : ''}`}>{a.tipo}</span></span>
+                      <span className="c-num">{a.numero ?? '—'}</span>
+                      <span className="c-data">{dataBr(a.data)}</span>
+                      <span className="c-valor ct-valor">{a.valor == null ? '—' : brl(a.valor)}</span>
+                      <span className="c-chave ct-chave">{a.chave}</span>
+                      <span className="c-acao">
+                        <button className="ct-btn ct-btn--ghost ct-btn--sm" onClick={() => baixarUm(a).catch((e) => setErro(e instanceof Error ? e.message : 'Erro ao baixar.'))}>
+                          <Download size={13} /> XML
+                        </button>
+                      </span>
+                    </div>
+                  ))}
                 </div>
-
-                <div style={{ maxHeight: 360, overflow: 'auto', border: '1px solid var(--color-border)', borderRadius: 10 }}>
-                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-                    <thead>
-                      <tr style={{ textAlign: 'left', position: 'sticky', top: 0, background: 'var(--color-surface, #fff)' }}>
-                        <th style={{ padding: 8 }}>Tipo</th><th style={{ padding: 8 }}>Nº</th><th style={{ padding: 8 }}>Data</th>
-                        <th style={{ padding: 8, textAlign: 'right' }}>Valor</th><th style={{ padding: 8 }}>Chave de acesso</th><th />
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {filtrados.map((a) => (
-                        <tr key={a.url} style={{ borderTop: '1px solid var(--color-border)' }}>
-                          <td style={{ padding: 8 }}>{a.tipo}</td>
-                          <td style={{ padding: 8 }}>{a.numero ?? '—'}</td>
-                          <td style={{ padding: 8, whiteSpace: 'nowrap' }}>{dataBr(a.data)}</td>
-                          <td style={{ padding: 8, textAlign: 'right' }}>{a.valor == null ? '—' : brl(a.valor)}</td>
-                          <td style={{ padding: 8, fontFamily: 'ui-monospace, monospace', fontSize: 11, wordBreak: 'break-all' }}>{a.chave}</td>
-                          <td style={{ padding: 8 }}>
-                            <Button variant="ghost" size="sm" onClick={() => baixarUm(a).catch((e) => setErro(e instanceof Error ? e.message : 'Erro ao baixar.'))}>XML</Button>
-                          </td>
-                        </tr>
-                      ))}
-                      {filtrados.length === 0 && <tr><td colSpan={6} style={{ padding: 12 }}>Nenhuma nota encontrada.</td></tr>}
-                    </tbody>
-                  </table>
-                </div>
-
-                <Button leftIcon={<Download size={16} />} onClick={baixar} disabled={filtrados.length === 0 || !!progresso}>
-                  {progresso ?? `Baixar ${filtrados.length} XML(s) em ZIP${filtroAtivo ? ' (filtrados)' : ''}`}
-                </Button>
-              </>
-            )}
+              )}
+            </div>
           </>
         )}
-      </div>
-    </AuthLayout>
+      </main>
+    </div>
   )
 }
