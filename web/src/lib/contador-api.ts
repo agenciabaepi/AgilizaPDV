@@ -47,7 +47,7 @@ export async function entrarContador(email: string, senha: string): Promise<Sess
   return s
 }
 
-export type ArquivoXml = { tipo: 'NFC-e' | 'NF-e'; chave: string; numero: number | null; data: string; valor: number | null; url: string }
+export type ArquivoXml = { tipo: 'NFC-e' | 'NF-e'; chave: string; numero: number | null; data: string; valor: number | null; importado?: boolean; url: string }
 export type ListaXml = { mes: string; mesesDisponiveis: string[]; arquivos: ArquivoXml[] }
 
 export async function listarXmls(token: string, mes?: string): Promise<ListaXml> {
@@ -98,4 +98,50 @@ export async function baixarUm(a: ArquivoXml): Promise<void> {
   el.download = `${a.chave && a.chave.length >= 44 ? a.chave : `${a.tipo}-${a.numero ?? ''}`}.xml`
   el.click()
   setTimeout(() => URL.revokeObjectURL(url), 10_000)
+}
+
+// ---------- XMLs importados de outro sistema (painel) ----------
+export type XmlImportado = { id: string; tipo: 'NFC-e' | 'NF-e'; numero: number | null; emitido_em: string; valor: number | null; chave: string }
+export type ResultadoImportacao = { importados: number; duplicados: number; rejeitados: { nome: string; motivo: string }[] }
+
+export const listarImportados = async () => (await painel<{ importados: XmlImportado[] }>('/api/contador/importar')).importados
+export const excluirImportado = (id: string) => painel(`/api/contador/importar?id=${encodeURIComponent(id)}`, { method: 'DELETE' })
+
+/** Lê .xml e .zip (com XMLs dentro) e envia em lotes pequenos. */
+export async function importarArquivos(arquivos: File[], aoProgredir?: (feito: number, total: number) => void): Promise<ResultadoImportacao> {
+  const itens: { nome: string; xml: string }[] = []
+  for (const f of arquivos) {
+    if (/\.zip$/i.test(f.name)) {
+      const JSZip = (await import('jszip')).default
+      const zip = await JSZip.loadAsync(f)
+      for (const e of Object.values(zip.files)) {
+        if (!e.dir && /\.xml$/i.test(e.name)) itens.push({ nome: e.name.split('/').pop() ?? e.name, xml: await e.async('string') })
+      }
+    } else if (/\.xml$/i.test(f.name)) {
+      itens.push({ nome: f.name, xml: await f.text() })
+    }
+  }
+  if (!itens.length) throw new Error('Nenhum arquivo .xml encontrado. Envie XMLs ou um ZIP com XMLs.')
+  const total: ResultadoImportacao = { importados: 0, duplicados: 0, rejeitados: [] }
+  let lote: typeof itens = []
+  let bytes = 0
+  let feito = 0
+  const enviar = async () => {
+    if (!lote.length) return
+    const r = await painel<ResultadoImportacao>('/api/contador/importar', { method: 'POST', body: JSON.stringify({ arquivos: lote }) })
+    total.importados += r.importados
+    total.duplicados += r.duplicados
+    total.rejeitados.push(...r.rejeitados)
+    feito += lote.length
+    aoProgredir?.(feito, itens.length)
+    lote = []
+    bytes = 0
+  }
+  for (const it of itens) {
+    if (lote.length >= 100 || bytes + it.xml.length > 2_500_000) await enviar()
+    lote.push(it)
+    bytes += it.xml.length
+  }
+  await enviar()
+  return total
 }

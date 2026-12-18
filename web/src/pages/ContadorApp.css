@@ -25,11 +25,12 @@
 .ct-search input { width: 100%; box-sizing: border-box; padding: 9px 12px 9px 34px; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-bg); font: inherit; font-size: 14px; color: inherit; }
 .ct-search input:focus { outline: 2px solid var(--color-primary-light); border-color: var(--color-primary); }
 .ct-list { max-height: 480px; overflow: auto; }
-.ct-row { display: grid; grid-template-columns: 72px 70px 120px 110px 1fr 70px; gap: 12px; align-items: center; padding: 11px 16px; border-top: 1px solid var(--color-border); font-size: 13px; }
+.ct-row { display: grid; grid-template-columns: 150px 70px 120px 110px 1fr 70px; gap: 12px; align-items: center; padding: 11px 16px; border-top: 1px solid var(--color-border); font-size: 13px; }
 .ct-row:first-child { border-top: 0; }
 .ct-row--head { position: sticky; top: 0; background: var(--color-surface); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--color-text-secondary); z-index: 1; }
 .ct-tag { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--pastel-sky); }
 .ct-tag--nfe { background: var(--pastel-lilac); }
+.ct-tag--imp { background: var(--pastel-honey); margin-left: 6px; }
 .ct-chave { font-family: ui-monospace, monospace; font-size: 11px; color: var(--color-text-secondary); word-break: break-all; }
 .ct-valor { font-weight: 600; }
 .ct-vazio { padding: 36px 16px; text-align: center; color: var(--color-text-secondary); font-size: 14px; }

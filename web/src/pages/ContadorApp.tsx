@@ -200,7 +200,7 @@ export function ContadorApp() {
                   </div>
                   {filtrados.map((a) => (
                     <div className="ct-row" key={a.url}>
-                      <span className="c-tipo"><span className={`ct-tag${a.tipo === 'NF-e' ? ' ct-tag--nfe' : ''}`}>{a.tipo}</span></span>
+                      <span className="c-tipo"><span className={`ct-tag${a.tipo === 'NF-e' ? ' ct-tag--nfe' : ''}`}>{a.tipo}</span>{a.importado && <span className="ct-tag ct-tag--imp" title="Emitida em outro sistema">Importada</span>}</span>
                       <span className="c-num">{a.numero ?? '—'}</span>
                       <span className="c-data">{dataBr(a.data)}</span>
                       <span className="c-valor ct-valor">{a.valor == null ? '—' : brl(a.valor)}</span>

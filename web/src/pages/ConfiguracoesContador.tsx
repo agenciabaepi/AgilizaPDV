@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Copy, Trash2, UserPlus } from 'lucide-react'
+import { Copy, Trash2, Upload, UserPlus } from 'lucide-react'
 import { Alert, Button, Card, CardBody, CardHeader, ConfirmDialog, Input, PageTitle, useOperationToast } from '../components/ui'
-import { criarContador, editarContador, excluirContador, listarContadores, type Contador } from '../lib/contador-api'
+import {
+  criarContador, editarContador, excluirContador, excluirImportado, importarArquivos, listarContadores, listarImportados,
+  type Contador, type ResultadoImportacao, type XmlImportado,
+} from '../lib/contador-api'
 
 const dataHora = (iso: string | null) => (iso ? new Date(iso).toLocaleString('pt-BR') : 'nunca')
 const mensagemDe = (e: unknown) => (e instanceof Error ? e.message : 'Algo deu errado.')
@@ -18,11 +21,31 @@ export function ConfiguracoesContador() {
   const [excluir, setExcluir] = useState<Contador | null>(null)
   const [novaSenha, setNovaSenha] = useState<{ c: Contador; valor: string } | null>(null)
 
+  const [importados, setImportados] = useState<XmlImportado[]>([])
+  const [enviando, setEnviando] = useState<string | null>(null)
+  const [resultado, setResultado] = useState<ResultadoImportacao | null>(null)
+
+  async function importar(files: FileList | null) {
+    if (!files?.length) return
+    setResultado(null)
+    setErro(null)
+    setEnviando('Lendo arquivos...')
+    try {
+      setResultado(await importarArquivos(Array.from(files), (f, t) => setEnviando(`Enviando ${f} de ${t}...`)))
+      setImportados(await listarImportados())
+    } catch (err) {
+      setErro(mensagemDe(err))
+    } finally {
+      setEnviando(null)
+    }
+  }
+
   const link = `${window.location.origin}/contador`
 
   const carregar = useCallback(async () => {
     try {
       setLista(await listarContadores())
+      setImportados(await listarImportados().catch(() => []))
       setErro(null)
     } catch (e) {
       setErro(mensagemDe(e))
@@ -114,6 +137,39 @@ export function ConfiguracoesContador() {
                 </div>
               </div>
             ))
+          )}
+        </CardBody>
+      </Card>
+
+      <Card>
+        <CardHeader>XMLs de outro sistema</CardHeader>
+        <CardBody>
+          <p style={{ marginTop: 0, fontSize: 14, color: 'var(--color-text-secondary)' }}>
+            Tem notas emitidas antes de usar o Agiliza? Envie os XMLs (arquivos .xml ou um .zip). Só entram NFC-e e NF-e autorizadas deste CNPJ, e elas aparecem para o contador marcadas como importadas.
+          </p>
+          <label className="btn btn--secondary" style={{ display: 'inline-flex', gap: 8, alignItems: 'center', cursor: enviando ? 'default' : 'pointer', opacity: enviando ? 0.6 : 1 }}>
+            <Upload size={16} /> {enviando ?? 'Escolher XML ou ZIP'}
+            <input type="file" accept=".xml,.zip" multiple hidden disabled={!!enviando} onChange={(e) => { void importar(e.target.files); e.target.value = '' }} />
+          </label>
+          {resultado && (
+            <div style={{ marginTop: 12 }}>
+              <Alert variant={resultado.importados ? 'success' : 'warning'}>
+                {resultado.importados} importado(s){resultado.duplicados ? `, ${resultado.duplicados} já existiam` : ''}{resultado.rejeitados.length ? `, ${resultado.rejeitados.length} recusado(s)` : ''}.
+              </Alert>
+              {resultado.rejeitados.slice(0, 10).map((r, i) => (
+                <div key={i} style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>{r.nome}: {r.motivo}</div>
+              ))}
+            </div>
+          )}
+          {importados.length > 0 && (
+            <div style={{ marginTop: 16, maxHeight: 280, overflow: 'auto' }}>
+              {importados.map((x) => (
+                <div key={x.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: '8px 0', borderBottom: '1px solid var(--color-border)', fontSize: 13 }}>
+                  <span>{x.tipo} nº {x.numero ?? '—'} · {new Date(x.emitido_em).toLocaleDateString('pt-BR')}{x.valor != null ? ` · ${x.valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}` : ''}</span>
+                  <Button variant="ghost" size="sm" leftIcon={<Trash2 size={13} />} onClick={() => agir(() => excluirImportado(x.id))}>Remover</Button>
+                </div>
+              ))}
+            </div>
           )}
         </CardBody>
       </Card>

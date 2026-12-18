@@ -127,6 +127,20 @@ async function xmls(req: VercelRequest, res: VercelResponse) {
     }
   }
 
+  // XMLs importados de outro sistema (ignora a chave que o próprio sistema já emitiu).
+  const doSistema = new Set(itens.map((i) => i.chave))
+  const importados: { chave: string; tipo: 'NFC-e' | 'NF-e'; numero: number | null; data: string; valor: number | null; path: string; bucket: string }[] = []
+  {
+    const { data, error } = await db().from('xmls_importados')
+      .select('chave, tipo, numero, emitido_em, valor, storage_bucket, storage_path')
+      .eq('empresa_id', empresaId).gte('emitido_em', ini).lt('emitido_em', fim).order('emitido_em').limit(20000)
+    if (error) semTabela(error)
+    for (const r of (data ?? []) as any[]) {
+      if (doSistema.has(r.chave)) continue
+      importados.push({ chave: r.chave, tipo: r.tipo, numero: r.numero, data: r.emitido_em, valor: r.valor == null ? null : Number(r.valor), path: r.storage_path, bucket: r.storage_bucket })
+    }
+  }
+
   // Valor de cada nota = total da venda.
   const totais = new Map<string, number>()
   const ids = [...new Set(itens.map((i) => i.vendaId))]
@@ -139,21 +153,26 @@ async function xmls(req: VercelRequest, res: VercelResponse) {
   // Links temporários (10 min) direto do storage: o XML não passa pela função.
   const links = new Map<string, string>()
   for (const bucket of [NFCE_BUCKET, NFE_BUCKET]) {
-    const paths = itens.filter((i) => i.bucket === bucket).map((i) => i.path)
+    const paths = [...itens, ...importados].filter((i) => i.bucket === bucket).map((i) => i.path)
     for (let i = 0; i < paths.length; i += 500) {
       const { data, error } = await db().storage.from(bucket).createSignedUrls(paths.slice(i, i + 500), 600)
       if (error) throw error
       for (const s of data ?? []) if (s.path && s.signedUrl) links.set(`${bucket}/${s.path}`, s.signedUrl)
     }
   }
-  const arquivos = itens
+  const arquivos: { tipo: 'NFC-e' | 'NF-e'; chave: string; numero: number | null; data: string; valor: number | null; importado: boolean; url: string }[] = itens
     .filter((i) => links.has(`${i.bucket}/${i.path}`))
-    .map((i) => ({ tipo: i.tipo, chave: i.chave, numero: i.numero, data: i.data, valor: totais.get(i.vendaId) ?? null, url: links.get(`${i.bucket}/${i.path}`)! }))
+    .map((i) => ({ tipo: i.tipo, chave: i.chave, numero: i.numero, data: i.data, valor: totais.get(i.vendaId) ?? null, importado: false, url: links.get(`${i.bucket}/${i.path}`)! }))
+  for (const i of importados) {
+    const url = links.get(`${i.bucket}/${i.path}`)
+    if (url) arquivos.push({ tipo: i.tipo, chave: i.chave, numero: i.numero, data: i.data, valor: i.valor, importado: true, url })
+  }
+  arquivos.sort((a, b) => a.data.localeCompare(b.data))
   res.status(200).json({ ok: true, mes, mesesDisponiveis: permitidos, arquivos })
 }
 
 // ---------- gestão (painel) ----------
-async function gerenciar(req: VercelRequest, res: VercelResponse) {
+function adminDoPainel(req: VercelRequest) {
   let claims: ReturnType<typeof verificarToken> = null
   try {
     const t = bearer(req)
@@ -163,6 +182,11 @@ async function gerenciar(req: VercelRequest, res: VercelResponse) {
   }
   if (!claims || claims.conta !== 'painel') throw new Erro(401, 'Saia e entre novamente no painel.')
   if (claims.app_role !== 'admin') throw new Erro(403, 'Só administradores podem gerenciar o acesso do contador.')
+  return claims
+}
+
+async function gerenciar(req: VercelRequest, res: VercelResponse) {
+  const claims = adminDoPainel(req)
   const empresaId = claims.empresa_id
 
   if (req.method === 'GET') {
@@ -221,6 +245,82 @@ async function gerenciar(req: VercelRequest, res: VercelResponse) {
   throw new Erro(405, 'Método não permitido.')
 }
 
+// ---------- importação de XMLs de outro sistema (painel, só admin) ----------
+const MAX_XML_BYTES = 1_000_000
+const MAX_POR_ENVIO = 300
+
+const tag = (xml: string, nome: string) => xml.match(new RegExp(`<${nome}>([^<]*)</${nome}>`))?.[1]?.trim()
+
+async function importar(req: VercelRequest, res: VercelResponse) {
+  const claims = adminDoPainel(req)
+  const empresaId = claims.empresa_id
+  if (req.method === 'GET') {
+    const { data, error } = await db().from('xmls_importados').select('id, tipo, numero, emitido_em, valor, chave, importado_em')
+      .eq('empresa_id', empresaId).order('emitido_em', { ascending: false }).limit(500)
+    if (error) semTabela(error)
+    res.status(200).json({ ok: true, importados: data })
+    return
+  }
+  if (req.method === 'DELETE') {
+    const id = String(req.query.id ?? '')
+    if (!id) throw new Erro(400, 'Informe o id.')
+    const { data: r } = await db().from('xmls_importados').select('storage_bucket, storage_path').eq('empresa_id', empresaId).eq('id', id).maybeSingle()
+    if (r) await db().storage.from(r.storage_bucket).remove([r.storage_path])
+    const { error } = await db().from('xmls_importados').delete().eq('empresa_id', empresaId).eq('id', id)
+    if (error) semTabela(error)
+    res.status(200).json({ ok: true })
+    return
+  }
+  if (req.method !== 'POST') throw new Erro(405, 'Método não permitido.')
+
+  const arquivos = (corpo(req).arquivos ?? []) as { nome?: unknown; xml?: unknown }[]
+  if (!Array.isArray(arquivos) || !arquivos.length) throw new Erro(400, 'Nenhum arquivo enviado.')
+  if (arquivos.length > MAX_POR_ENVIO) throw new Erro(400, `Envie até ${MAX_POR_ENVIO} arquivos por vez.`)
+  const { data: emp, error: eErr } = await db().from('empresas').select('cnpj').eq('id', empresaId).maybeSingle()
+  if (eErr) throw eErr
+  const cnpjLoja = String(emp?.cnpj ?? '').replace(/\D/g, '')
+  if (!cnpjLoja) throw new Erro(400, 'Cadastre o CNPJ da loja antes de importar XMLs.')
+
+  let importados = 0
+  let duplicados = 0
+  const rejeitados: { nome: string; motivo: string }[] = []
+  for (const a of arquivos) {
+    const nome = String(a.nome ?? 'arquivo.xml').slice(0, 120)
+    const xml = typeof a.xml === 'string' ? a.xml : ''
+    const recusar = (motivo: string) => void rejeitados.push({ nome, motivo })
+    if (!xml || Buffer.byteLength(xml) > MAX_XML_BYTES) { recusar('arquivo vazio ou grande demais'); continue }
+    const chave = xml.match(/<infNFe[^>]*\sId="NFe(\d{44})"/)?.[1]
+    const modelo = tag(xml, 'mod')
+    if (!chave || !xml.includes('<protNFe') || (modelo !== '65' && modelo !== '55')) { recusar('não é um XML de NFC-e/NF-e autorizada'); continue }
+    const status = xml.match(/<infProt[\s\S]*?<cStat>(\d+)<\/cStat>/)?.[1]
+    if (status !== '100') { recusar('nota não autorizada'); continue }
+    const cnpjEmit = xml.match(/<emit>\s*<CNPJ>(\d+)<\/CNPJ>/)?.[1]
+    if (cnpjEmit !== cnpjLoja) { recusar('o emitente não é o CNPJ desta loja'); continue }
+    const emitido = tag(xml, 'dhEmi')
+    const quando = emitido ? new Date(emitido) : null
+    if (!quando || Number.isNaN(quando.getTime())) { recusar('data de emissão inválida'); continue }
+
+    const { data: jaTem } = await db().from('xmls_importados').select('id').eq('empresa_id', empresaId).eq('chave', chave).maybeSingle()
+    if (jaTem) { duplicados++; continue }
+    const bucket = modelo === '65' ? NFCE_BUCKET : NFE_BUCKET
+    const path = `${empresaId}/importados/${chave}.xml`
+    const { error: upErr } = await db().storage.from(bucket).upload(path, Buffer.from(xml, 'utf-8'), { upsert: true, contentType: 'application/xml' })
+    if (upErr) { recusar('falha ao guardar o arquivo'); continue }
+    const { error: insErr } = await db().from('xmls_importados').insert({
+      empresa_id: empresaId, chave, tipo: modelo === '65' ? 'NFC-e' : 'NF-e',
+      numero: Number(tag(xml, 'nNF')) || null, serie: Number(tag(xml, 'serie')) || null,
+      emitido_em: quando.toISOString(), valor: Number(xml.match(/<total>[\s\S]*?<vNF>([\d.]+)<\/vNF>/)?.[1]) || null,
+      storage_bucket: bucket, storage_path: path, importado_por: claims.sub,
+    })
+    if (insErr) {
+      if ((insErr as any).code === '23505') { duplicados++; continue }
+      semTabela(insErr)
+    }
+    importados++
+  }
+  res.status(200).json({ ok: true, importados, duplicados, rejeitados })
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader('Cache-Control', 'no-store')
   try {
@@ -228,6 +328,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (r === 'login') return await login(req, res)
     if (r === 'xmls') return await xmls(req, res)
     if (r === 'gerenciar') return await gerenciar(req, res)
+    if (r === 'importar') return await importar(req, res)
     throw new Erro(404, 'Rota não encontrada.')
   } catch (e) {
     if (e instanceof Erro) {
