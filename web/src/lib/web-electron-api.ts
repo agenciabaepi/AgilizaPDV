@@ -662,7 +662,10 @@ async function supabaseSelectInChunks<T>(
     let q = supabase.from(table).select(selectFields).in(inColumn, slice)
     if (extra) q = extra(q)
     const { data, error } = await q
-    if (error) return []
+    if (error) {
+      console.error(`[supabase] erro ao ler ${table}:`, error)
+      return acc
+    }
     acc.push(...((data ?? []) as T[]))
   }
   return acc
@@ -3648,16 +3651,29 @@ export const webElectronAPI: Window['electronAPI'] = {
   nfce: {
     list: async (empresaId, options): Promise<NfceListItem[]> => {
       // Espelho Supabase: tabela `venda_nfce` (não `nfce`), FK em `vendas` — alinhado ao SQLite local.
-      let vQuery = supabase
-        .from('vendas')
-        .select('id, numero, created_at, total, cliente_id, clientes(nome)')
-        .eq('empresa_id', empresaId)
-        .order('created_at', { ascending: false })
-      if (options?.dataInicio) vQuery = vQuery.gte('created_at', options.dataInicio)
-      if (options?.dataFim) vQuery = vQuery.lte('created_at', `${options.dataFim}T23:59:59.999`)
-      const { data: vendasRows, error: vErr } = await vQuery
-      if (vErr || !vendasRows?.length) return []
-      const vendaIds = (vendasRows as { id: string }[]).map((v) => v.id)
+      // Sem join com `clientes` (se a relação falhar a lista inteira vinha vazia) e paginado
+      // (o Supabase corta em 1000 linhas por consulta).
+      const vendasRows: Record<string, unknown>[] = []
+      const PAGE = 1000
+      for (let from = 0; ; from += PAGE) {
+        let vQuery = supabase
+          .from('vendas')
+          .select('id, numero, created_at, total, cliente_id')
+          .eq('empresa_id', empresaId)
+          .order('created_at', { ascending: false })
+          .range(from, from + PAGE - 1)
+        if (options?.dataInicio) vQuery = vQuery.gte('created_at', options.dataInicio)
+        if (options?.dataFim) vQuery = vQuery.lte('created_at', `${options.dataFim}T23:59:59.999`)
+        const { data, error: vErr } = await vQuery
+        if (vErr) {
+          console.error('[nfce.list] erro ao buscar vendas:', vErr)
+          break
+        }
+        vendasRows.push(...((data ?? []) as Record<string, unknown>[]))
+        if (!data || data.length < PAGE) break
+      }
+      if (!vendasRows.length) return []
+      const vendaIds = vendasRows.map((v) => v.id as string)
       const notas = await supabaseSelectInChunks<Record<string, unknown>>(
         'venda_nfce',
         'venda_id, numero_nfce, status, chave, mensagem_sefaz',
@@ -3666,7 +3682,16 @@ export const webElectronAPI: Window['electronAPI'] = {
         options?.status ? (q) => q.eq('status', options.status as string) : undefined
       )
       if (!notas.length) return []
-      const vmap = new Map((vendasRows as Record<string, unknown>[]).map((v) => [v.id as string, v]))
+      const clienteIds = [
+        ...new Set(
+          notas
+            .map((n) => vendasRows.find((v) => v.id === n.venda_id)?.cliente_id as string | null | undefined)
+            .filter((x): x is string => !!x)
+        ),
+      ]
+      const clientes = await supabaseSelectInChunks<{ id: string; nome: string }>('clientes', 'id, nome', 'id', clienteIds)
+      const clienteNome = new Map(clientes.map((c) => [c.id, c.nome]))
+      const vmap = new Map(vendasRows.map((v) => [v.id as string, v]))
       let rows: NfceListItem[] = notas.map((n) => {
         const v = vmap.get(n.venda_id as string)
         if (!v) return null
@@ -3679,7 +3704,7 @@ export const webElectronAPI: Window['electronAPI'] = {
           venda_numero: v.numero as number,
           venda_created_at: String(v.created_at ?? ''),
           venda_total: Number(v.total),
-          cliente_nome: webClienteNomeFromJoin(v.clientes),
+          cliente_nome: v.cliente_id ? clienteNome.get(v.cliente_id as string) ?? null : null,
         }
       }).filter((x): x is NfceListItem => x != null)
       if (options?.search?.trim()) {
