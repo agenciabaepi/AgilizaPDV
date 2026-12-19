@@ -21,6 +21,7 @@ type ContaReceberRow = {
   id: string
   empresa_id: string
   venda_id: string
+  descricao?: string | null
   cliente_id: string
   valor: number
   vencimento: string
@@ -435,7 +436,7 @@ export function ContasReceber() {
                 <div className="financeiro-item-main">
                   <div className="financeiro-item-title-row">
                     <span className="financeiro-item-title">
-                      {conta.cliente_nome} — Venda #{conta.venda_numero}
+                      {conta.cliente_nome} — {conta.venda_id ? `Venda #${conta.venda_numero}` : conta.descricao || 'Conta avulsa'}
                     </span>
                     <span className={statusBadgeClass(conta.status)}>{statusLabel(conta.status)}</span>
                   </div>
@@ -516,7 +517,8 @@ export function ContasReceber() {
             <p className="text-secondary text-sm" style={{ marginTop: 0 }}>
               Cliente: <strong>{receberConta.cliente_nome}</strong>
               <br />
-              Venda: <strong>#{receberConta.venda_numero}</strong>
+              {receberConta.venda_id ? 'Venda' : 'Conta'}:{' '}
+              <strong>{receberConta.venda_id ? `#${receberConta.venda_numero}` : receberConta.descricao || 'avulsa'}</strong>
               <br />
               Vencimento:{' '}
               <strong>

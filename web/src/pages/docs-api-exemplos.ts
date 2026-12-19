@@ -192,6 +192,29 @@ export const EXEMPLOS: Record<string, Exemplo> = {
       dados: { id: 'forn-1', razao_social: 'Torrefação Exemplo Ltda', cnpj: '11.222.333/0001-81', ativo: 1 },
     },
   },
+  cadastrar_cliente: {
+    caminho: '/clientes',
+    corpo: { nome: 'Maria Souza', cpf_cnpj: '111.444.777-35', telefone: '(12) 98888-7777', email: 'maria@exemplo.com.br' },
+    resposta: {
+      ok: true,
+      dados: { id: 'cli-1', nome: 'Maria Souza', tipo_pessoa: 'F', cpf_cnpj: '111.444.777-35', telefone: '(12) 98888-7777' },
+    },
+  },
+  cadastrar_conta_a_receber: {
+    caminho: '/contas-receber',
+    corpo: { cliente_id: 'cli-1', valor: 300, vencimento: '2027-01-10', descricao: 'Serviço de instalação', parcelas: 3 },
+    resposta: {
+      ok: true,
+      dados: {
+        total: 300,
+        parcelas: [
+          { id: 'cr-1', cliente_id: 'cli-1', descricao: 'Serviço de instalação (1/3)', valor: 100, vencimento: '2027-01-10', status: 'PENDENTE' },
+          { id: 'cr-2', cliente_id: 'cli-1', descricao: 'Serviço de instalação (2/3)', valor: 100, vencimento: '2027-02-10', status: 'PENDENTE' },
+          { id: 'cr-3', cliente_id: 'cli-1', descricao: 'Serviço de instalação (3/3)', valor: 100, vencimento: '2027-03-10', status: 'PENDENTE' },
+        ],
+      },
+    },
+  },
   movimentos_de_estoque: {
     caminho: `/movimentos-estoque?produto_id=${produto.id}`,
     resposta: lista({
