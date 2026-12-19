@@ -1378,7 +1378,9 @@ async function webGetVendaPrazoConfig(empresaId: string): Promise<{
 type WebContaReceberRow = {
   id: string
   empresa_id: string
+  /** Vazio nas contas avulsas lançadas pela API (sem venda). */
   venda_id: string
+  descricao: string | null
   cliente_id: string
   valor: number
   vencimento: string
@@ -1419,7 +1421,8 @@ function webRowToContaReceber(r: Record<string, unknown>): WebContaReceberRow {
   return {
     id: String(r.id),
     empresa_id: String(r.empresa_id),
-    venda_id: String(r.venda_id),
+    venda_id: r.venda_id != null ? String(r.venda_id) : '',
+    descricao: r.descricao != null ? String(r.descricao) : null,
     cliente_id: String(r.cliente_id),
     valor: Number(r.valor) || 0,
     vencimento: parseContaVencimento(r.vencimento),

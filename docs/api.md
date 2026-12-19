@@ -38,11 +38,14 @@ Outros clientes MCP que permitem enviar cabeçalho usam a mesma URL. Clientes qu
 | `atualizar_produto` | `PATCH /produtos/{id}` | só o que mudar; `ativo: false` tira de venda |
 | `cadastrar_categoria` | `POST /categorias` | `grupo`, `categoria`, `subcategoria` (nomes; reaproveita o que existe) |
 | `cadastrar_fornecedor` | `POST /fornecedores` | `razao_social`, `cnpj` (CPF ou CNPJ), contato, endereço, condição de pagamento |
+| `cadastrar_cliente` | `POST /clientes` | `nome`; `cpf_cnpj` (CPF ou CNPJ), `telefone`, `email`, endereço, `limite_credito`, `observacoes` |
+| `cadastrar_conta_a_receber` | `POST /contas-receber` | `cliente_id` (ou `cliente_cpf_cnpj`), `valor`, `vencimento`, `descricao`; `parcelas` (1 a 24, mensais) |
 | `enviar_imagem` | `POST /imagens` | arquivo (multipart, campo `arquivo`; binário; ou `arquivo_base64`) **ou** `url`; `produto_id`, `galeria` |
 | `movimentar_estoque` | `POST /movimentos-estoque` | `produto_id`, `operacao` (`entrada`, `saida`, `saldo`), `quantidade`, `custo_unitario` |
 
 - Seguem as regras do painel: código sequencial, textos em maiúsculas, histórico de preço e estoque por movimentação.
-- Nome, SKU ou código de barras repetido é recusado (409).
+- Nome, SKU ou código de barras repetido é recusado (409). Cliente com CPF/CNPJ ou nome já cadastrado também.
+- Conta a receber lançada pela API é **avulsa** (sem venda), entra como pendente e é recebida no painel, no caixa. Exige rodar uma vez `web/sql/supabase-api-contas-receber-avulsas.sql`; sem isso devolve 503.
 - Produto novo entra **fora** da loja online, a não ser que envie `loja_online: true`.
 - `imagem_url` guarda o link (https) como está. `POST /imagens` copia o arquivo para o Storage (bucket `produto-midias`): JPG, PNG, WEBP ou GIF, até 4 MB.
 - Não cria variações. Em produto com variações, o estoque é lançado em cada variação e a mudança de preço do principal não vai para elas.

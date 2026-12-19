@@ -85,9 +85,9 @@ function digitoVerificador(numeros: string, pesos: number[]): number {
 }
 
 /** CPF (11 dígitos) ou CNPJ (14), com os dígitos verificadores conferidos, já formatado. */
-export function documento(valor: string): { tipo: 'F' | 'J'; texto: string } {
+export function documento(valor: string, campo = 'cnpj'): { tipo: 'F' | 'J'; texto: string } {
   const d = valor.replace(/[.\-/\s]/g, '')
-  const invalido = new ApiErro(400, 'parametro_invalido', '"cnpj" não é um CPF ou CNPJ válido.')
+  const invalido = new ApiErro(400, 'parametro_invalido', `"${campo}" não é um CPF ou CNPJ válido.`)
   if (!/^(\d{11}|\d{14})$/.test(d) || /^(\d)\1+$/.test(d)) throw invalido
   const cpf = d.length === 11
   for (const n of cpf ? [9, 10] : [12, 13]) {

@@ -9,6 +9,7 @@ import {
 import { ajustarEstoque, atualizarProduto, criarProduto, PARAMS_ATUALIZAR, PARAMS_CRIAR, PARAMS_ESTOQUE } from './escrita'
 import { enviarImagem, PARAMS_IMAGEM } from './imagem'
 import { cadastrarCategoria, cadastrarFornecedor, FORNECEDOR_COLS, PARAMS_CATEGORIA, PARAMS_FORNECEDOR } from './cadastros'
+import { CLIENTE_COLS, PARAMS_CLIENTE, PARAMS_CONTA_RECEBER, cadastrarCliente, cadastrarContaReceber } from './clientes-receber'
 import { PRODUTO_COLS, analisarEstoqueBaixo, mapProdutos } from './produto'
 
 export type ParamDef = { tipo: 'string' | 'integer' | 'number' | 'boolean'; descricao: string; valores?: string[]; obrigatorio?: boolean }
@@ -166,7 +167,7 @@ async function listarProdutos(empresaId: string, p: Params) {
 
 const PAGAR_COLS =
   'id, descricao, categoria_id, conta_fixa_id, valor, vencimento, competencia, tipo, status, pago_em, forma_pagamento, observacao, created_at'
-const RECEBER_COLS = 'id, venda_id, cliente_id, valor, vencimento, status, recebido_em, forma_recebimento, created_at'
+const RECEBER_COLS = 'id, venda_id, cliente_id, descricao, valor, vencimento, status, recebido_em, forma_recebimento, created_at'
 
 async function mapPagar(rows: Linha[], empresaId: string) {
   const categorias = await nomes('categorias_despesa', rows.map((r) => r.categoria_id), empresaId)
@@ -202,6 +203,7 @@ async function mapReceber(rows: Linha[], empresaId: string) {
     cliente_nome: clientes.get(String(r.cliente_id)) || null,
     venda_id: str(r.venda_id),
     venda_numero: numeros.get(String(r.venda_id)) ?? null,
+    descricao: str(r.descricao),
     valor: num(r.valor),
     vencimento: r.vencimento,
     status: r.status,
@@ -250,9 +252,6 @@ const pContas = (statusValidos: string[]): Record<string, ParamDef> => ({
 
 /* ───────── Cadastros ───────── */
 
-const CLIENTE_COLS =
-  'id, nome, tipo_pessoa, cpf_cnpj, razao_social, nome_fantasia, telefone, email, endereco, endereco_logradouro, endereco_numero, endereco_bairro, endereco_municipio, endereco_uf, endereco_cep, limite_credito, observacoes, created_at'
-// Dados bancários do fornecedor ficam de fora de propósito.
 function cadastro(tabela: string, colunas: string, ordem: string, camposBusca: string[]) {
   return (empresaId: string, p: Params) => {
     const busca = termoBusca(p)
@@ -548,6 +547,24 @@ export const RECURSOS: Recurso[] = [
       'Cadastra um fornecedor. Recusa CPF/CNPJ ou nome já cadastrado. Devolve o id, para usar em fornecedor_id nos produtos.',
     params: PARAMS_FORNECEDOR,
     executar: cadastrarFornecedor,
+  },
+  {
+    nome: 'cadastrar_cliente',
+    caminho: '/clientes',
+    metodo: 'POST',
+    descricao:
+      'Cadastra um cliente. Recusa CPF/CNPJ ou nome já cadastrado. Devolve o id, para usar em cadastrar_conta_a_receber.',
+    params: PARAMS_CLIENTE,
+    executar: cadastrarCliente,
+  },
+  {
+    nome: 'cadastrar_conta_a_receber',
+    caminho: '/contas-receber',
+    metodo: 'POST',
+    descricao:
+      'Lança uma conta a receber de um cliente já cadastrado, sem venda (ex.: serviço, fiado). Pode dividir em parcelas mensais. Entra como pendente; o recebimento é feito no painel, no caixa.',
+    params: PARAMS_CONTA_RECEBER,
+    executar: cadastrarContaReceber,
   },
   {
     nome: 'atualizar_produto',
