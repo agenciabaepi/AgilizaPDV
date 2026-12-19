@@ -30,3 +30,11 @@ export function requireAdminSession(req: VercelRequest, empresaId: string): Sess
   }
   return session
 }
+
+/** Qualquer usuário logado da empresa (ex.: vendedor emitindo NFC-e na hora da venda). */
+export function requireEmpresaSession(req: VercelRequest, empresaId: string): SessionPayload | string {
+  const session = parseSession(req)
+  if (!session) return 'Sessão inválida. Faça login novamente.'
+  if (session.empresa_id !== empresaId) return 'Empresa não autorizada para esta sessão.'
+  return session
+}
