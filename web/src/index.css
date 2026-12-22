@@ -18984,7 +18984,7 @@ html.loja-store-route #root::-webkit-scrollbar {
 }
 .loja-joog-cat-capa {
   width: 100%;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 3 / 1;
   border-radius: 20px;
   overflow: hidden;
   background: #ededed;
@@ -18997,7 +18997,6 @@ html.loja-store-route #root::-webkit-scrollbar {
   display: block;
 }
 .loja-joog-cat-capa--empty {
-  aspect-ratio: 16 / 7;
   background:
     linear-gradient(135deg, color-mix(in srgb, var(--loja-cor, #1d4ed8) 18%, #f3f4f6), #ededed);
 }
@@ -19396,6 +19395,7 @@ html.loja-store-route #root::-webkit-scrollbar {
     margin: 0 auto;
   }
   .loja-joog-cat-capa {
+    aspect-ratio: 6 / 1;
     border-radius: 24px;
     margin-bottom: 28px;
   }
