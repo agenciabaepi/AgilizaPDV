@@ -12869,6 +12869,18 @@ html.landing-route body::-webkit-scrollbar-thumb:hover {
   font-size: var(--text-sm);
 }
 
+.pdv-cliente-sugestoes li button small {
+  display: block;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.pdv-cliente-nao-encontrado {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
 .pdv-cliente-sugestoes li button:hover {
   background: var(--color-primary-light);
 }

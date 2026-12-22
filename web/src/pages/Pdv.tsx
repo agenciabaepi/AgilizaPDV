@@ -15,6 +15,7 @@ import { ProdutoMiniatura } from '../components/ProdutoMiniatura'
 import { impressaoDiretaAtiva } from '../lib/impressao-agente'
 import { fetchProdutoVariacoesFilhos } from '../lib/produto-variacoes-api'
 import { labelCombinacao, parseVariacaoEixos, parseVariacaoValores } from '../lib/produto-variacoes'
+import { acharClientePorDocumento, filtrarClientes } from '../lib/busca-cliente'
 import type { Produto, Caixa, Cliente, Usuario, CaixaResumoFechamento, VendaComNfce, VendaDetalhes, EmpresaConfig } from '../vite-env'
 import { PageTitle, Button, Alert, Select, Dialog, ConfirmDialog, useOperationToast, Input } from '../components/ui'
 import {
@@ -253,6 +254,7 @@ export function Pdv() {
   const [valorPag, setValorPag] = useState('')
   const [clienteSearch, setClienteSearch] = useState('')
   const [cpfBusca, setCpfBusca] = useState('')
+  const [cpfNaoEncontrado, setCpfNaoEncontrado] = useState(false)
   const [observacaoVenda, setObservacaoVenda] = useState('')
   const [mostrarEndereco, setMostrarEndereco] = useState(true)
   const [mostrarObservacao, setMostrarObservacao] = useState(true)
@@ -1035,6 +1037,7 @@ export function Pdv() {
     setClienteId('')
     setClienteSearch('')
     setCpfBusca('')
+    setCpfNaoEncontrado(false)
     setErro('')
     setPagamentoDrawerAberto(false)
   }, [])
@@ -1322,6 +1325,7 @@ export function Pdv() {
       setObservacaoVenda('')
       setClienteSearch('')
       setCpfBusca('')
+      setCpfNaoEncontrado(false)
       fecharPagamentoDrawer()
       setVendedorId('')
       setVendedorModalAberto(true)
@@ -1663,17 +1667,10 @@ export function Pdv() {
     [clientes, clienteId]
   )
 
-  const clientesFiltrados = useMemo(() => {
-    const termo = semAcento(clienteSearch.trim())
-    if (!termo) return clientes.slice(0, 8)
-    return clientes
-      .filter(
-        (c) =>
-          semAcento(c.nome).includes(termo) ||
-          (c.cpf_cnpj ?? '').replace(/\D/g, '').includes(termo.replace(/\D/g, ''))
-      )
-      .slice(0, 8)
-  }, [clientes, clienteSearch])
+  const clientesFiltrados = useMemo(
+    () => filtrarClientes(clientes, clienteSearch).slice(0, 8),
+    [clientes, clienteSearch]
+  )
 
   const enderecoCliente = clienteSelecionado ? formatEnderecoCliente(clienteSelecionado) : ''
 
@@ -1681,15 +1678,16 @@ export function Pdv() {
     setClienteId(c.id)
     setClienteSearch(c.nome)
     setCpfBusca(formatCpfCnpj(c.cpf_cnpj))
+    setCpfNaoEncontrado(false)
     setMostrarEndereco(true)
     setMostrarObservacao(true)
   }
 
   const buscarClientePorCpf = () => {
-    const doc = cpfBusca.replace(/\D/g, '')
-    if (!doc) return
-    const found = clientes.find((c) => (c.cpf_cnpj ?? '').replace(/\D/g, '') === doc)
+    if (!cpfBusca.trim()) return
+    const found = acharClientePorDocumento(clientes, cpfBusca)
     if (found) selecionarCliente(found)
+    else setCpfNaoEncontrado(true)
   }
 
   const clienteOptions = [
@@ -2546,7 +2544,12 @@ export function Pdv() {
                                 value={clienteSearch}
                                 onChange={(e) => {
                                   setClienteSearch(e.target.value)
-                                  if (!e.target.value.trim()) setClienteId('')
+                                  // Mexeu no texto: desfaz a seleção para a lista voltar a aparecer.
+                                  if (clienteId) {
+                                    setClienteId('')
+                                    setCpfBusca('')
+                                  }
+                                  setCpfNaoEncontrado(false)
                                 }}
                               />
                               {clienteSearch.trim() && clientesFiltrados.length > 0 && !clienteId && (
@@ -2555,6 +2558,7 @@ export function Pdv() {
                                     <li key={c.id}>
                                       <button type="button" onClick={() => selecionarCliente(c)}>
                                         {c.nome}
+                                        {c.cpf_cnpj && <small>{formatCpfCnpj(c.cpf_cnpj)}</small>}
                                       </button>
                                     </li>
                                   ))}
@@ -2572,11 +2576,26 @@ export function Pdv() {
                               className="input-el"
                               placeholder="000.000.000-00"
                               value={cpfBusca}
-                              onChange={(e) => setCpfBusca(e.target.value)}
+                              onChange={(e) => {
+                                setCpfBusca(e.target.value)
+                                setCpfNaoEncontrado(false)
+                                if (clienteId) {
+                                  setClienteId('')
+                                  setClienteSearch('')
+                                }
+                              }}
                               onKeyDown={(e) => e.key === 'Enter' && buscarClientePorCpf()}
+                              onBlur={() => !clienteId && buscarClientePorCpf()}
                             />
                           </div>
                         </div>
+
+                        {!clienteId &&
+                          (cpfNaoEncontrado || (clienteSearch.trim() && clientesFiltrados.length === 0)) && (
+                            <p className="pdv-cliente-nao-encontrado" role="status">
+                              Nenhum cliente encontrado. Confira o cadastro na tela Clientes.
+                            </p>
+                          )}
 
                         {mostrarEndereco && enderecoCliente && (
                           <div className="pdv-tag-chip">
