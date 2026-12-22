@@ -18815,6 +18815,11 @@ html.loja-store-route #root::-webkit-scrollbar {
   pointer-events: none;
   user-select: none;
 }
+.loja-joog-cat-img--foto {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
 .loja-joog-cat-placeholder {
   color: #c4c4c4;
 }
