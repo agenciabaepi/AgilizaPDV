@@ -305,10 +305,10 @@ export function CategoriasArvore() {
               Capa da página
             </p>
             <p style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--text-sm)', margin: '0 0 12px' }}>
-              Banner largo (ex.: 16:9) no topo da página da categoria — diferente do ícone do carrossel.
+              Faixa fina no topo da página da categoria (ex.: 1800×300). No celular as laterais são cortadas, então deixe o principal no centro.
             </p>
             <div className="form-produto-imagem-block">
-              <div className="form-produto-imagem-preview" style={{ aspectRatio: '16 / 9', maxHeight: 140 }}>
+              <div className="form-produto-imagem-preview" style={{ aspectRatio: '6 / 1', maxHeight: 140 }}>
                 {lojaOnlineCapa ? (
                   <img
                     src={lojaOnlineCapa}
