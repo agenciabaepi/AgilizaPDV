@@ -16,11 +16,13 @@ import {
 import {
   ASSINATURA_STATUS_LABELS,
   fetchSaasEmpresa,
+  fetchSaasPlanos,
   updateSaasAssinatura,
   updateSaasRecursos,
   excluirSaasEmpresa,
   type SaasEmpresaResumo,
   type SaasPagamento,
+  type SaasPlanoConfig,
   type SaasUsuario,
 } from '../../lib/saas-api'
 import { usePlanos } from '../../hooks/usePlanos'
@@ -70,6 +72,9 @@ function formatDate(iso: string | null | undefined): string {
 
 export function SaasEmpresaDetalhe() {
   const { planosList } = usePlanos()
+  // Preços atuais do painel (sem cache); a lista pública só é buscada quando o app abre.
+  const [planosAtuais, setPlanosAtuais] = useState<SaasPlanoConfig[] | null>(null)
+  const opcoesPlano = planosAtuais ?? planosList
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const toast = useToast()
@@ -97,6 +102,11 @@ export function SaasEmpresaDetalhe() {
     if (!id) return
     setLoading(true)
     setError(null)
+    fetchSaasPlanos()
+      .then((res) => {
+        if (res.ok && res.planos?.length) setPlanosAtuais(res.planos)
+      })
+      .catch(() => undefined)
     fetchSaasEmpresa(id)
       .then((res) => {
         if (!res.ok || !res.empresa) {
@@ -309,7 +319,7 @@ export function SaasEmpresaDetalhe() {
                     label="Plano"
                     value={plano}
                     onChange={(e) => setPlano(e.target.value)}
-                    options={planosList.map((p) => ({
+                    options={opcoesPlano.map((p) => ({
                       value: p.id,
                       label: `${p.nome} — R$ ${p.valor.toFixed(2)}`,
                     }))}
