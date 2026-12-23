@@ -4,6 +4,8 @@
 .os-vazio { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 56px 20px; color: var(--color-text-secondary); }
 .os-vazio strong { color: var(--color-text); font-size: 16px; } .os-vazio p { margin: 0 0 8px; font-size: 14px; }
 .os-vazio .btn, .os-topo .btn { text-decoration: none; }
+.os-voltar { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 10px -8px; padding: 6px 8px; border-radius: 8px; font-size: 14px; color: var(--color-text-secondary); text-decoration: none; }
+.os-voltar:hover, .os-voltar:focus-visible { background: var(--color-border); color: var(--color-text); }
 .os-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; margin-bottom: 18px; }
 .os-topo h1 { margin: 0; font-size: 24px; font-weight: 600; } .os-topo p { margin: 3px 0 0; font-size: 14px; color: var(--color-text-secondary); }
 .os-acoes { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }

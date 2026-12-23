@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { Check, Link2, Pencil, Printer, RotateCcw, ShieldCheck, X } from 'lucide-react'
+import { ArrowLeft, Check, Link2, Pencil, Printer, RotateCcw, ShieldCheck, X } from 'lucide-react'
 import { IconeWhatsApp } from '../../components/SuporteWhatsApp'
 import { Alert, Button, ConfirmDialog, Dialog, useOperationToast } from '../../components/ui'
 import { Campo, OsPagina, StatusPill, mensagemErro, type OsSessao } from '../../components/ordens-servico/OsBase'
@@ -119,6 +119,7 @@ function Detalhe({ id, config, usuarios, podeEstornar }: OsSessao & { id: string
 
   return (
     <>
+      <Link className="os-voltar" to="/ordens-servico"><ArrowLeft size={16} /> Voltar para ordens de serviço</Link>
       <div className="os-topo">
         <div>
           <div className="os-acoes"><h1>OS nº {os.numero}</h1><StatusPill status={status} />
