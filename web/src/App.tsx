@@ -61,6 +61,11 @@ const ContadorApp = lazy(() => import('./pages/ContadorApp').then((m) => ({ defa
 const ConfiguracoesApi = lazy(() => import('./pages/ConfiguracoesApi').then((m) => ({ default: m.ConfiguracoesApi })))
 const DocsApiPage = lazy(() => import('./pages/DocsApiPage').then((m) => ({ default: m.DocsApiPage })))
 const ProdutoSaude = lazy(() => import('./pages/ProdutoSaude').then((m) => ({ default: m.ProdutoSaude })))
+const OrdensServico = lazy(() => import('./pages/ordens-servico/OrdensServico').then((m) => ({ default: m.OrdensServico })))
+const OrdemServicoForm = lazy(() => import('./pages/ordens-servico/OrdemServicoForm').then((m) => ({ default: m.OrdemServicoForm })))
+const OrdemServicoDetalhe = lazy(() => import('./pages/ordens-servico/OrdemServicoDetalhe').then((m) => ({ default: m.OrdemServicoDetalhe })))
+const OrdemServicoPublica = lazy(() => import('./pages/ordens-servico/OrdemServicoPublica').then((m) => ({ default: m.OrdemServicoPublica })))
+const ConfiguracoesOrdensServico = lazy(() => import('./pages/ordens-servico/ConfiguracoesOrdensServico').then((m) => ({ default: m.ConfiguracoesOrdensServico })))
 const Etiquetas = lazy(() => import('./pages/Etiquetas').then((m) => ({ default: m.Etiquetas })))
 const Usuarios = lazy(() => import('./pages/Usuarios').then((m) => ({ default: m.Usuarios })))
 const ConfiguracoesUsuario = lazy(() => import('./pages/ConfiguracoesUsuario').then((m) => ({ default: m.ConfiguracoesUsuario })))
@@ -178,6 +183,7 @@ function AdminApp() {
               <Route path="/politica-privacidade" element={<PoliticaPrivacidadePage />} />
               <Route path="/termos-servico" element={<TermosServicoPage />} />
               <Route path="/loja/:slug/*" element={<LojaOnlinePathWrapper />} />
+              <Route path="/os/:token" element={<OrdemServicoPublica />} />
               <Route path="/login" element={<Login />} />
               <Route path="/cadastro" element={<Cadastro />} />
               <Route
@@ -256,6 +262,7 @@ function AdminApp() {
                 element={<TenantRoute adminOnly><ConfiguracoesImpressoras /></TenantRoute>}
               />
               <Route path="/configuracoes-loja/contador" element={<TenantRoute adminOnly><ConfiguracoesContador /></TenantRoute>} />
+              <Route path="/configuracoes-loja/ordens-servico" element={<TenantRoute adminOnly><ConfiguracoesOrdensServico /></TenantRoute>} />
               <Route path="/configuracoes-loja/api" element={<TenantRoute adminOnly><ConfiguracoesApi /></TenantRoute>} />
               <Route path="/dashboard" element={<TenantRoute><Dashboard /></TenantRoute>} />
               <Route path="/dashboard/picos" element={<TenantRoute><PicosMovimento /></TenantRoute>} />
@@ -281,6 +288,10 @@ function AdminApp() {
               <Route path="/etiquetas" element={<TenantRoute><Etiquetas /></TenantRoute>} />
               <Route path="/caixa" element={<TenantRoute><Caixa /></TenantRoute>} />
               <Route path="/pdv" element={<TenantRoute><Pdv /></TenantRoute>} />
+              <Route path="/ordens-servico" element={<TenantRoute><OrdensServico /></TenantRoute>} />
+              <Route path="/ordens-servico/nova" element={<TenantRoute><OrdemServicoForm /></TenantRoute>} />
+              <Route path="/ordens-servico/:id" element={<TenantRoute><OrdemServicoDetalhe /></TenantRoute>} />
+              <Route path="/ordens-servico/:id/editar" element={<TenantRoute><OrdemServicoForm /></TenantRoute>} />
               <Route path="/vendas" element={<TenantRoute><Vendas /></TenantRoute>} />
               <Route path="/nfe" element={<TenantRoute><Nfe /></TenantRoute>} />
               <Route path="/nfe/criar" element={<TenantRoute><NfeCriar /></TenantRoute>} />
