@@ -1612,12 +1612,35 @@ export function Pdv() {
     }
   }
 
+  const imprimirNfceRecemEmitida = async (vendaId: string) => {
+    setImprimindoId(vendaId)
+    let erroImpressao: string | null = null
+    try {
+      const result = await window.electronAPI.cupom.imprimirNfce(vendaId)
+      if (!result.ok) erroImpressao = result.error ?? 'Erro ao imprimir cupom fiscal.'
+    } catch (err) {
+      erroImpressao = err instanceof Error ? err.message : 'Erro ao imprimir cupom fiscal.'
+    } finally {
+      setImprimindoId(null)
+    }
+    if (erroImpressao) {
+      const texto = `NFC-e emitida, mas não foi impressa: ${erroImpressao}`
+      op.error(texto)
+      setNfceModalMessage({ type: 'error', text: texto })
+    } else {
+      setNfceModalMessage({ type: 'success', text: 'NFC-e emitida e enviada para impressão.' })
+    }
+  }
+
+  /** Emissão pedida no botão "Emitir NFC-e": ao ser autorizada, já manda o cupom fiscal para a impressora. */
   const handleEmitirNfce = async (vendaId: string) => {
     setEmitindoNfceId(vendaId)
     setNfceModalMessage(null)
+    let emitida = false
     try {
       const result = await window.electronAPI.vendas.emitirNfce(vendaId)
       if (result.ok) {
+        emitida = true
         op.saved('NFC-e emitida com sucesso.')
         setNfceModalMessage({ type: 'success', text: 'NFC-e emitida com sucesso.' })
         setUltimaVendaNfceEmitida(true)
@@ -1639,6 +1662,8 @@ export function Pdv() {
     } finally {
       setEmitindoNfceId(null)
     }
+    // Fora do try: falha na impressora não pode aparecer como falha na emissão.
+    if (emitida) await imprimirNfceRecemEmitida(vendaId)
   }
 
   const abrirDetalhesVenda = useCallback((vendaId: string) => {
