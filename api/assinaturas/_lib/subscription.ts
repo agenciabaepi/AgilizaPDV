@@ -19,6 +19,7 @@ import { isValidCNPJ, normalizeCnpj } from './validators'
 import { getPlano, normalizePlanoId, PLANO_TRIAL, type PlanoDef, type PlanoId } from './planos'
 import { getPlanoAsync, loadPlanosMap } from './planos-service'
 import { getSupabaseAdmin } from './supabase'
+import { atualizarAnual, contratoDoPagamento, descartarContratacaoPendente, tratarPagamentoAnual } from './anual'
 
 export type AssinaturaStatus = 'trial' | 'active' | 'pending_payment' | 'expired' | 'cancelled'
 
@@ -35,6 +36,10 @@ export type EmpresaAssinaturaRow = {
   trial_fim: string | null
   created_at: string | null
   updated_at: string | null
+  /** Colunas de supabase-plano-anual.sql (ausentes = mensal). */
+  formato?: 'mensal' | 'anual'
+  forma_pagamento?: string | null
+  somente_leitura?: boolean
 }
 
 export type AssinaturaPublicStatus = {
@@ -49,6 +54,9 @@ export type AssinaturaPublicStatus = {
   periodoFim: string | null
   diasRestantes: number | null
   mensagem: string
+  formato?: 'mensal' | 'anual'
+  /** Anual suspenso: entra no sistema, mas não grava nada. */
+  somenteLeitura?: boolean
 }
 
 function nowIso(): string {
@@ -87,6 +95,8 @@ function withPlano(
     valorMensal: base.valorMensal ?? plan.valor,
     notasFiscais: plan.notasFiscais,
     lojaOnline: plan.lojaOnline,
+    formato: row.formato ?? 'mensal',
+    somenteLeitura: base.status === 'active' && row.somente_leitura === true,
   }
 }
 
@@ -140,7 +150,9 @@ export function computePublicStatus(row: EmpresaAssinaturaRow, planosMap?: Recor
         trialFim: row.trial_fim,
         periodoFim: row.periodo_fim,
         diasRestantes: daysUntil(row.periodo_fim),
-        mensagem: `Assinatura ${plan.nome} ativa.`,
+        mensagem: row.somente_leitura
+          ? 'Plano anual suspenso: acesso somente para leitura até a regularização.'
+          : `Assinatura ${plan.nome}${row.formato === 'anual' ? ' anual' : ''} ativa.`,
       }, planosMap)
     }
     return withPlano(row, {
@@ -177,7 +189,7 @@ export function computePublicStatus(row: EmpresaAssinaturaRow, planosMap?: Recor
   }, planosMap)
 }
 
-async function applyPlanoToEmpresa(empresaId: string, planoId: PlanoId): Promise<void> {
+export async function applyPlanoToEmpresa(empresaId: string, planoId: PlanoId): Promise<void> {
   const plan = await getPlanoAsync(planoId)
   const supabase = getSupabaseAdmin()
   await supabase
@@ -231,6 +243,12 @@ export async function getOrCreateAssinatura(empresaId: string): Promise<EmpresaA
 export async function refreshAssinaturaStatus(empresaId: string): Promise<AssinaturaPublicStatus> {
   const supabase = getSupabaseAdmin()
   const planosMap = await loadPlanosMap()
+  try {
+    await atualizarAnual(empresaId)
+  } catch (err) {
+    // Não derruba a consulta da assinatura (inclusive antes de rodar o SQL do plano anual).
+    if (!/ainda não instalado/.test(String(err))) console.error('[plano-anual] atualizar', empresaId, err)
+  }
   let row = await getOrCreateAssinatura(empresaId)
   const publicBefore = computePublicStatus(row, planosMap)
 
@@ -271,7 +289,7 @@ type EmpresaContext = {
   email: string | null
 }
 
-async function loadEmpresaContext(empresaId: string): Promise<EmpresaContext> {
+export async function loadEmpresaContext(empresaId: string): Promise<EmpresaContext> {
   const supabase = getSupabaseAdmin()
   const { data: empresa, error: empresaErr } = await supabase
     .from('empresas')
@@ -295,7 +313,7 @@ async function loadEmpresaContext(empresaId: string): Promise<EmpresaContext> {
   }
 }
 
-async function ensureAsaasCustomer(row: EmpresaAssinaturaRow, ctx: EmpresaContext): Promise<string> {
+export async function ensureAsaasCustomer(row: EmpresaAssinaturaRow, ctx: EmpresaContext): Promise<string> {
   if (row.asaas_customer_id) return row.asaas_customer_id
 
   if (!ctx.cnpj) {
@@ -359,6 +377,12 @@ export async function createCheckout(empresaId: string, planoId?: PlanoId): Prom
 
   if (publicBefore.status === 'active' && !publicBefore.bloqueado) {
     throw new Error(CHECKOUT_ASSINATURA_ATIVA_MSG)
+  }
+
+  try {
+    await descartarContratacaoPendente(empresaId)
+  } catch (err) {
+    if (!/ainda não instalado/.test(String(err))) throw err
   }
 
   const supabase = getSupabaseAdmin()
@@ -465,6 +489,11 @@ export async function createCheckout(empresaId: string, planoId?: PlanoId): Prom
 export async function activateFromPayment(empresaId: string, payment: AsaasPayment): Promise<void> {
   const supabase = getSupabaseAdmin()
   const row = await getOrCreateAssinatura(empresaId)
+  // Com contrato anual em vigor, uma cobrança mensal antiga não pode encurtar o período.
+  if (row.formato === 'anual' && !computePublicStatus(row).bloqueado) {
+    await registrarPagamento(empresaId, payment)
+    return
+  }
   const paidAt = payment.confirmedDate || payment.paymentDate || payment.dueDate
   const baseDate = paidAt ? new Date(paidAt) : new Date()
   const periodoFim = addMonths(baseDate, 1).toISOString()
@@ -478,13 +507,19 @@ export async function activateFromPayment(empresaId: string, payment: AsaasPayme
       periodo_fim: periodoFim,
       asaas_payment_id: payment.id,
       updated_at: updatedAt,
+      ...(row.formato === 'anual' ? { formato: 'mensal', forma_pagamento: 'pix', somente_leitura: false } : {}),
     })
     .eq('empresa_id', empresaId)
 
   await applyPlanoToEmpresa(empresaId, normalizePlanoId(row.plano))
 
+  await registrarPagamento(empresaId, payment)
+}
+
+export async function registrarPagamento(empresaId: string, payment: AsaasPayment): Promise<void> {
+  const updatedAt = nowIso()
   const pagamentoId = crypto.randomUUID()
-  await supabase.from('assinatura_pagamentos').upsert(
+  await getSupabaseAdmin().from('assinatura_pagamentos').upsert(
     {
       id: pagamentoId,
       empresa_id: empresaId,
@@ -498,35 +533,48 @@ export async function activateFromPayment(empresaId: string, payment: AsaasPayme
   )
 }
 
-export async function resolveEmpresaFromPayment(paymentId: string): Promise<string | null> {
-  const supabase = getSupabaseAdmin()
-  const { data } = await supabase
-    .from('empresa_assinaturas')
-    .select('empresa_id')
-    .eq('asaas_payment_id', paymentId)
-    .maybeSingle()
-  if (data?.empresa_id) return data.empresa_id
-
-  try {
-    const payment = await getPayment(paymentId)
-    if (payment.externalReference) return payment.externalReference
-
-    const { data: byCustomer } = await supabase
-      .from('empresa_assinaturas')
-      .select('empresa_id')
-      .eq('asaas_customer_id', payment.customer)
-      .maybeSingle()
-    return byCustomer?.empresa_id ?? null
-  } catch {
-    return null
+/**
+ * Empresa dona da cobrança, ou null se não for do Agiliza.
+ * A conta do Asaas é compartilhada com outros sistemas, e o webhook recebe os pagamentos de todos:
+ * a referência externa só vale se for de uma empresa cadastrada aqui.
+ */
+async function resolveEmpresaFromPayment(payment: AsaasPayment): Promise<string | null> {
+  const buscar = async (tabela: string, chave: string, coluna: string, valor: string): Promise<string | null> => {
+    const { data, error } = await getSupabaseAdmin().from(tabela).select(chave).eq(coluna, valor).maybeSingle()
+    if (error) throw new Error(`Falha ao identificar a empresa do pagamento: ${error.message}`)
+    return (data as Record<string, string> | null)?.[chave] ?? null
   }
+
+  const porCobranca = await buscar('empresa_assinaturas', 'empresa_id', 'asaas_payment_id', payment.id)
+  if (porCobranca) return porCobranca
+  if (payment.externalReference) return buscar('empresas', 'id', 'id', payment.externalReference)
+  if (payment.subscription) {
+    return buscar('empresa_assinaturas', 'empresa_id', 'asaas_subscription_id', payment.subscription)
+  }
+  return null
 }
 
-export async function handlePaymentWebhook(paymentId: string, event: string): Promise<void> {
-  const empresaId = await resolveEmpresaFromPayment(paymentId)
-  if (!empresaId) return
+/** Eventos que valem para o mensal; estorno e chargeback só são tratados no anual. */
+const EVENTOS_MENSAL = new Set(['PAYMENT_RECEIVED', 'PAYMENT_CONFIRMED', 'PAYMENT_OVERDUE'])
 
-  const payment = await getPayment(paymentId)
+export async function handlePaymentWebhook(paymentId: string, event: string): Promise<void> {
+  // Cobrança inexistente é ignorada; outra falha estoura para o Asaas reenviar o evento.
+  // O status vem sempre do Asaas, não do corpo do webhook.
+  const payment = await getPayment(paymentId).catch((err: { status?: number }) => {
+    if (err?.status === 404) return null
+    throw err
+  })
+  if (!payment) return
+
+  const anual = await contratoDoPagamento(payment)
+  if (anual) {
+    await tratarPagamentoAnual(anual.contrato, anual.multa, payment)
+    return
+  }
+  if (!EVENTOS_MENSAL.has(event)) return
+
+  const empresaId = await resolveEmpresaFromPayment(payment)
+  if (!empresaId) return
 
   if (event === 'PAYMENT_RECEIVED' || event === 'PAYMENT_CONFIRMED') {
     if (PAYMENT_RECEIVED_STATUSES.has(payment.status)) {
@@ -536,8 +584,10 @@ export async function handlePaymentWebhook(paymentId: string, event: string): Pr
   }
 
   if (event === 'PAYMENT_OVERDUE') {
-    const supabase = getSupabaseAdmin()
-    await supabase
+    const row = await getOrCreateAssinatura(empresaId)
+    // Cobrança vencida (inclusive antiga e abandonada) não bloqueia quem ainda tem período pago ou teste.
+    if (!computePublicStatus(row).bloqueado) return
+    await getSupabaseAdmin()
       .from('empresa_assinaturas')
       .update({ status: 'pending_payment', updated_at: nowIso() })
       .eq('empresa_id', empresaId)

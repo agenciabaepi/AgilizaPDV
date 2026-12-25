@@ -42,5 +42,7 @@ export async function autenticar(headers: Record<string, unknown>): Promise<Cont
   if (assinatura && computePublicStatus(assinatura).bloqueado) {
     throw new ApiErro(402, 'assinatura_bloqueada', 'A assinatura da empresa está bloqueada.')
   }
-  return { empresaId: linha.empresa_id, chaveId: linha.chave_id, escrita: linha.escrita === true }
+  // Plano anual suspenso por falta de pagamento: a API continua lendo, mas não grava.
+  const somenteLeitura = !!assinatura && computePublicStatus(assinatura).somenteLeitura === true
+  return { empresaId: linha.empresa_id, chaveId: linha.chave_id, escrita: linha.escrita === true && !somenteLeitura }
 }

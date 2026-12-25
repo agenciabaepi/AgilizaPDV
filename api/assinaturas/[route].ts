@@ -7,6 +7,11 @@ const LOADERS: Record<string, () => Promise<{ default: Handler }>> = {
   checkout: () => import('./_handlers/checkout'),
   webhook: () => import('./_handlers/webhook'),
   planos: () => import('./_handlers/planos'),
+  'anual-resumo': () => import('./_handlers/anual-resumo'),
+  'anual-termos': () => import('./_handlers/anual-termos'),
+  'anual-checkout': () => import('./_handlers/anual-checkout'),
+  'anual-cancelar': () => import('./_handlers/anual-cancelar'),
+  cron: () => import('./_handlers/cron'),
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {

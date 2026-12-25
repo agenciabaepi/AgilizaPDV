@@ -12,6 +12,10 @@ const PAYMENT_EVENTS = new Set([
   'PAYMENT_RECEIVED',
   'PAYMENT_CONFIRMED',
   'PAYMENT_OVERDUE',
+  // Só têm efeito no plano anual (suspende e marca para revisão).
+  'PAYMENT_REFUNDED',
+  'PAYMENT_CHARGEBACK_REQUESTED',
+  'PAYMENT_CHARGEBACK_DISPUTE',
 ])
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {

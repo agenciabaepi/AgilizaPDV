@@ -26,6 +26,7 @@ import lojaProdutoMobileShot from '../imagens/landing-loja-produto-mobile.png'
 import video1 from '../videos/1.mp4'
 import video2 from '../videos/2.mp4'
 import { usePlanos } from '../hooks/usePlanos'
+import { PrecoPlano, SeletorFormato, type FormatoPlano } from '../components/assinatura/FormatoPlano'
 import { SuporteWhatsApp } from '../components/SuporteWhatsApp'
 
 const HERO_TAG = 'VAREJO'
@@ -93,12 +94,9 @@ const LANDING_TESTIMONIALS = [
   },
 ] as const
 
-function formatCurrency(value: number): string {
-  return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
-}
-
 export function LandingPage() {
   const { planosList } = usePlanos()
+  const [formato, setFormato] = useState<FormatoPlano>('mensal')
   const [carouselPaused, setCarouselPaused] = useState(false)
   const [carouselDirection, setCarouselDirection] = useState<'normal' | 'reverse'>('normal')
   const testimonialTrackRef = useRef<HTMLDivElement>(null)
@@ -467,6 +465,7 @@ export function LandingPage() {
               produção.
             </p>
           </header>
+          <SeletorFormato formato={formato} onChange={setFormato} />
           <div className="landing-planos-grid">
             {planosList.map((plano) => (
               <article
@@ -475,10 +474,7 @@ export function LandingPage() {
               >
                 {plano.destaque && <span className="landing-plano-card__badge">Popular</span>}
                 <h3 className="landing-plano-card__nome">{plano.nome}</h3>
-                <p className="landing-plano-card__valor">
-                  {formatCurrency(plano.valor)}
-                  <span>/mês</span>
-                </p>
+                <PrecoPlano valor={plano.valor} formato={formato} />
                 <p className="landing-plano-card__desc">{plano.descricao}</p>
                 <ul className="landing-plano-card__lista">
                   {plano.recursos.map((item) => (
@@ -511,7 +507,7 @@ export function LandingPage() {
               <Globe size={18} />
               Criar conta grátis
             </Link>
-            <span className="landing-cta-note">Sem download · Acesso imediato · Cancele quando quiser</span>
+            <span className="landing-cta-note">Sem download · Acesso imediato · Mensal sem fidelidade</span>
           </div>
         </div>
       </section>

@@ -27871,3 +27871,311 @@ div[style*="overflow: hidden"]:has(> table) {
 @media (max-width: 900px) {
   .picos-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ---------- Plano anual ---------- */
+.seletor-formato {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto 24px;
+  padding: 4px;
+  gap: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-text, #0f172a) 6%, transparent);
+  border: 1px solid var(--color-border, rgba(15, 23, 42, 0.12));
+}
+
+.seletor-formato button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-text-secondary, #475569);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.seletor-formato button[aria-pressed='true'] {
+  background: var(--color-primary, #1d4ed8);
+  color: #fff;
+}
+
+.seletor-formato button:focus-visible {
+  outline: 2px solid var(--color-primary, #1d4ed8);
+  outline-offset: 2px;
+}
+
+.preco-plano {
+  display: block;
+  margin-bottom: 16px;
+}
+
+.preco-plano__valor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 6px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--color-text-secondary, #475569);
+}
+
+.preco-plano strong {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text, #0f172a);
+}
+
+.preco-plano small {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  color: var(--color-text-secondary, #475569);
+}
+
+.selo-desconto {
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-size: 0.6875rem;
+  font-style: normal;
+  font-weight: 700;
+  white-space: nowrap;
+  color: #14532d;
+  background: #bbf7d0;
+}
+
+.anual-contrato {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.anual-contrato > div:first-child {
+  flex: 1 1 320px;
+}
+
+.anual-contrato h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-size: 1.0625rem;
+}
+
+.anual-contrato p {
+  margin: 0 0 4px;
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+}
+
+.anual-contrato__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.anual-status {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: #374151;
+  background: #e5e7eb;
+}
+
+.anual-status--ativo {
+  color: #14532d;
+  background: #dcfce7;
+}
+
+.anual-status--suspenso,
+.anual-status--aguardando_pagamento {
+  color: #78350f;
+  background: #fef3c7;
+}
+
+.anual-status--rescindido,
+.anual-status--revisao {
+  color: #7f1d1d;
+  background: #fee2e2;
+}
+
+.anual-pagamento fieldset {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.anual-pagamento legend {
+  margin-bottom: 12px;
+  font-weight: 600;
+}
+
+.anual-pagamento label {
+  display: flex;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.anual-pagamento label:has(input:checked) {
+  border-color: var(--color-primary);
+}
+
+.anual-pagamento small,
+.anual-aceite small {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
+}
+
+.anual-pagamento p {
+  margin: 12px 0;
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+}
+
+.anual-termos {
+  max-height: min(46vh, 420px);
+  overflow-y: auto;
+  padding: 16px;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+}
+
+.anual-termos h3 {
+  margin: 16px 0 4px;
+  font-size: 0.9375rem;
+}
+
+.anual-termos p {
+  margin: 0;
+}
+
+.anual-aceite {
+  display: flex;
+  gap: 10px;
+  margin: 16px 0;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
+.anual-aceite input {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+}
+
+.anual-simulacao {
+  margin: 16px 0;
+  font-size: 0.9375rem;
+}
+
+.anual-simulacao > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.anual-simulacao dd {
+  margin: 0;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.anual-simulacao small {
+  display: block;
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
+}
+
+.anual-simulacao__total {
+  font-weight: 700;
+}
+
+.anual-notas {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+.aviso-somente-leitura {
+  margin-bottom: 16px;
+  border-radius: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 10px 16px;
+  font-size: 0.875rem;
+  color: #78350f;
+  background: #fef3c7;
+}
+
+.aviso-somente-leitura a {
+  font-weight: 600;
+  color: inherit;
+  text-decoration: underline;
+}
+
+.saas-anuais-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.saas-anuais-tabela td {
+  vertical-align: top;
+}
+
+.saas-anuais-tabela td small {
+  display: block;
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
+}
+
+.saas-anuais-tabela .anual-status + .anual-status {
+  margin-left: 4px;
+}
+
+.saas-anuais-acoes {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.saas-anuais-acoes .btn {
+  white-space: nowrap;
+}

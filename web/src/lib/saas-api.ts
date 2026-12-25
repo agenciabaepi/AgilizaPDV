@@ -1,5 +1,6 @@
 import { readSaasSession } from './saas-session'
 import type { ModuloId } from './modulos'
+import type { CalculoCancelamento, ContratoAnual } from './plano-anual'
 
 export type SaasEmpresaResumo = {
   empresa_id: string
@@ -211,4 +212,43 @@ export const PLANO_LABELS: Record<string, string> = {
   basic: 'Basic',
   pro: 'Pro',
   ultra: 'Ultra',
+}
+
+export type SaasContratoAnual = ContratoAnual & {
+  aceite_ip: string | null
+  empresas: { nome: string; cnpj: string | null } | null
+  assinatura_avisos: { tipo: string; enviado_em: string | null; erro: string | null }[]
+  email: string | null
+  telefone: string | null
+}
+
+export type SaasAceiteAnual = {
+  termos_texto: string
+  termos_hash: string
+  termos_versao: string
+  aceite_em: string
+  aceite_ip: string | null
+  aceite_user_agent: string | null
+  aceite_usuario_id: string
+  aceite_usuario_nome: string | null
+}
+
+export async function fetchSaasAnuais(): Promise<{ ok: boolean; contratos?: SaasContratoAnual[]; error?: string }> {
+  return saasApiPost('anuais')
+}
+
+export async function saasAnualAcao(
+  contratoId: string,
+  acao: 'simular' | 'cancelar' | 'concluir-revisao' | 'termos',
+  valores: { totalDevido?: number; valorACobrar?: number } = {}
+): Promise<{
+  ok: boolean
+  calculo?: CalculoCancelamento
+  acessoAte?: string | null
+  multaUrl?: string | null
+  pendencia?: string | null
+  aceite?: SaasAceiteAnual
+  error?: string
+}> {
+  return saasApiPost('anual-acao', { contratoId, acao, ...valores })
 }

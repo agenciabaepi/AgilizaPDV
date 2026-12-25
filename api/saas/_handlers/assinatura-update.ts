@@ -2,6 +2,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { requireSaasAdmin } from '../_lib/auth'
 import { getSupabaseAdmin } from '../../assinaturas/_lib/supabase'
 import { getPlanoAsync } from '../../assinaturas/_lib/planos-service'
+import { contratosVigentes } from '../../assinaturas/_lib/anual'
 import { normalizePlanoId, type PlanoId } from '../../assinaturas/_lib/planos'
 
 async function syncPlanoFeatures(empresaId: string, planoId: PlanoId): Promise<void> {
@@ -33,6 +34,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   const supabase = getSupabaseAdmin()
   const id = String(empresaId)
+
+  // Com contrato anual em vigor, plano e período vêm do contrato (o ajuste manual seria desfeito).
+  const vigentes = await contratosVigentes(id).catch(() => [])
+  if (vigentes.length > 0) {
+    res.status(409).json({
+      ok: false,
+      error: 'Esta empresa tem contrato anual em vigor. Use a página Assinaturas anuais para alterá-lo.',
+    })
+    return
+  }
+
   const now = new Date()
   const updatedAt = now.toISOString()
   const payload: Record<string, unknown> = { updated_at: updatedAt }

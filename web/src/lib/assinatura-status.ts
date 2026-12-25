@@ -17,6 +17,10 @@ export type EmpresaAssinaturaRow = {
   trial_fim: string | null
   created_at: string | null
   updated_at: string | null
+  /** Colunas de supabase-plano-anual.sql (ausentes = mensal). */
+  formato?: 'mensal' | 'anual'
+  forma_pagamento?: string | null
+  somente_leitura?: boolean
 }
 
 function daysUntil(isoDate: string | null): number | null {
@@ -41,6 +45,8 @@ function withPlano(row: EmpresaAssinaturaRow, base: Omit<AssinaturaPublicStatus,
     valorMensal: base.valorMensal ?? plan.valor,
     notasFiscais: plan.notasFiscais,
     lojaOnline: plan.lojaOnline,
+    formato: row.formato ?? 'mensal',
+    somenteLeitura: base.status === 'active' && row.somente_leitura === true,
   }
 }
 
@@ -92,7 +98,9 @@ export function computeAssinaturaStatus(row: EmpresaAssinaturaRow): AssinaturaPu
         trialFim: row.trial_fim,
         periodoFim: row.periodo_fim,
         diasRestantes: daysUntil(row.periodo_fim),
-        mensagem: `Assinatura ${plan.nome} ativa.`,
+        mensagem: row.somente_leitura
+          ? 'Plano anual suspenso: acesso somente para leitura até a regularização.'
+          : `Assinatura ${plan.nome}${row.formato === 'anual' ? ' anual' : ''} ativa.`,
       })
     }
     return withPlano(row, {

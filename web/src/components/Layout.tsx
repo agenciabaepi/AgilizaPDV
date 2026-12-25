@@ -831,6 +831,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <main
           className={`app-main ${isPdvPage ? 'app-main--pdv' : ''} ${isDashboardPage ? 'app-main--dashboard' : ''} ${showBottomNav ? 'app-main--bottom-nav' : ''}`}
         >
+          {!isSuporte && subscriptionStatus?.somenteLeitura && (
+            <div className="aviso-somente-leitura" role="status">
+              <span>
+                <strong>Acesso somente leitura.</strong> Há um pagamento em aberto ou em revisão no seu plano anual.
+              </span>
+              {canManageAssinatura && location.pathname !== '/assinatura' && <Link to="/assinatura">Regularizar</Link>}
+            </div>
+          )}
           <div className="page-content">{children}</div>
         </main>
 

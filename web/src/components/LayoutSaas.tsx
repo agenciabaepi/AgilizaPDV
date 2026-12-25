@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
-import { CreditCard, LayoutDashboard, LogOut, PanelLeftClose, PanelLeftOpen, Menu, X, User } from 'lucide-react'
+import { CalendarCheck, CreditCard, LayoutDashboard, LogOut, PanelLeftClose, PanelLeftOpen, Menu, X, User } from 'lucide-react'
 import { useSaasAuth } from '../hooks/useSaasAuth'
 import { useIsMobile } from '../hooks/useMediaQuery'
 import { lockDocumentScroll, unlockDocumentScroll } from '../lib/scroll-lock'
@@ -8,11 +8,13 @@ import logoAgiliza from '../assets/logo-white.svg'
 
 const navItems = [
   { path: '/saas', label: 'Dashboard', icon: <LayoutDashboard size={20} strokeWidth={1.75} /> },
+  { path: '/saas/anuais', label: 'Assinaturas anuais', icon: <CalendarCheck size={20} strokeWidth={1.75} /> },
   { path: '/saas/planos', label: 'Planos', icon: <CreditCard size={20} strokeWidth={1.75} /> },
 ]
 
 function getPageTitle(pathname: string): string {
   if (pathname.startsWith('/saas/empresa')) return 'Detalhe da empresa'
+  if (pathname.startsWith('/saas/anuais')) return 'Assinaturas anuais'
   if (pathname.startsWith('/saas/planos')) return 'Planos e preços'
   return 'Gestão SaaS'
 }
