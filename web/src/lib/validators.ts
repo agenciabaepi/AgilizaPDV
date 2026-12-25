@@ -110,7 +110,9 @@ export function formatPhone(value: string): string {
   const d = onlyDigits(value).slice(0, 11)
   if (d.length <= 2) return d.length ? `(${d}` : ''
   if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`
-  return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`
+  // Celular (11 dígitos) tem 5 números antes do traço; telefone fixo tem 4.
+  const corte = d.length === 11 ? 7 : 6
+  return `(${d.slice(0, 2)}) ${d.slice(2, corte)}-${d.slice(corte)}`
 }
 
 /** Sanitiza texto: trim, remove caracteres de controle */
