@@ -18,11 +18,9 @@ import {
 } from 'lucide-react'
 import { LandingSectionLink, LandingSiteHeader } from '../components/landing/LandingSiteHeader'
 import { LandingSiteFooter } from '../components/landing/LandingSiteFooter'
+import { VitrineLojas } from '../components/landing/VitrineLojas'
 import { consumeLandingScroll, scrollToLandingSection } from '../lib/landing-scroll'
 import heroVisual from '../imagens/hero.svg'
-import lojaCardsMobileShot from '../imagens/landing-loja-cards-mobile.png'
-import lojaCarrinhoMobileShot from '../imagens/landing-loja-carrinho-mobile.png'
-import lojaProdutoMobileShot from '../imagens/landing-loja-produto-mobile.png'
 import video1 from '../videos/1.mp4'
 import video2 from '../videos/2.mp4'
 import { usePlanos } from '../hooks/usePlanos'
@@ -151,6 +149,45 @@ export function LandingPage() {
         <div className="landing-hero-wave" aria-hidden="true" />
       </section>
 
+      <section className="landing-section landing-section--modules">
+        <div className="landing-inner">
+          <header className="landing-section-head landing-section-head--center">
+            <span className="landing-eyebrow">Módulos</span>
+            <h2 className="landing-section-title">Prontos para o dia a dia da loja</h2>
+          </header>
+          <div className="landing-modules-grid">
+            <span className="landing-module-chip">
+              <Zap size={18} strokeWidth={1.75} />
+              PDV e vendas
+            </span>
+            <span className="landing-module-chip">
+              <BarChart3 size={18} strokeWidth={1.75} />
+              Financeiro e fluxo
+            </span>
+            <span className="landing-module-chip">
+              <Users size={18} strokeWidth={1.75} />
+              Clientes e usuários
+            </span>
+            <span className="landing-module-chip">
+              <Gauge size={18} strokeWidth={1.75} />
+              Estoque e produtos
+            </span>
+            <span className="landing-module-chip">
+              <Store size={18} strokeWidth={1.75} />
+              NFC-e e NF-e
+            </span>
+            <span className="landing-module-chip">
+              <Globe size={18} strokeWidth={1.75} />
+              Loja online
+            </span>
+            <span className="landing-module-chip">
+              <CheckCircle2 size={18} strokeWidth={1.75} />
+              Relatórios operacionais
+            </span>
+          </div>
+        </div>
+      </section>
+
       <section className="landing-section landing-section--carousel" aria-labelledby="landing-carousel-title">
         <div className="landing-carousel-inner">
           <div className="landing-carousel-head">
@@ -219,53 +256,7 @@ export function LandingPage() {
         </div>
       </section>
 
-      <section className="landing-section landing-section--promo" aria-labelledby="landing-promo-title">
-        <div className="landing-promo-card">
-          <div className="landing-promo-copy">
-            <span className="landing-promo-eyebrow">Loja online integrada</span>
-            <p className="landing-promo-lead" id="landing-promo-title">
-              Catálogo, pedidos e estoque no mesmo sistema do PDV — vitrine pensada para o celular,
-              pronta para vender onde o cliente estiver.
-            </p>
-            <p className="landing-promo-highlight">Sua loja, online</p>
-            <span className="landing-promo-note">Vitrine · produto · carrinho · frete · PIX</span>
-          </div>
-          <div className="landing-promo-visual" aria-hidden="true">
-            <div className="landing-promo-phones">
-              <figure className="landing-promo-phone landing-promo-phone--left">
-                <img
-                  src={lojaProdutoMobileShot}
-                  alt=""
-                  width={390}
-                  height={844}
-                  loading="lazy"
-                  decoding="async"
-                />
-              </figure>
-              <figure className="landing-promo-phone landing-promo-phone--right">
-                <img
-                  src={lojaCarrinhoMobileShot}
-                  alt=""
-                  width={390}
-                  height={844}
-                  loading="lazy"
-                  decoding="async"
-                />
-              </figure>
-              <figure className="landing-promo-phone landing-promo-phone--front">
-                <img
-                  src={lojaCardsMobileShot}
-                  alt="Exemplo de loja online no celular: produtos, carrinho e página do produto"
-                  width={390}
-                  height={844}
-                  loading="lazy"
-                  decoding="async"
-                />
-              </figure>
-            </div>
-          </div>
-        </div>
-      </section>
+      <VitrineLojas />
 
       <section className="landing-section landing-section--bridge">
         <div className="landing-inner">
@@ -328,45 +319,6 @@ export function LandingPage() {
                 comercial real.
               </p>
             </article>
-          </div>
-        </div>
-      </section>
-
-      <section className="landing-section landing-section--modules">
-        <div className="landing-inner">
-          <header className="landing-section-head landing-section-head--center">
-            <span className="landing-eyebrow">Módulos</span>
-            <h2 className="landing-section-title">Prontos para o dia a dia da loja</h2>
-          </header>
-          <div className="landing-modules-grid">
-            <span className="landing-module-chip">
-              <Zap size={18} strokeWidth={1.75} />
-              PDV e vendas
-            </span>
-            <span className="landing-module-chip">
-              <BarChart3 size={18} strokeWidth={1.75} />
-              Financeiro e fluxo
-            </span>
-            <span className="landing-module-chip">
-              <Users size={18} strokeWidth={1.75} />
-              Clientes e usuários
-            </span>
-            <span className="landing-module-chip">
-              <Gauge size={18} strokeWidth={1.75} />
-              Estoque e produtos
-            </span>
-            <span className="landing-module-chip">
-              <Store size={18} strokeWidth={1.75} />
-              NFC-e e NF-e
-            </span>
-            <span className="landing-module-chip">
-              <Globe size={18} strokeWidth={1.75} />
-              Loja online
-            </span>
-            <span className="landing-module-chip">
-              <CheckCircle2 size={18} strokeWidth={1.75} />
-              Relatórios operacionais
-            </span>
           </div>
         </div>
       </section>
@@ -486,6 +438,10 @@ export function LandingPage() {
                 </ul>
                 <Link to="/cadastro" className="btn btn--outline btn--md landing-plano-card__cta">
                   Começar com {plano.nome}
+                </Link>
+                <Link to={`/planos/${plano.id}`} className="landing-plano-card__detalhes">
+                  Ver todos os detalhes<span className="sr-only"> do plano {plano.nome}</span>
+                  <ChevronRight size={16} aria-hidden="true" />
                 </Link>
               </article>
             ))}

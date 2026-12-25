@@ -69,6 +69,7 @@ const Comissoes = lazy(() => import('./pages/Comissoes').then((m) => ({ default:
 const Demonstrativos = lazy(() => import('./pages/Demonstrativos').then((m) => ({ default: m.Demonstrativos })))
 const QuemSomosPage = lazy(() => import('./pages/QuemSomosPage').then((m) => ({ default: m.QuemSomosPage })))
 const ContatoPage = lazy(() => import('./pages/ContatoPage').then((m) => ({ default: m.ContatoPage })))
+const PlanoDetalhePage = lazy(() => import('./pages/PlanoDetalhePage').then((m) => ({ default: m.PlanoDetalhePage })))
 const PoliticaPrivacidadePage = lazy(() => import('./pages/PoliticaPrivacidadePage').then((m) => ({ default: m.PoliticaPrivacidadePage })))
 const TermosServicoPage = lazy(() => import('./pages/TermosServicoPage').then((m) => ({ default: m.TermosServicoPage })))
 const LojaOnlineConfig = lazy(() => import('./pages/LojaOnlineConfig').then((m) => ({ default: m.LojaOnlineConfig })))
@@ -184,6 +185,7 @@ function AdminApp() {
               <Route path="/" element={<LandingPage />} />
               <Route path="/quem-somos" element={<QuemSomosPage />} />
               <Route path="/contato" element={<ContatoPage />} />
+              <Route path="/planos/:id" element={<PlanoDetalhePage />} />
               <Route path="/politica-privacidade" element={<PoliticaPrivacidadePage />} />
               <Route path="/termos-servico" element={<TermosServicoPage />} />
               <Route path="/loja/:slug/*" element={<LojaOnlinePathWrapper />} />

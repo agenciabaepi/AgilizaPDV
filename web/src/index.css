@@ -8902,7 +8902,7 @@ html.landing-route body::-webkit-scrollbar-thumb:hover {
   display: none;
 }
 
-@media (max-width: 380px) {
+@media (max-width: 480px) {
   .landing-nav-cta-full {
     display: none;
   }
@@ -9357,8 +9357,8 @@ html.landing-route body::-webkit-scrollbar-thumb:hover {
 
 .landing-promo-card {
   display: grid;
-  grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
-  gap: clamp(12px, 2vw, 28px);
+  grid-template-columns: minmax(0, 34fr) minmax(0, 66fr);
+  gap: clamp(20px, 3vw, 48px);
   align-items: center;
   width: 100%;
   max-width: none;
@@ -9411,75 +9411,159 @@ html.landing-route body::-webkit-scrollbar-thumb:hover {
   color: #fff;
 }
 
-.landing-promo-note {
+.landing-promo-lojas {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  max-width: 320px;
+}
+
+.landing-promo-loja {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 14px;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.landing-promo-loja:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.landing-promo-loja[aria-pressed='true'] {
+  background: #fff;
+  color: #0b1f44;
+}
+
+.landing-promo-loja:focus-visible,
+.landing-promo-endereco:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+.landing-promo-loja-cor {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+}
+
+.landing-promo-loja strong,
+.landing-promo-loja small {
+  display: block;
+  line-height: 1.35;
+}
+
+.landing-promo-loja small {
   font-size: 0.8125rem;
-  font-weight: 500;
-  color: rgba(255, 255, 255, 0.72);
+  opacity: 0.85;
 }
 
 .landing-promo-visual {
   position: relative;
+  min-width: 0;
+  padding: 0 0 clamp(20px, 3vw, 40px) clamp(28px, 5vw, 72px);
+}
+
+.landing-promo-desktop {
+  margin: 0;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 28px 56px -20px rgba(8, 15, 40, 0.6);
+}
+
+.landing-promo-barra {
   display: flex;
   align-items: center;
-  justify-content: center;
+  gap: 12px;
+  padding: 9px 14px;
+  background: #e8edf5;
+}
+
+.landing-promo-bolinhas {
+  display: flex;
+  gap: 6px;
+}
+
+.landing-promo-bolinhas i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #b6c1d3;
+}
+
+.landing-promo-endereco {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   min-width: 0;
-  align-self: stretch;
-  min-height: clamp(380px, 44vw, 500px);
-  margin-right: clamp(-12px, -1vw, 0);
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: #fff;
+  font-size: 0.75rem;
+  color: #334155;
+  text-decoration: none;
 }
 
-.landing-promo-phones {
+a.landing-promo-endereco:hover {
+  color: #1d4ed8;
+}
+
+.landing-promo-tela {
   position: relative;
-  width: min(100%, 420px);
-  height: clamp(380px, 44vw, 500px);
-  margin-left: auto;
-  margin-right: auto;
-}
-
-.landing-promo-phone {
-  position: absolute;
-  margin: 0;
-  width: 46%;
   overflow: hidden;
-  border-radius: 28px;
-  background: #0b1220;
-  border: 3px solid rgba(255, 255, 255, 0.18);
-  box-shadow:
-    0 28px 50px -22px rgba(15, 23, 42, 0.65),
-    0 0 0 1px rgba(15, 23, 42, 0.35);
 }
 
-.landing-promo-phone img {
-  display: block;
+.landing-promo-tela--desktop {
+  aspect-ratio: 1440 / 900;
+}
+
+.landing-promo-tela--celular {
+  aspect-ratio: 520 / 1125;
+}
+
+.landing-promo-tela img {
+  position: absolute;
+  inset: 0;
   width: 100%;
-  height: auto;
-  aspect-ratio: 390 / 844;
+  height: 100%;
   object-fit: cover;
   object-position: top center;
+  opacity: 0;
+  transition: opacity 0.35s ease;
 }
 
-.landing-promo-phone--left {
+.landing-promo-tela img.is-ativa {
+  opacity: 1;
+}
+
+.landing-promo-celular {
+  position: absolute;
   left: 0;
-  top: 10%;
-  transform: rotate(-11deg);
-  opacity: 0.96;
-  z-index: 1;
-}
-
-.landing-promo-phone--right {
-  right: 0;
-  top: 8%;
-  transform: rotate(11deg);
-  opacity: 0.96;
-  z-index: 1;
-}
-
-.landing-promo-phone--front {
-  left: 50%;
   bottom: 0;
-  width: 54%;
-  transform: translateX(-50%) rotate(-1.5deg);
-  z-index: 3;
+  width: 25%;
+  margin: 0;
+  overflow: hidden;
+  border: 4px solid #0b1220;
+  border-radius: clamp(16px, 2vw, 26px);
+  background: #0b1220;
+  box-shadow: 0 24px 44px -14px rgba(8, 15, 40, 0.7);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-promo-tela img {
+    transition: none;
+  }
 }
 
 .landing-section--bridge {
@@ -9917,8 +10001,8 @@ html.landing-route body::-webkit-scrollbar-thumb:hover {
 }
 
 .landing-section--modules {
-  padding: clamp(72px, 10vw, 112px) 0;
-  background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+  padding: clamp(40px, 5vw, 64px) 0 clamp(16px, 2vw, 24px);
+  background: #faf9f6;
 }
 
 .landing-modules-grid {
@@ -10241,6 +10325,24 @@ html.landing-route body::-webkit-scrollbar-thumb:hover {
   margin-top: auto;
   width: 100%;
   justify-content: center;
+}
+
+.landing-plano-card__detalhes {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 8px;
+  padding: 10px;
+  border-radius: 8px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--landing-primary);
+  text-decoration: none;
+}
+
+.landing-plano-card__detalhes:hover {
+  text-decoration: underline;
 }
 
 .landing-section--cta {
@@ -10585,25 +10687,17 @@ html.landing-route body::-webkit-scrollbar-thumb:hover {
   }
 
   .landing-promo-visual {
-    justify-content: center;
-    min-height: 360px;
-    margin-right: 0;
-    margin-top: 12px;
+    padding: 0 0 24px 24px;
   }
 
-  .landing-promo-phones {
-    width: min(100%, 320px);
-    height: 380px;
-    margin-left: 0;
+  .landing-promo-lojas {
+    flex-direction: row;
+    flex-wrap: wrap;
+    max-width: none;
   }
 
-  .landing-promo-phone--left,
-  .landing-promo-phone--right {
-    width: 42%;
-  }
-
-  .landing-promo-phone--front {
-    width: 52%;
+  .landing-promo-loja small {
+    display: none;
   }
 
   .landing-testimonials-head {
