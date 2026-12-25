@@ -4,6 +4,7 @@ import logoAgiliza from '../../assets/logo-blue.svg'
 import logoAgilizaWhite from '../../assets/logo-white.svg'
 import { SiteLink } from './SiteLink'
 import { handleLandingSectionClick, queueLandingScroll } from '../../lib/landing-scroll'
+import { rastrearLead } from '../../lib/meta-pixel'
 import { isCleanUrlNavigation } from '../../lib/public-legal'
 import { useLandingNav } from '../../hooks/useLandingNav'
 
@@ -44,6 +45,7 @@ function LandingNavSectionLink({ sectionId, children }: { sectionId: string; chi
 
 export function LandingSiteHeader({ onHero = false }: LandingSiteHeaderProps) {
   const { navSolid } = useLandingNav()
+  const { pathname } = useLocation()
   const transparent = onHero && !navSolid
 
   return (
@@ -76,7 +78,11 @@ export function LandingSiteHeader({ onHero = false }: LandingSiteHeaderProps) {
               <span className="landing-nav-cta-short">Entrar</span>
               <span className="landing-nav-cta-full">Entrar no sistema</span>
             </SiteLink>
-            <SiteLink to="/cadastro" className="btn btn--primary btn--md landing-nav-cta landing-nav-cta--signup">
+            <SiteLink
+              to="/cadastro"
+              className="btn btn--primary btn--md landing-nav-cta landing-nav-cta--signup"
+              onClick={pathname === '/' ? rastrearLead : undefined}
+            >
               Criar conta
             </SiteLink>
           </div>

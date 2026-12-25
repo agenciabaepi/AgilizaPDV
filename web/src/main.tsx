@@ -6,6 +6,7 @@ import {
 } from './lib/loja-online'
 import { applyLojaOnlineBrandBoot, peekLojaOnlineBrand } from './lib/loja-online-brand-boot'
 import { startLojaOnlineStoreBoot } from './lib/loja-online-boot'
+import { iniciarMetaPixel } from './lib/meta-pixel'
 import { isErroDeArquivoAntigo, recarregarAposDeploy } from './lib/reload-apos-deploy'
 
 if (typeof window !== 'undefined') {
@@ -141,6 +142,9 @@ if (!rootEl) {
       ;(window as any).electronAPI = api.webElectronAPI
       return { ErrorBoundary, node: <App /> }
     })
+
+  // Pixel da Agiliza só no site e no painel; as vitrines usam o pixel de cada loja.
+  if (!isLojaRoute) iniciarMetaPixel()
 
   const boot = isStorefrontHost
     ? bootStorefrontApp()

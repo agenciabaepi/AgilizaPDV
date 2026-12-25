@@ -20,6 +20,7 @@ import { LandingSectionLink, LandingSiteHeader } from '../components/landing/Lan
 import { LandingSiteFooter } from '../components/landing/LandingSiteFooter'
 import { VitrineLojas } from '../components/landing/VitrineLojas'
 import { consumeLandingScroll, scrollToLandingSection } from '../lib/landing-scroll'
+import { rastrearLead } from '../lib/meta-pixel'
 import heroVisual from '../imagens/hero.svg'
 import video1 from '../videos/1.mp4'
 import video2 from '../videos/2.mp4'
@@ -128,7 +129,7 @@ export function LandingPage() {
             <h1 className="landing-hero-title">{HERO_TITLE}</h1>
             <p className="landing-hero-subtitle">{HERO_SUBTITLE}</p>
             <div className="landing-hero-actions">
-              <Link to="/cadastro" className="btn btn--lg landing-hero-btn landing-hero-btn--primary">
+              <Link to="/cadastro" onClick={rastrearLead} className="btn btn--lg landing-hero-btn landing-hero-btn--primary">
                 teste grátis
               </Link>
               <LandingSectionLink sectionId="planos" className="landing-hero-link">
@@ -249,7 +250,7 @@ export function LandingPage() {
           </div>
 
           <div className="landing-carousel-cta-wrap">
-            <Link to="/cadastro" className="landing-carousel-cta">
+            <Link to="/cadastro" onClick={rastrearLead} className="landing-carousel-cta">
               comece já
             </Link>
           </div>
@@ -400,7 +401,7 @@ export function LandingPage() {
           </div>
 
           <div className="landing-testimonials-cta-wrap">
-            <Link to="/cadastro" className="landing-testimonials-cta">
+            <Link to="/cadastro" onClick={rastrearLead} className="landing-testimonials-cta">
               Alavanque suas vendas
             </Link>
           </div>
@@ -436,7 +437,7 @@ export function LandingPage() {
                     </li>
                   ))}
                 </ul>
-                <Link to="/cadastro" className="btn btn--outline btn--md landing-plano-card__cta">
+                <Link to="/cadastro" onClick={rastrearLead} className="btn btn--outline btn--md landing-plano-card__cta">
                   Começar com {plano.nome}
                 </Link>
                 <Link to={`/planos/${plano.id}`} className="landing-plano-card__detalhes">
@@ -459,7 +460,7 @@ export function LandingPage() {
             </p>
           </div>
           <div className="landing-cta-actions">
-            <Link to="/cadastro" className="btn btn--md landing-cta-btn">
+            <Link to="/cadastro" onClick={rastrearLead} className="btn btn--md landing-cta-btn">
               <Globe size={18} />
               Criar conta grátis
             </Link>
