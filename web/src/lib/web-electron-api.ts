@@ -846,6 +846,17 @@ async function authenticateByEmail(email: string, senha: string): Promise<Usuari
   return rowToUsuarioSession(row)
 }
 
+/**
+ * O nível vem da posição na árvore, não da coluna `nivel`: categorias criadas
+ * pela web ficaram gravadas com o padrão do banco (1 = Grupo).
+ */
+function aplicarNivelPelaPosicao(nodes: CategoriaTreeNode[], nivel = 1): void {
+  for (const node of nodes) {
+    node.nivel = nivel
+    aplicarNivelPelaPosicao(node.children, nivel + 1)
+  }
+}
+
 function buildCategoriaTree(categorias: Categoria[]): CategoriaTreeNode[] {
   const map = new Map<string, CategoriaTreeNode>()
   for (const cat of categorias) {
@@ -861,6 +872,7 @@ function buildCategoriaTree(categorias: Categoria[]): CategoriaTreeNode[] {
       roots.push(node)
     }
   }
+  aplicarNivelPelaPosicao(roots)
   return roots
 }
 
@@ -3143,9 +3155,19 @@ export const webElectronAPI: Window['electronAPI'] = {
     },
     create: async (d) => {
       d = await subirImagensCategoriaParaStorage(d, (d as { empresa_id?: string }).empresa_id)
+      let nivel = 1
+      if (d.parent_id) {
+        const { data: pai, error: erroPai } = await supabase
+          .from('categorias')
+          .select('parent_id')
+          .eq('id', d.parent_id)
+          .maybeSingle()
+        if (erroPai) throw erroPai
+        nivel = pai?.parent_id ? 3 : 2
+      }
       const { data, error } = await supabase
         .from('categorias')
-        .insert({ ...d, id: crypto.randomUUID() })
+        .insert({ ...d, nivel, id: crypto.randomUUID() })
         .select('*')
         .single()
       if (error) throw error

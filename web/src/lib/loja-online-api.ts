@@ -61,6 +61,7 @@ import {
   gerarCashbackPedidoOnline,
   normalizeDocDigits,
 } from './loja-online-cashback'
+import { formaPagamentoFromPedidoOnline } from './pagamento-meio'
 import { parseVariacaoEixos } from './produto-variacoes'
 import { subirBase64EmTexto } from './produto-midias-storage'
 import { formatCPF, isValidCPF, isValidEmail, isValidPhone, onlyDigits } from './validators'
@@ -740,24 +741,21 @@ async function fetchLojaOnlineCategoriasVitrineUncached(
       rows.push(cat)
     }
   } else if (nivelAlvo != null) {
-    rows = all.filter((c) => Number(c.nivel) === nivelAlvo)
-    // Sem `nivel` no banco: grupo ≈ raiz; categoria/sub ≈ profundidade pela árvore
-    if (rows.length === 0 && all.every((c) => c.nivel == null)) {
-      const depthOf = (id: string): number => {
-        let d = 1
-        let cur: string | null = id
-        const seen = new Set<string>()
-        while (cur && !seen.has(cur)) {
-          seen.add(cur)
-          const cat = byId.get(cur)
-          if (!cat?.parent_id) break
-          d += 1
-          cur = cat.parent_id
-        }
-        return d
+    // Profundidade pela árvore (grupo = 1): a coluna `nivel` pode estar com o padrão do banco.
+    const depthOf = (id: string): number => {
+      let d = 1
+      let cur: string | null = id
+      const seen = new Set<string>()
+      while (cur && !seen.has(cur)) {
+        seen.add(cur)
+        const cat = byId.get(cur)
+        if (!cat?.parent_id) break
+        d += 1
+        cur = cat.parent_id
       }
-      rows = all.filter((c) => depthOf(c.id) === nivelAlvo)
+      return d
     }
+    rows = all.filter((c) => depthOf(c.id) === nivelAlvo)
   } else {
     rows = all.filter((c) => Number(c.loja_online_vitrine) === 1)
     // Sem marcadas: raízes (grupos)
