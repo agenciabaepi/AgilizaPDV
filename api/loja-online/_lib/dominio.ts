@@ -1,3 +1,4 @@
+import { createHmac, timingSafeEqual } from 'node:crypto'
 import { promises as dns } from 'node:dns'
 import { getSupabaseAdmin } from './supabase'
 
@@ -138,6 +139,57 @@ export async function getEmpresaCustomDomain(empresaId: string): Promise<string 
   return normalizeLojaOnlineCustomDomain(
     (data as { loja_online_dominio_custom?: string | null } | null)?.loja_online_dominio_custom
   )
+}
+
+/** Outra empresa usa o domínio, com ou sem www? Em erro de consulta, lança: na dúvida, não se remove nada. */
+export async function dominioUsadoPorOutraEmpresa(domain: string, empresaId: string): Promise<boolean> {
+  const variantes = lojaOnlineCustomDomainVariants(domain)
+  if (variantes.length === 0) return false
+  const raiz = variantes.find((v) => !v.startsWith('www.')) ?? variantes[0]
+  // Busca ampla e comparação normalizada: há cadastro antigo com maiúsculas, espaços ou https://.
+  const { data, error } = await getSupabaseAdmin()
+    .from('empresas_config')
+    .select('loja_online_dominio_custom')
+    .neq('empresa_id', empresaId)
+    .ilike('loja_online_dominio_custom', `%${raiz}%`)
+  if (error) throw new Error(`Falha ao conferir o domínio: ${error.message}`)
+  return ((data ?? []) as { loja_online_dominio_custom: string | null }[]).some((linha) => {
+    const usado = normalizeLojaOnlineCustomDomain(linha.loja_online_dominio_custom)
+    return usado !== null && variantes.includes(usado)
+  })
+}
+
+/*
+ * Comprovante do domínio anterior: o painel grava o domínio novo direto no banco, então, na hora de remover o
+ * antigo da Vercel, o banco já não diz de quem ele era. Antes de salvar, o servidor lê o domínio gravado e o
+ * assina para a empresa; só esse comprovante autoriza a remoção.
+ */
+const COMPROVANTE_TTL_MS = 10 * 60 * 1000
+
+function assinarComprovante(empresaId: string, domain: string, expiraEm: number): string {
+  const segredo = process.env.SUPABASE_JWT_SECRET?.trim()
+  if (!segredo) throw new Error('SUPABASE_JWT_SECRET não configurado.')
+  return createHmac('sha256', segredo)
+    .update(JSON.stringify(['loja-online-dominio-anterior', empresaId, domain, expiraEm]))
+    .digest('base64url')
+}
+
+export function emitirComprovanteDominio(empresaId: string, domain: string): string {
+  const expiraEm = Date.now() + COMPROVANTE_TTL_MS
+  return `${Buffer.from(domain).toString('base64url')}.${expiraEm}.${assinarComprovante(empresaId, domain, expiraEm)}`
+}
+
+/** Domínio comprovado, ou null se o comprovante é inválido, venceu ou é de outra empresa. */
+export function lerComprovanteDominio(empresaId: string, comprovante: unknown): string | null {
+  if (typeof comprovante !== 'string') return null
+  const [dominioB64, expira, assinatura, ...resto] = comprovante.split('.')
+  if (!dominioB64 || !expira || !assinatura || resto.length > 0) return null
+  const domain = Buffer.from(dominioB64, 'base64url').toString('utf8')
+  const expiraEm = Number(expira)
+  const recebida = Buffer.from(assinatura)
+  const esperada = Buffer.from(assinarComprovante(empresaId, domain, expiraEm))
+  if (recebida.length !== esperada.length || !timingSafeEqual(recebida, esperada)) return null
+  return expiraEm > Date.now() ? domain : null
 }
 
 export function vercelProvisioningEnabled(): boolean {

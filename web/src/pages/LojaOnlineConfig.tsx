@@ -118,6 +118,7 @@ import {
   type LojaOnlineAdminSectionId,
 } from '../lib/loja-online-admin-nav'
 import {
+  comprovarDominioAtual,
   fetchLojaOnlineDominioStatus,
   syncLojaOnlineCustomDomain,
   type LojaOnlineDominioStatus,
@@ -652,13 +653,13 @@ export function LojaOnlineConfig() {
 
   const checkDominioDns = async (domain: string) => {
     const normalized = normalizeLojaOnlineCustomDomain(domain)
-    if (!normalized) {
+    if (!normalized || !empresaId) {
       setDominioStatus(null)
       return
     }
     setCheckingDominio(true)
     try {
-      setDominioStatus(await fetchLojaOnlineDominioStatus(normalized))
+      setDominioStatus(await fetchLojaOnlineDominioStatus(empresaId, normalized))
     } catch {
       setDominioStatus(null)
     } finally {
@@ -990,13 +991,15 @@ export function LojaOnlineConfig() {
       if (asaasApiKey.trim()) data.loja_online_asaas_api_key = asaasApiKey.trim()
       if (mpAccessToken.trim()) data.loja_online_mercadopago_access_token = mpAccessToken.trim()
       if (melhorEnvioToken.trim()) data.loja_online_melhor_envio_token = melhorEnvioToken.trim()
-      const previousDomain = config?.loja_online_dominio_custom ?? null
+      const trocouDominio =
+        normalizeLojaOnlineCustomDomain(config?.loja_online_dominio_custom ?? '') !== (normalizedDomain || null)
+      const comprovante = trocouDominio ? await comprovarDominioAtual(empresaId) : null
       await window.electronAPI.empresas.updateConfig(empresaId, data)
       setDominioCustom(normalizedDomain ?? '')
       try {
         const status = await syncLojaOnlineCustomDomain({
           empresaId,
-          previousDomain,
+          comprovante,
         })
         setDominioStatus(status)
         if (normalizedDomain && status.ready) {
@@ -1009,11 +1012,11 @@ export function LojaOnlineConfig() {
         } else {
           setMessage({ type: 'success', text: 'Loja online salva com sucesso.' })
         }
-      } catch {
+      } catch (err) {
         setMessage({
           type: 'success',
           text: normalizedDomain
-            ? 'Loja online salva. O DNS ainda precisa ser apontado para ativar o domínio próprio.'
+            ? `Loja online salva, mas não foi possível configurar o domínio próprio: ${err instanceof Error ? err.message : 'tente salvar de novo.'}`
             : 'Loja online salva com sucesso.',
         })
       }
