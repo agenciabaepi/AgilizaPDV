@@ -7,6 +7,7 @@ import { Button } from '../components/ui/Button'
 import { Alert } from '../components/ui/Alert'
 import { formatCNPJ, formatPhone, isValidCNPJ, isValidEmail, isValidPhone, onlyDigits } from '../lib/validators'
 import { lockDocumentScroll, unlockDocumentScroll } from '../lib/scroll-lock'
+import { rastrearMeta } from '../lib/meta-pixel'
 import { markSetupWizardPending } from '../lib/setup-wizard'
 
 export function Cadastro() {
@@ -97,6 +98,8 @@ export function Cadastro() {
         telefone: telefoneDigits,
       })
       if (ok) {
+        rastrearMeta('CompleteRegistration')
+        rastrearMeta('StartTrial')
         const s = await window.electronAPI.auth.getSession()
         if (s && !('suporte' in s)) {
           markSetupWizardPending(s.empresa_id)

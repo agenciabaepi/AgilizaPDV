@@ -32,6 +32,8 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
 
   return {
+    // NEXT_PUBLIC_META_PIXEL_ID é a única variável sem VITE_ que vai para o navegador.
+    envPrefix: ['VITE_', 'NEXT_PUBLIC_META_PIXEL_ID'],
     plugins: [
       dominiosNoHtmlPlugin,
       react(),

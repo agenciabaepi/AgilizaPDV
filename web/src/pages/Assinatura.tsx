@@ -9,6 +9,7 @@ import { useAuth } from '../hooks/useAuth'
 import { useSubscription } from '../hooks/useSubscription'
 import { fetchAssinaturaCheckout } from '../lib/assinatura-api'
 import { loadAssinaturaPagamentos, updateAssinaturaPlano } from '../lib/assinatura-status'
+import { anotarCobranca, pagamentoConfirmado } from '../lib/meta-pixel-assinatura'
 import { usePlanos } from '../hooks/usePlanos'
 import { normalizePlanoId, type PlanoId } from '../lib/planos'
 import { firePaymentConfetti } from '../lib/confetti'
@@ -135,6 +136,12 @@ export function Assinatura() {
     }
   }, [empresaId])
 
+  // Meta Pixel: plano pago antes da nova cobrança (null = primeira assinatura paga).
+  const planoPagoAntes =
+    status && pagamentos.some((p) => pagamentoConfirmado(p.status))
+      ? { plano: status.plano, formato: status.formato ?? ('mensal' as const) }
+      : null
+
   const loadCheckout = useCallback(async () => {
     if (!empresaId) return
     if (status?.status === 'active' && !bloqueado) {
@@ -159,6 +166,13 @@ export function Assinatura() {
       }
       if (res.pix) setPix(res.pix)
       setPixValor(res.valor ?? null)
+      if (res.paymentId && res.valor != null) {
+        anotarCobranca(
+          empresaId,
+          { id: res.paymentId, formato: 'mensal', plano: planoSelecionado, valor: res.valor },
+          planoPagoAntes
+        )
+      }
       await refresh()
       await loadPagamentos()
     } catch (err) {
@@ -166,7 +180,7 @@ export function Assinatura() {
     } finally {
       setBusy(false)
     }
-  }, [empresaId, refresh, loadPagamentos, bloqueado, planoSelecionado, status?.status])
+  }, [empresaId, refresh, loadPagamentos, bloqueado, planoSelecionado, status?.status, planoPagoAntes?.plano, planoPagoAntes?.formato])
 
   const handleRefresh = useCallback(async () => {
     await refresh()
@@ -242,6 +256,13 @@ export function Assinatura() {
   }, [pendenteAnual?.contratoId, bloqueado, handleRefresh])
 
   const aoContratar = (checkout: CheckoutAnual) => {
+    if (empresaId) {
+      anotarCobranca(
+        empresaId,
+        { id: checkout.contratoId, formato: 'anual', plano: planoSelecionado, valor: checkout.valorTotal },
+        planoPagoAntes
+      )
+    }
     setTermosAbertos(false)
     setPix(null)
     setPixValor(null)

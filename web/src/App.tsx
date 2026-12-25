@@ -11,6 +11,7 @@ import { PlanFeatureGate } from './components/PlanFeatureGate'
 import { ClienteOnly } from './components/ClienteOnly'
 import { SuporteOnly } from './components/SuporteOnly'
 import { AdminOnly } from './components/AdminOnly'
+import { MetaPixelAssinatura, MetaPixelPagina, MetaPixelRotas } from './components/MetaPixel'
 import { ToastProvider } from './components/ui'
 import { Login } from './pages/Login'
 import { LandingPage } from './pages/LandingPage'
@@ -123,6 +124,7 @@ function TenantRoute({
 function SaasApp() {
   return (
     <HashRouter>
+      <MetaPixelRotas />
       <ToastProvider>
         <PlanosProvider>
           <SaasAuthProvider>
@@ -174,11 +176,13 @@ function SaasApp() {
 function AdminApp() {
   return (
     <HashRouter>
+      <MetaPixelRotas />
       <ToastProvider>
         <PlanosProvider>
           <AuthProvider>
           <OnboardingProvider>
           <SubscriptionProvider>
+            <MetaPixelAssinatura />
             <EmpresaThemeProvider>
             <Suspense fallback={<RotaCarregando />}>
 <Routes>
@@ -365,6 +369,7 @@ export default function App() {
   if (typeof window !== 'undefined' && (window.location.pathname.startsWith('/contador') || window.location.hash.startsWith('#/contador'))) {
     return (
       <Suspense fallback={<RotaCarregando />}>
+        <MetaPixelPagina rota="/contador" />
         <ContadorApp />
       </Suspense>
     )
@@ -376,6 +381,7 @@ export default function App() {
 function LegalPublicApp() {
   return (
     <BrowserRouter>
+      <MetaPixelRotas />
       <Suspense fallback={<RotaCarregando />}>
 <Routes>
         <Route path="/politica-privacidade" element={<PoliticaPrivacidadePage />} />
