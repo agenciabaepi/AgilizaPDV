@@ -21,6 +21,7 @@ import {
   type ResumoAnual,
 } from '../lib/plano-anual'
 import { ContratarAnualDialog } from '../components/assinatura/ContratarAnualDialog'
+import { PrecoPlano, SeletorFormato, type FormatoPlano } from '../components/assinatura/FormatoPlano'
 import { CancelarAnualDialog } from '../components/assinatura/CancelarAnualDialog'
 import type { AssinaturaPagamento, AssinaturaPixQrCode } from '../vite-env'
 
@@ -87,7 +88,7 @@ export function Assinatura() {
   const [polling, setPolling] = useState(false)
   const [planoSelecionado, setPlanoSelecionado] = useState<PlanoId>('basic')
 
-  const [formato, setFormato] = useState<'mensal' | 'anual'>('mensal')
+  const [formato, setFormato] = useState<FormatoPlano>('mensal')
   const [formaAnual, setFormaAnual] = useState<FormaPagamentoAnual>('cartao')
   const [anual, setAnual] = useState<ResumoAnual | null>(null)
   const [termosAbertos, setTermosAbertos] = useState(false)
@@ -285,6 +286,7 @@ export function Assinatura() {
   const podeGerarPix = !assinaturaAtiva
   const podeTrocarPlano = status?.status !== 'cancelled' && !assinaturaAtiva
   const podeContratarAnual = podeGerenciar && anual?.podeContratar === true
+  const podeEscolherPlano = formato === 'anual' ? podeContratarAnual : podeTrocarPlano
   const contrato = anual?.vigente ?? null
   const precoSelecionado = precoAnual(valor)
   const planoSelecionadoNome = getPlano(planoSelecionado).nome
@@ -322,7 +324,7 @@ export function Assinatura() {
           <PageTitle
             className="assinatura-page__header"
             title="Assinatura"
-            subtitle="Escolha o plano e o formato: mensal sem fidelidade ou anual com 20% de desconto."
+            subtitle="Escolha entre mensal, sem fidelidade, e anual, com 20% de desconto."
           />
 
           {upgradeHint === 'notasFiscais' && (
@@ -412,14 +414,19 @@ export function Assinatura() {
             </Card>
           )}
 
+          <SeletorFormato formato={formato} onChange={setFormato} />
+
           <div className="assinatura-planos-grid">
             {planosList.map((plano) => {
               const selected = planoSelecionado === plano.id
               const atual = status?.plano === plano.id && status.status === 'active'
-              const doAnual = precoAnual(plano.valor)
               return (
-                <div
+                <button
                   key={plano.id}
+                  type="button"
+                  aria-pressed={selected}
+                  disabled={!podeEscolherPlano}
+                  onClick={() => setPlanoSelecionado(plano.id)}
                   className={`assinatura-plano-card${selected ? ' assinatura-plano-card--selected' : ''}${plano.destaque ? ' assinatura-plano-card--destaque' : ''}${atual ? ' assinatura-plano-card--atual' : ''}`}
                 >
                   <div className="assinatura-plano-card__badges">
@@ -431,40 +438,7 @@ export function Assinatura() {
                   <div className="assinatura-plano-card__head">
                     <h3 className="assinatura-plano-card__nome">{plano.nome}</h3>
                   </div>
-                  <div className="plano-formatos" role="group" aria-label={`Formato do plano ${plano.nome}`}>
-                    <button
-                      type="button"
-                      className="plano-formato"
-                      aria-pressed={selected && formato === 'mensal'}
-                      disabled={!podeTrocarPlano}
-                      onClick={() => {
-                        setPlanoSelecionado(plano.id)
-                        setFormato('mensal')
-                      }}
-                    >
-                      <span className="plano-formato__nome">Mensal</span>
-                      <strong>{formatCurrency(plano.valor)}</strong>
-                      <small>por mês, sem fidelidade</small>
-                    </button>
-                    <button
-                      type="button"
-                      className="plano-formato"
-                      aria-pressed={selected && formato === 'anual'}
-                      disabled={!podeContratarAnual}
-                      onClick={() => {
-                        setPlanoSelecionado(plano.id)
-                        setFormato('anual')
-                      }}
-                    >
-                      <span className="plano-formato__nome">
-                        Anual <em className="selo-desconto">20% OFF</em>
-                      </span>
-                      <strong>
-                        <span className="plano-formato__vezes">12x de</span> {formatCurrency(doAnual.mensal)}
-                      </strong>
-                      <small>{formatCurrency(doAnual.total)} no total</small>
-                    </button>
-                  </div>
+                  <PrecoPlano valor={plano.valor} formato={formato} />
                   <p className="assinatura-plano-card__desc">{plano.descricao}</p>
                   <ul className="assinatura-plano-card__lista">
                     {plano.recursos.map((item) => (
@@ -474,7 +448,7 @@ export function Assinatura() {
                       </li>
                     ))}
                   </ul>
-                </div>
+                </button>
               )
             })}
           </div>
