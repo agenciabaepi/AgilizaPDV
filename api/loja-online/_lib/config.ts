@@ -96,13 +96,3 @@ export function toPagamentosPublicos(cfg: LojaPagamentoConfig): LojaPagamentosPu
     mercadopagoPublicKey: cfg.loja_online_mercadopago_public_key?.trim() || null,
   }
 }
-
-/**
- * URL pública do app, usada em callbacks externos (ex.: `notification_url` do Mercado Pago).
- * Não use `VERCEL_URL`: é a URL da deployment (*.vercel.app), protegida pela Vercel Authentication,
- * e o Mercado Pago recebe 302/401 — o webhook nunca chega e o pedido fica "aguardando pagamento".
- */
-export function getAppBaseUrl(): string {
-  const fromEnv = process.env.APP_URL?.trim() || process.env.VITE_APP_URL?.trim() || 'https://agilizapdv.app'
-  return fromEnv.replace(/\/+$/, '')
-}

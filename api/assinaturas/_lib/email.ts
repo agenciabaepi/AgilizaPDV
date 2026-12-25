@@ -1,3 +1,5 @@
+import { getAppBaseUrl } from '../../_lib/plataforma-url'
+
 /** E-mail transacional via Resend (mesma conta usada nos pedidos da loja online). */
 export function emailConfigurado(): boolean {
   return !!process.env.RESEND_API_KEY?.trim() && !!remetente()
@@ -13,7 +15,7 @@ export async function enviarEmail(to: string, assunto: string, paragrafos: strin
   const html =
     `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.55;color:#1f2937;max-width:560px">` +
     paragrafos.map((p) => `<p>${escapar(p)}</p>`).join('') +
-    `<p><a href="https://agilizapdv.app/#/assinatura">Abrir minha assinatura</a></p><p>Equipe Agiliza</p></div>`
+    `<p><a href="${getAppBaseUrl()}/#/assinatura">Abrir minha assinatura</a></p><p>Equipe Agiliza</p></div>`
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY?.trim()}`, 'Content-Type': 'application/json' },

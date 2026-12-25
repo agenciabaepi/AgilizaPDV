@@ -1,8 +1,8 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
+import { getPublicAppOrigin } from '../../_lib/plataforma-url'
 import {
   exchangeMelhorEnvioCode,
   getMelhorEnvioRedirectUri,
-  getPublicAppOrigin,
   originHost,
   saveMelhorEnvioAuth,
   verifyMelhorEnvioState,
@@ -30,16 +30,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const stateRaw = String(Array.isArray(q.state) ? q.state[0] : q.state ?? '').trim()
   const errorParam = String(Array.isArray(q.error) ? q.error[0] : q.error ?? '').trim()
   const here = getPublicAppOrigin(req)
+  const state = verifyMelhorEnvioState(stateRaw)
+  // Volta para o domínio em que a conexão começou: é lá que a pessoa está logada.
+  const origin = state?.origin || here
 
   if (errorParam) {
-    redirectToEntrega(res, here, {
+    redirectToEntrega(res, origin, {
       melhor_envio: 'error',
       melhor_envio_msg: 'Autorização cancelada no Melhor Envio.',
     })
     return
   }
 
-  const state = verifyMelhorEnvioState(stateRaw)
   if (!state) {
     redirectToEntrega(res, here, {
       melhor_envio: 'error',
@@ -47,8 +49,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     })
     return
   }
-
-  const origin = state.origin || here
 
   // Melhor Envio só devolve o code na URL pública. Se o login começou no localhost,
   // encaminha o code para o painel local trocar o token (lá estão as credenciais).

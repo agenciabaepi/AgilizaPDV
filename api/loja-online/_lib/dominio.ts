@@ -1,4 +1,5 @@
 import { promises as dns } from 'node:dns'
+import { raizDaPlataforma } from '../../_lib/plataforma-dominios'
 import { getSupabaseAdmin } from './supabase'
 
 export const LOJA_ONLINE_CNAME_TARGET = 'cname.vercel-dns.com'
@@ -56,6 +57,7 @@ async function vercelFetch(path: string, init?: RequestInit): Promise<{ ok: bool
 }
 
 export async function addVercelProjectDomain(domain: string): Promise<{ ok: boolean; error?: string }> {
+  if (raizDaPlataforma(domain)) return { ok: false, error: 'Este já é o domínio da plataforma.' }
   const { enabled, projectId } = vercelConfig()
   if (!enabled) return { ok: false, error: 'vercel_not_configured' }
   const result = await vercelFetch(`/v10/projects/${encodeURIComponent(projectId)}/domains`, {
@@ -73,6 +75,8 @@ export async function addVercelProjectDomain(domain: string): Promise<{ ok: bool
 }
 
 export async function removeVercelProjectDomain(domain: string): Promise<void> {
+  // Nunca remover do projeto um domínio da própria plataforma: derrubaria o sistema.
+  if (raizDaPlataforma(domain)) return
   const { enabled, projectId } = vercelConfig()
   if (!enabled) return
   await vercelFetch(`/v9/projects/${encodeURIComponent(projectId)}/domains/${encodeURIComponent(domain)}`, {
@@ -121,8 +125,7 @@ export async function inspectCustomDomainDns(domain: string): Promise<{
       (value) =>
         value === LOJA_ONLINE_CNAME_TARGET ||
         value.endsWith(`.${LOJA_ONLINE_CNAME_TARGET}`) ||
-        value === 'agilizapdv.app' ||
-        value.endsWith('.agilizapdv.app')
+        raizDaPlataforma(value) !== null
     ) || a.includes(LOJA_ONLINE_APEX_A_RECORD)
   return { cname, a, pointsToPlatform }
 }

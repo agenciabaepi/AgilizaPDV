@@ -1,5 +1,6 @@
 import type { VercelRequest } from '@vercel/node'
 import { createHmac, timingSafeEqual } from 'crypto'
+import { PLATFORM_OAUTH_DOMAIN } from '../../_lib/plataforma-dominios'
 import { getSupabaseAdmin } from './supabase'
 import { gravarSegredos, lerSegredos } from './segredos'
 
@@ -22,7 +23,7 @@ type OAuthState = {
   origin?: string
 }
 
-export const META_DEFAULT_CALLBACK = 'https://agilizapdv.app/api/loja-online/meta-callback'
+export const META_DEFAULT_CALLBACK = `https://${PLATFORM_OAUTH_DOMAIN}/api/loja-online/meta-callback`
 
 export function getMetaAppId(): string {
   return process.env.META_APP_ID?.trim() || process.env.FACEBOOK_APP_ID?.trim() || ''
@@ -34,23 +35,6 @@ export function getMetaAppSecret(): string {
 
 export function metaOAuthConfigured(): boolean {
   return Boolean(getMetaAppId() && getMetaAppSecret())
-}
-
-export function getPublicAppOrigin(req?: VercelRequest): string {
-  const fromEnv = process.env.VITE_APP_URL?.trim() || process.env.APP_URL?.trim()
-  if (fromEnv) return fromEnv.replace(/\/$/, '')
-
-  const forwardedHost = req?.headers['x-forwarded-host']
-  const hostHeader = Array.isArray(forwardedHost) ? forwardedHost[0] : forwardedHost || req?.headers.host
-  const host = typeof hostHeader === 'string' ? hostHeader.split(',')[0]?.trim() : ''
-  if (host) {
-    const protoHeader = req?.headers['x-forwarded-proto']
-    const protoRaw = Array.isArray(protoHeader) ? protoHeader[0] : protoHeader
-    const proto = protoRaw || (host.includes('localhost') ? 'http' : 'https')
-    return `${proto}://${host}`
-  }
-
-  return 'https://agilizapdv.app'
 }
 
 export function getMetaRedirectUri(_req?: VercelRequest): string {

@@ -1,10 +1,10 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
+import { getPublicAppOrigin } from '../../_lib/plataforma-url'
 import { requireAdminSession } from '../../assinaturas/_lib/auth'
 import {
   assertMelhorEnvioClientCredentials,
   buildMelhorEnvioAuthorizeUrl,
   getMelhorEnvioRedirectUri,
-  getPublicAppOrigin,
   melhorEnvioOAuthConfigured,
 } from '../_lib/melhor-envio'
 

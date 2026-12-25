@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from 'crypto'
 import type { VercelRequest } from '@vercel/node'
+import { PLATFORM_OAUTH_DOMAIN } from '../../_lib/plataforma-dominios'
 import { getSupabaseAdmin } from './supabase'
 import type { OpcaoFreteCorreios } from './frete-types'
 import { gravarSegredos } from './segredos'
@@ -54,7 +55,7 @@ function userAgent(): string {
 }
 
 export const MELHOR_ENVIO_DEFAULT_CALLBACK =
-  'https://agilizapdv.app/api/loja-online/melhor-envio-callback'
+  `https://${PLATFORM_OAUTH_DOMAIN}/api/loja-online/melhor-envio-callback`
 
 export function melhorEnvioBaseUrl(sandbox?: boolean): string {
   return sandbox ? 'https://sandbox.melhorenvio.com.br' : 'https://melhorenvio.com.br'
@@ -70,23 +71,6 @@ export function getMelhorEnvioClientSecret(): string {
 
 export function melhorEnvioOAuthConfigured(): boolean {
   return Boolean(getMelhorEnvioClientId() && getMelhorEnvioClientSecret())
-}
-
-export function getPublicAppOrigin(req?: VercelRequest): string {
-  const fromEnv = process.env.VITE_APP_URL?.trim() || process.env.APP_URL?.trim()
-  if (fromEnv) return fromEnv.replace(/\/$/, '')
-
-  const forwardedHost = req?.headers['x-forwarded-host']
-  const hostHeader = Array.isArray(forwardedHost) ? forwardedHost[0] : forwardedHost || req?.headers.host
-  const host = typeof hostHeader === 'string' ? hostHeader.split(',')[0]?.trim() : ''
-  if (host) {
-    const protoHeader = req?.headers['x-forwarded-proto']
-    const protoRaw = Array.isArray(protoHeader) ? protoHeader[0] : protoHeader
-    const proto = protoRaw || (host.includes('localhost') ? 'http' : 'https')
-    return `${proto}://${host}`
-  }
-
-  return 'https://agilizapdv.app'
 }
 
 export function getMelhorEnvioRedirectUri(_req?: VercelRequest): string {
