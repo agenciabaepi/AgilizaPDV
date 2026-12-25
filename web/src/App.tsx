@@ -80,6 +80,7 @@ const Onboarding = lazy(() => import('./pages/Onboarding').then((m) => ({ defaul
 const SaasLogin = lazy(() => import('./pages/saas/SaasLogin').then((m) => ({ default: m.SaasLogin })))
 const SaasDashboard = lazy(() => import('./pages/saas/SaasDashboard').then((m) => ({ default: m.SaasDashboard })))
 const SaasEmpresaDetalhe = lazy(() => import('./pages/saas/SaasEmpresaDetalhe').then((m) => ({ default: m.SaasEmpresaDetalhe })))
+const SaasAnuais = lazy(() => import('./pages/saas/SaasAnuais').then((m) => ({ default: m.SaasAnuais })))
 const SaasPlanos = lazy(() => import('./pages/saas/SaasPlanos').then((m) => ({ default: m.SaasPlanos })))
 
 /** PDV e Dashboard são as telas mais abertas: baixa em segundo plano quando o navegador estiver ocioso. */
@@ -132,6 +133,14 @@ function SaasApp() {
                 element={
                   <SaasProtectedRoute>
                     <SaasDashboard />
+                  </SaasProtectedRoute>
+                }
+              />
+              <Route
+                path="/saas/anuais"
+                element={
+                  <SaasProtectedRoute>
+                    <SaasAnuais />
                   </SaasProtectedRoute>
                 }
               />

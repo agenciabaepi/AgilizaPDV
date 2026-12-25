@@ -16,7 +16,7 @@ export function TermosServicoPage() {
       title="Termos de Serviço"
       lead="Estes termos regem o uso do Agiliza PDV, sistema web de PDV, gestão e loja online para o varejo."
     >
-      <p className="landing-static-updated">Última atualização: 26 de setembro de 2026.</p>
+      <p className="landing-static-updated">Última atualização: 25 de dezembro de 2026.</p>
 
       <div className="landing-static-block">
         <h2>Aceite</h2>
@@ -59,8 +59,9 @@ export function TermosServicoPage() {
           assinatura do plano escolhido.
         </p>
         <p>
-          A cobrança da assinatura do Agiliza PDV é feita por PIX, por meio de processador de
-          pagamento. A falta de pagamento pode suspender o acesso ao painel até a regularização. Troca
+          A cobrança da assinatura do Agiliza PDV é feita por meio de processador de pagamento: por PIX
+          no plano mensal, e por PIX ou cartão de crédito no plano anual. O plano anual tem fidelidade
+          de 12 meses e termos próprios, aceitos na contratação. A falta de pagamento pode suspender o acesso ao painel até a regularização. Troca
           de plano e pendências de cobrança são tratadas na área de assinatura ou pelo contato{' '}
           <a href="mailto:contato@agilizapdv.com.br">contato@agilizapdv.com.br</a>.
         </p>

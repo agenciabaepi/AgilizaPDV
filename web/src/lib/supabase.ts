@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { fetchComSomenteLeitura } from './somente-leitura'
 
 export const SUPABASE_URL =
   import.meta.env.VITE_SUPABASE_URL ||
@@ -63,6 +64,7 @@ function renovarEmSegundoPlano(): void {
 }
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  global: { fetch: fetchComSomenteLeitura },
   accessToken: async () => {
     if (tokenAtual && tokenAtual.expiresAt - Date.now() < RENOVAR_ANTES_MS) renovarEmSegundoPlano()
     return tokenSessaoAtual() ?? SUPABASE_ANON_KEY

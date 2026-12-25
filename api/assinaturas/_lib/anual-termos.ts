@@ -12,6 +12,11 @@ export type TermosAnual = { versao: string; hash: string; titulo: string; partes
 const brl = (v: number) =>
   v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }).replace(/\u00a0/g, ' ')
 
+function formatarCnpj(cnpj: string | null): string {
+  const d = (cnpj ?? '').replace(/\D/g, '')
+  return d.length === 14 ? d.replace(/(..)(...)(...)(....)(..)/, '$1.$2.$3/$4-$5') : cnpj || '(não informado)'
+}
+
 export function dadosContratada(): { razaoSocial: string; cnpj: string } {
   return {
     razaoSocial: process.env.AGILIZA_RAZAO_SOCIAL?.trim() || 'Agiliza PDV',
@@ -38,7 +43,7 @@ export function gerarTermosAnual(input: {
 
   const partes =
     `CONTRATADA: ${contratada.razaoSocial}, CNPJ ${contratada.cnpj || '(não informado)'}. ` +
-    `CONTRATANTE: ${empresa.nome}, CNPJ ${empresa.cnpj || '(não informado)'}.`
+    `CONTRATANTE: ${empresa.nome}, CNPJ ${formatarCnpj(empresa.cnpj)}.`
 
   const clausulas: Clausula[] = [
     {

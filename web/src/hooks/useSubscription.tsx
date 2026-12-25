@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { useAuth } from './useAuth'
 import { fetchAssinaturaStatus } from '../lib/assinatura-api'
 import { loadAssinaturaStatus } from '../lib/assinatura-status'
+import { definirSomenteLeitura } from '../lib/somente-leitura'
 import type { AssinaturaPublicStatus } from '../vite-env'
 
 type SubscriptionContextValue = {
@@ -65,6 +66,13 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
     if (isSuporte || !empresaId) return false
     return status?.bloqueado ?? false
   }, [isSuporte, empresaId, status])
+
+  // Suporte não tem assinatura: `status` fica nulo e a trava, desligada.
+  const somenteLeitura = status?.somenteLeitura === true
+  useEffect(() => {
+    definirSomenteLeitura(somenteLeitura)
+    return () => definirSomenteLeitura(false)
+  }, [somenteLeitura])
 
   const value = useMemo(
     () => ({ loading, status, bloqueado, refresh }),

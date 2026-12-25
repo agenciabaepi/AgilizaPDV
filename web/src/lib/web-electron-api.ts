@@ -2,6 +2,7 @@
  * Implementação da electronAPI usando Supabase diretamente para o modo web (browser).
  * Injeta window.electronAPI quando o app não está rodando dentro do Electron.
  */
+import { MSG_SOMENTE_LEITURA, somenteLeituraAtivo } from './somente-leitura'
 import { definirTokenSessao, supabase } from './supabase'
 import { gravarSegredosLoja, type ColunaSegredoLoja } from './segredos-loja-api'
 import { createTtlCache } from './ttl-cache'
@@ -289,6 +290,7 @@ async function fiscalApiPost<T extends { ok: boolean; error?: string }>(
   path: string,
   body: Record<string, unknown>
 ): Promise<T> {
+  if (somenteLeituraAtivo()) return { ok: false, error: MSG_SOMENTE_LEITURA } as T
   const res = await fetch(`/api/fiscal/${path}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...fiscalSessionHeaders() },

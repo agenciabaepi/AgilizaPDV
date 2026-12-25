@@ -26,6 +26,7 @@ import lojaProdutoMobileShot from '../imagens/landing-loja-produto-mobile.png'
 import video1 from '../videos/1.mp4'
 import video2 from '../videos/2.mp4'
 import { usePlanos } from '../hooks/usePlanos'
+import { precoAnual } from '../lib/plano-anual'
 import { SuporteWhatsApp } from '../components/SuporteWhatsApp'
 
 const HERO_TAG = 'VAREJO'
@@ -475,10 +476,22 @@ export function LandingPage() {
               >
                 {plano.destaque && <span className="landing-plano-card__badge">Popular</span>}
                 <h3 className="landing-plano-card__nome">{plano.nome}</h3>
-                <p className="landing-plano-card__valor">
-                  {formatCurrency(plano.valor)}
-                  <span>/mês</span>
-                </p>
+                <div className="plano-formatos">
+                  <div className="plano-formato">
+                    <span className="plano-formato__nome">Mensal</span>
+                    <strong>{formatCurrency(plano.valor)}</strong>
+                    <small>por mês, sem fidelidade</small>
+                  </div>
+                  <div className="plano-formato plano-formato--anual">
+                    <span className="plano-formato__nome">
+                      Anual <em className="selo-desconto">20% OFF</em>
+                    </span>
+                    <strong>
+                      <span className="plano-formato__vezes">12x de</span> {formatCurrency(precoAnual(plano.valor).mensal)}
+                    </strong>
+                    <small>{formatCurrency(precoAnual(plano.valor).total)} no total</small>
+                  </div>
+                </div>
                 <p className="landing-plano-card__desc">{plano.descricao}</p>
                 <ul className="landing-plano-card__lista">
                   {plano.recursos.map((item) => (
@@ -511,7 +524,7 @@ export function LandingPage() {
               <Globe size={18} />
               Criar conta grátis
             </Link>
-            <span className="landing-cta-note">Sem download · Acesso imediato · Cancele quando quiser</span>
+            <span className="landing-cta-note">Sem download · Acesso imediato · Mensal sem fidelidade</span>
           </div>
         </div>
       </section>
