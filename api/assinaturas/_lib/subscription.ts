@@ -533,51 +533,48 @@ export async function registrarPagamento(empresaId: string, payment: AsaasPaymen
   )
 }
 
-export async function resolveEmpresaFromPayment(paymentId: string): Promise<string | null> {
-  const supabase = getSupabaseAdmin()
-  const { data } = await supabase
-    .from('empresa_assinaturas')
-    .select('empresa_id')
-    .eq('asaas_payment_id', paymentId)
-    .maybeSingle()
-  if (data?.empresa_id) return data.empresa_id
-
-  try {
-    const payment = await getPayment(paymentId)
-    if (payment.externalReference) return payment.externalReference
-
-    const { data: byCustomer } = await supabase
-      .from('empresa_assinaturas')
-      .select('empresa_id')
-      .eq('asaas_customer_id', payment.customer)
-      .maybeSingle()
-    return byCustomer?.empresa_id ?? null
-  } catch {
-    return null
+/**
+ * Empresa dona da cobrança, ou null se não for do Agiliza.
+ * A conta do Asaas é compartilhada com outros sistemas, e o webhook recebe os pagamentos de todos:
+ * a referência externa só vale se for de uma empresa cadastrada aqui.
+ */
+async function resolveEmpresaFromPayment(payment: AsaasPayment): Promise<string | null> {
+  const buscar = async (tabela: string, chave: string, coluna: string, valor: string): Promise<string | null> => {
+    const { data, error } = await getSupabaseAdmin().from(tabela).select(chave).eq(coluna, valor).maybeSingle()
+    if (error) throw new Error(`Falha ao identificar a empresa do pagamento: ${error.message}`)
+    return (data as Record<string, string> | null)?.[chave] ?? null
   }
+
+  const porCobranca = await buscar('empresa_assinaturas', 'empresa_id', 'asaas_payment_id', payment.id)
+  if (porCobranca) return porCobranca
+  if (payment.externalReference) return buscar('empresas', 'id', 'id', payment.externalReference)
+  if (payment.subscription) {
+    return buscar('empresa_assinaturas', 'empresa_id', 'asaas_subscription_id', payment.subscription)
+  }
+  return null
 }
 
 /** Eventos que valem para o mensal; estorno e chargeback só são tratados no anual. */
 const EVENTOS_MENSAL = new Set(['PAYMENT_RECEIVED', 'PAYMENT_CONFIRMED', 'PAYMENT_OVERDUE'])
 
 export async function handlePaymentWebhook(paymentId: string, event: string): Promise<void> {
-  // Cobrança inexistente segue o caminho de antes; outra falha estoura para o Asaas reenviar o evento.
-  const doAnual = await getPayment(paymentId).catch((err: { status?: number }) => {
+  // Cobrança inexistente é ignorada; outra falha estoura para o Asaas reenviar o evento.
+  // O status vem sempre do Asaas, não do corpo do webhook.
+  const payment = await getPayment(paymentId).catch((err: { status?: number }) => {
     if (err?.status === 404) return null
     throw err
   })
-  const anual = doAnual && (await contratoDoPagamento(doAnual))
+  if (!payment) return
+
+  const anual = await contratoDoPagamento(payment)
   if (anual) {
-    // O status vem do Asaas, não do corpo do webhook.
-    await tratarPagamentoAnual(anual.contrato, anual.multa, doAnual)
+    await tratarPagamentoAnual(anual.contrato, anual.multa, payment)
     return
   }
   if (!EVENTOS_MENSAL.has(event)) return
 
-  const empresaId = await resolveEmpresaFromPayment(paymentId)
+  const empresaId = await resolveEmpresaFromPayment(payment)
   if (!empresaId) return
-
-  const payment = await getPayment(paymentId)
 
   if (event === 'PAYMENT_RECEIVED' || event === 'PAYMENT_CONFIRMED') {
     if (PAYMENT_RECEIVED_STATUSES.has(payment.status)) {
@@ -587,10 +584,10 @@ export async function handlePaymentWebhook(paymentId: string, event: string): Pr
   }
 
   if (event === 'PAYMENT_OVERDUE') {
-    const supabase = getSupabaseAdmin()
     const row = await getOrCreateAssinatura(empresaId)
-    if (row.formato === 'anual' && !computePublicStatus(row).bloqueado) return
-    await supabase
+    // Cobrança vencida (inclusive antiga e abandonada) não bloqueia quem ainda tem período pago ou teste.
+    if (!computePublicStatus(row).bloqueado) return
+    await getSupabaseAdmin()
       .from('empresa_assinaturas')
       .update({ status: 'pending_payment', updated_at: nowIso() })
       .eq('empresa_id', empresaId)
