@@ -1,8 +1,8 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
+import { getPublicAppOrigin } from '../../_lib/plataforma-url'
 import {
   exchangeMetaCode,
   getMetaRedirectUri,
-  getPublicAppOrigin,
   originHost,
   saveMetaAuth,
   verifyMetaState,
@@ -30,16 +30,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const stateRaw = String(Array.isArray(q.state) ? q.state[0] : q.state ?? '').trim()
   const errorParam = String(Array.isArray(q.error) ? q.error[0] : q.error ?? '').trim()
   const here = getPublicAppOrigin(req)
+  const state = verifyMetaState(stateRaw)
+  // Volta para o domínio em que a conexão começou: é lá que a pessoa está logada.
+  const origin = state?.origin || here
 
   if (errorParam) {
-    redirectToAnuncios(res, here, {
+    redirectToAnuncios(res, origin, {
       meta: 'error',
       meta_msg: 'Autorização cancelada na Meta.',
     })
     return
   }
 
-  const state = verifyMetaState(stateRaw)
   if (!state) {
     redirectToAnuncios(res, here, {
       meta: 'error',
@@ -47,8 +49,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     })
     return
   }
-
-  const origin = state.origin || here
 
   if (code && originHost(origin) && originHost(origin) !== originHost(here)) {
     const bounce = new URL('/api/loja-online/meta-callback', `${origin.replace(/\/$/, '')}/`)

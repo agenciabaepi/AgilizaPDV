@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { LandingStaticPage } from '../components/landing/LandingStaticPage'
+import { getMainAppUrl, getPlatformHost } from '../lib/loja-online'
 
 export function PoliticaPrivacidadePage() {
   useEffect(() => {
@@ -22,7 +23,7 @@ export function PoliticaPrivacidadePage() {
         <h2>Quem é o responsável</h2>
         <p>
           O Agiliza PDV é um sistema web de ponto de venda, gestão e loja online, disponível em{' '}
-          <a href="https://agilizapdv.app">agilizapdv.app</a>. Para assuntos de privacidade, escreva para{' '}
+          <a href={getMainAppUrl()}>{getPlatformHost()}</a>. Para assuntos de privacidade, escreva para{' '}
           <a href="mailto:contato@agilizapdv.com.br">contato@agilizapdv.com.br</a>.
         </p>
         <p>

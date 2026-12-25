@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button, Dialog } from './ui'
+import { getPlatformHost } from '../lib/loja-online'
 
 type Props = {
   open: boolean
@@ -24,7 +25,7 @@ type BarcodeDetectorCtor = {
 
 function mensagemErroCamera(err: unknown): string {
   const nome = (err as { name?: string })?.name ?? ''
-  if (!window.isSecureContext) return 'A câmera só funciona com o sistema aberto em https (ex.: agilizapdv.app).'
+  if (!window.isSecureContext) return `A câmera só funciona com o sistema aberto em https (ex.: ${getPlatformHost()}).`
   if (nome === 'NotAllowedError' || nome === 'SecurityError')
     return 'Permita o acesso à câmera nas configurações do navegador e tente de novo.'
   if (nome === 'NotFoundError' || nome === 'OverconstrainedError') return 'Nenhuma câmera encontrada neste aparelho.'

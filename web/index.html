@@ -48,13 +48,19 @@
       (function () {
         try {
           var host = (location.hostname || '').toLowerCase()
-          var domain = 'agilizapdv.app'
+          // Preenchido no build a partir de api/_lib/plataforma-dominios.ts (vite.config.ts).
+          var raizes = __PLATFORM_ROOT_DOMAINS__
+          var reservados = __PLATFORM_RESERVED_SUBDOMAINS__
+          var raiz = null
+          for (var i = 0; i < raizes.length; i++) {
+            if (host === raizes[i] || host.slice(-(raizes[i].length + 1)) === '.' + raizes[i]) raiz = raizes[i]
+          }
           var slug = null
           var custom = null
-          if (host && host !== domain && host !== 'www.' + domain && host.indexOf('.' + domain) === host.length - (domain.length + 1)) {
-            var sub = host.slice(0, -(domain.length + 1)).split('.')[0]
-            if (sub && sub !== 'www' && sub !== 'app' && sub !== 'api') slug = sub
-          } else if (host && host !== 'localhost' && host !== '127.0.0.1' && host.indexOf('vercel.app') === -1 && host.indexOf(domain) === -1) {
+          if (raiz) {
+            var sub = host === raiz ? '' : host.slice(0, -(raiz.length + 1)).split('.')[0]
+            if (sub && reservados.indexOf(sub) === -1) slug = sub
+          } else if (host && host !== 'localhost' && host !== '127.0.0.1' && host.indexOf('vercel.app') === -1) {
             custom = host
           }
           if (!slug) {

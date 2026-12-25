@@ -1,20 +1,16 @@
-export const LOJA_ONLINE_DOMAIN =
-  import.meta.env.VITE_LOJA_ONLINE_DOMAIN?.trim() || 'agilizapdv.app'
+import {
+  ehDominioPlataforma,
+  PLATFORM_PRIMARY_DOMAIN,
+  PLATFORM_RESERVED_SUBDOMAINS,
+  raizDaPlataforma,
+  slugDoSubdominio,
+} from '../../../api/_lib/plataforma-dominios'
 
-export const LOJA_ONLINE_RESERVED_SLUGS = new Set([
-  'www',
-  'app',
-  'api',
-  'admin',
-  'suporte',
-  'login',
-  'cadastro',
-  'loja',
-  'dashboard',
-  'pdv',
-  'static',
-  'assets',
-])
+/** Domínio usado para montar o endereço `<slug>.<domínio>` das lojas. */
+export const LOJA_ONLINE_DOMAIN =
+  import.meta.env.VITE_LOJA_ONLINE_DOMAIN?.trim() || PLATFORM_PRIMARY_DOMAIN
+
+export const LOJA_ONLINE_RESERVED_SLUGS = new Set(PLATFORM_RESERVED_SUBDOMAINS)
 
 /** Normaliza texto digitado para slug URL (minúsculas, hífens). */
 export function normalizeLojaOnlineSlug(raw: string): string {
@@ -91,8 +87,7 @@ export function validateLojaOnlineCustomDomain(raw: string): string | null {
   const tld = labels[labels.length - 1] ?? ''
   if (tld.length < 2) return 'Informe um domínio completo, como www.sualoja.com.br.'
 
-  const platform = LOJA_ONLINE_DOMAIN.toLowerCase()
-  if (host === platform || host === `www.${platform}` || host.endsWith(`.${platform}`)) {
+  if (raizDaPlataforma(host)) {
     return 'Este já é o domínio da plataforma. Use o subdomínio acima.'
   }
   if (host.endsWith('.vercel.app') || host.endsWith('.localhost')) {
@@ -151,23 +146,32 @@ export function getLojaOnlinePathUrl(slug: string): string {
   return `${base}/#/loja/${encodeURIComponent(slug)}`
 }
 
-/** URL do painel principal (domínio raiz). */
+/**
+ * Domínio da plataforma em uso: o atual quando a pessoa está em um deles (ou em um subdomínio de loja),
+ * e o principal nos demais (domínio próprio de loja, localhost).
+ */
+export function getPlatformHost(
+  hostname = typeof window !== 'undefined' ? window.location.hostname : ''
+): string {
+  if (ehDominioPlataforma(hostname)) return hostname.toLowerCase()
+  return raizDaPlataforma(hostname) ?? PLATFORM_PRIMARY_DOMAIN
+}
+
+/** URL do painel principal. */
 export function getMainAppUrl(path = '/'): string {
   const protocol = typeof window !== 'undefined' ? window.location.protocol : 'https:'
-  return `${protocol}//${LOJA_ONLINE_DOMAIN}${path}`
+  return `${protocol}//${getPlatformHost()}${path}`
 }
 
 /**
- * Extrai o slug da loja a partir do hostname (ex.: rhema.agilizapdv.app → rhema).
- * Retorna null no domínio principal ou subdomínios reservados.
+ * Extrai o slug da loja a partir do hostname (ex.: rhema.agilizapdv.app ou rhema.agilizaloja.com.br → rhema).
+ * Retorna null nos domínios da plataforma ou em subdomínios reservados.
  */
 export function getLojaSlugFromHostname(
   hostname = typeof window !== 'undefined' ? window.location.hostname : ''
 ): string | null {
   const host = hostname.toLowerCase().trim()
   if (!host) return null
-
-  const domain = LOJA_ONLINE_DOMAIN.toLowerCase()
 
   if (host === 'localhost' || host === '127.0.0.1') {
     if (typeof window !== 'undefined') {
@@ -184,16 +188,7 @@ export function getLojaSlugFromHostname(
     return null
   }
 
-  if (host === domain || host === `www.${domain}`) return null
-  if (host.endsWith('.vercel.app')) return null
-
-  if (host.endsWith(`.${domain}`)) {
-    const sub = host.slice(0, -(domain.length + 1)).split('.')[0]
-    if (!sub || LOJA_ONLINE_RESERVED_SLUGS.has(sub)) return null
-    return sub
-  }
-
-  return null
+  return slugDoSubdominio(host)
 }
 
 export function isLojaOnlineCustomDomainHost(
@@ -201,10 +196,8 @@ export function isLojaOnlineCustomDomainHost(
 ): boolean {
   const host = hostname.toLowerCase().trim()
   if (!host) return false
-  if (getLojaSlugFromHostname(host)) return false
-  const domain = LOJA_ONLINE_DOMAIN.toLowerCase()
   if (host === 'localhost' || host === '127.0.0.1' || host === '::1') return false
-  if (host === domain || host === `www.${domain}` || host.endsWith(`.${domain}`)) return false
+  if (raizDaPlataforma(host)) return false
   if (host.endsWith('.vercel.app')) return false
   return validateLojaOnlineCustomDomain(host) === null
 }

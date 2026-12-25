@@ -7,8 +7,9 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview",
-    "test:dominio-loja": "node --test tests/dominio-loja.test.mjs"
+    "test:dominio-loja": "node --test tests/dominio-loja.test.mjs",
+    "test:dominios": "node --test tests/dominios-plataforma.test.mjs",
+    "preview": "vite preview"
   },
   "dependencies": {
     "@mercadopago/sdk-react": "^1.0.7",

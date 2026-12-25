@@ -18,7 +18,8 @@ import {
   type MercadoPagoPaymentRecord,
 } from './mercadopago'
 import { formaPagamentoFromMercadoPago, type PagamentoMeioVenda } from './pagamento-meio'
-import { getAppBaseUrl, getLojaConfigByEmpresaId, getLojaConfigBySlug, type LojaPagamentoConfig } from './config'
+import { getAppBaseUrl } from '../../_lib/plataforma-url'
+import { getLojaConfigByEmpresaId, getLojaConfigBySlug, type LojaPagamentoConfig } from './config'
 import { mesclarSegredos } from './segredos'
 
 type PedidoRow = {
