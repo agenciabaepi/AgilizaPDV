@@ -39,6 +39,8 @@ export function iniciarMetaPixel(): void {
       s.src = 'https://connect.facebook.net/en_US/fbevents.js'
       document.head.appendChild(s)
     }
+    // Sem eventos automáticos: textos de botões do painel (que podem ter dados de clientes) não vão para a Meta.
+    window.fbq?.('set', 'autoConfig', false, PIXEL_ID)
     window.fbq?.('init', PIXEL_ID)
     iniciado = true
   } catch {

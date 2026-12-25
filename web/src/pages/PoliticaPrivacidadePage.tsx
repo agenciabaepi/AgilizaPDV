@@ -17,7 +17,7 @@ export function PoliticaPrivacidadePage() {
       title="Política de Privacidade"
       lead="Esta política explica como o Agiliza PDV trata dados pessoais de quem usa o sistema e de quem compra nas lojas online publicadas por ele."
     >
-      <p className="landing-static-updated">Última atualização: 26 de setembro de 2026.</p>
+      <p className="landing-static-updated">Última atualização: 25 de dezembro de 2026.</p>
 
       <div className="landing-static-block">
         <h2>Quem é o responsável</h2>
@@ -60,6 +60,11 @@ export function PoliticaPrivacidadePage() {
             <strong>Uso técnico:</strong> registros de acesso, identificador de sessão e dados de
             navegação usados para manter o login, a segurança e o funcionamento do site.
           </li>
+          <li>
+            <strong>Medição de anúncios:</strong> páginas visitadas no site e no painel do Agiliza PDV,
+            clique no teste grátis, criação da conta e contratação de plano, com o valor pago. Veja
+            “Cookies, armazenamento local e Meta Pixel”.
+          </li>
         </ul>
       </div>
 
@@ -71,16 +76,18 @@ export function PoliticaPrivacidadePage() {
           <li>Publicar a loja online, receber pedidos e encaminhar pagamentos ao meio escolhido pela loja.</li>
           <li>Cobrar a assinatura, prevenir fraude e cumprir obrigações legais.</li>
           <li>Responder contatos e comunicar avisos sobre a conta ou o serviço.</li>
+          <li>Medir o resultado dos nossos anúncios e direcionar a divulgação do Agiliza PDV.</li>
         </ul>
         <p>
           As bases usadas, conforme o caso, são a execução do contrato, o cumprimento de obrigação
-          legal e o legítimo interesse em manter o serviço seguro e funcional.
+          legal e o legítimo interesse em manter o serviço seguro e funcional e em medir a nossa
+          divulgação.
         </p>
       </div>
 
       <div className="landing-static-block">
         <h2>Com quem os dados são compartilhados</h2>
-        <p>Compartilhamos dados apenas com quem precisa deles para o serviço funcionar:</p>
+        <p>Compartilhamos dados apenas para o serviço funcionar e para medir os nossos anúncios:</p>
         <ul className="landing-static-list">
           <li>Infraestrutura de hospedagem e banco de dados que mantém o sistema no ar.</li>
           <li>Processador de pagamento da assinatura do Agiliza PDV, para cobrança via PIX.</li>
@@ -91,6 +98,10 @@ export function PoliticaPrivacidadePage() {
           <li>
             Autoridades fiscais e prestadores ligados à emissão de NFC-e e NF-e, quando a loja emite
             documento fiscal.
+          </li>
+          <li>
+            Meta (Facebook e Instagram), que recebe os dados de medição de anúncios pelo Meta Pixel e
+            pode tratá-los fora do Brasil.
           </li>
           <li>Autoridades públicas, quando houver obrigação legal ou ordem válida.</li>
         </ul>
@@ -130,11 +141,29 @@ export function PoliticaPrivacidadePage() {
       </div>
 
       <div className="landing-static-block">
-        <h2>Cookies e armazenamento local</h2>
+        <h2>Cookies, armazenamento local e Meta Pixel</h2>
         <p>
           Usamos armazenamento no navegador para manter a sessão de login e preferências necessárias
           ao funcionamento do painel e da loja online. Não usamos esse mecanismo para vender perfis
           de navegação a terceiros.
+        </p>
+        <p>
+          No site e no painel do Agiliza PDV também usamos o Meta Pixel, uma ferramenta da Meta que
+          mede o resultado dos nossos anúncios. Ele pode gravar cookies e envia à Meta o endereço da
+          página visitada, dados técnicos como endereço IP e navegador, e os eventos de clique no teste
+          grátis, criação da conta e contratação de plano, com o valor. A Meta pode associar esses
+          dados à sua conta no Facebook ou no Instagram e usá-los conforme a{' '}
+          <a href="https://www.facebook.com/privacy/policy/" target="_blank" rel="noopener noreferrer">
+            política de privacidade dela
+          </a>
+          . Para saber se uma cobrança gerada foi paga, guardamos no navegador uma anotação dela.
+        </p>
+        <p>
+          Não incluímos nesses eventos nome, e-mail, CNPJ, senha nem os dados de vendas e clientes da
+          sua loja. Você pode bloquear cookies de terceiros ou o Meta Pixel no navegador, sem perder o
+          acesso ao sistema, e ajustar o uso desses dados nas preferências de anúncios da sua conta na
+          Meta. As lojas online não usam o nosso pixel: cada lojista pode ativar o dele e deve informar
+          isso aos próprios clientes.
         </p>
       </div>
 
