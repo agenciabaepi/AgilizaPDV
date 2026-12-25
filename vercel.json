@@ -9,7 +9,7 @@
       "includeFiles": "api/node_modules/**"
     },
     "api/assinaturas/**/*.ts": {
-      "maxDuration": 30,
+      "maxDuration": 60,
       "memory": 512
     },
     "api/saas/**/*.ts": {
@@ -58,6 +58,10 @@
     {
       "path": "/api/loja-online/sincronizar-pagamentos?cron=1",
       "schedule": "0 3 * * *"
+    },
+    {
+      "path": "/api/assinaturas/cron",
+      "schedule": "0 11 * * *"
     }
   ]
 }

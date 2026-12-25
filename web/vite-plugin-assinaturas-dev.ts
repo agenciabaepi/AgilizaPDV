@@ -3,8 +3,8 @@ import { resolve } from 'node:path'
 import type { Plugin, ViteDevServer } from 'vite'
 
 const ROUTES = {
-  assinaturas: ['status', 'checkout', 'webhook', 'planos'] as const,
-  saas: ['login', 'empresas', 'empresa', 'assinatura-update', 'recursos-update', 'planos', 'planos-update', 'empresa-excluir'] as const,
+  assinaturas: ['status', 'checkout', 'webhook', 'planos', 'anual-resumo', 'anual-termos', 'anual-checkout', 'anual-cancelar'] as const,
+  saas: ['login', 'empresas', 'empresa', 'assinatura-update', 'recursos-update', 'planos', 'planos-update', 'empresa-excluir', 'anuais', 'anual-acao'] as const,
   produtos: ['gtin'] as const,
   lojaOnline: ['pagamentos-disponiveis', 'criar-pagamento', 'status-pagamento', 'webhook-asaas', 'webhook-mercadopago', 'calcular-frete', 'melhor-envio-auth', 'melhor-envio-callback', 'gerar-etiqueta', 'validar-cupom', 'processar-pagamento-mp', 'sincronizar-pagamentos', 'dominio', 'track', 'meta-auth', 'meta-callback', 'meta-status', 'meta-select-account', 'meta-insights', 'meta-disconnect', 'comportamento', 'ia-metricas', 'ia-heatmap'] as const,
 }
@@ -48,6 +48,8 @@ function applyAssinaturasEnv(env: Record<string, string>): void {
     'ASAAS_API_KEY',
     'ASAAS_API_BASE',
     'ASAAS_WEBHOOK_TOKEN',
+    'AGILIZA_CNPJ',
+    'AGILIZA_RAZAO_SOCIAL',
     'SUPABASE_URL',
     'SUPABASE_SERVICE_ROLE_KEY',
     'SUPABASE_ANON_KEY',

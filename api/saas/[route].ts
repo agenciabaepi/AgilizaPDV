@@ -10,6 +10,8 @@ const LOADERS: Record<string, () => Promise<{ default: Handler }>> = {
   'recursos-update': () => import('./_handlers/recursos-update'),
   planos: () => import('./_handlers/planos'),
   'planos-update': () => import('./_handlers/planos-update'),
+  anuais: () => import('./_handlers/anuais'),
+  'anual-acao': () => import('./_handlers/anual-acao'),
   'empresa-excluir': () => import('./_handlers/empresa-excluir'),
 }
 

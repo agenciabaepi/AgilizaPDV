@@ -21,6 +21,9 @@ export type AsaasPayment = {
   confirmedDate?: string | null
   paymentDate?: string | null
   externalReference?: string
+  installment?: string | null
+  invoiceUrl?: string
+  refunds?: { status: string; value: number }[] | null
 }
 
 export type AsaasSubscription = {
@@ -81,7 +84,7 @@ async function asaasRequest<T>(
     const msg =
       errors?.map((e) => e.description || e.code).filter(Boolean).join('; ') ||
       `Erro Asaas HTTP ${res.status}`
-    throw new Error(msg)
+    throw Object.assign(new Error(msg), { status: res.status })
   }
 
   return json as T
@@ -131,6 +134,49 @@ export function createPayment(input: {
   externalReference: string
 }): Promise<AsaasPayment> {
   return asaasRequest<AsaasPayment>('POST', '/payments', input)
+}
+
+/** Cartão em N vezes no fluxo, sem dados de cartão: o cliente paga na fatura do Asaas (invoiceUrl). */
+export function createInstallmentPayment(input: {
+  customer: string
+  billingType: 'CREDIT_CARD'
+  installmentCount: number
+  totalValue: number
+  dueDate: string
+  description: string
+  externalReference: string
+}): Promise<AsaasPayment> {
+  return asaasRequest<AsaasPayment>('POST', '/payments', input)
+}
+
+export function listInstallmentPayments(installmentId: string): Promise<AsaasListResponse<AsaasPayment>> {
+  return asaasRequest<AsaasListResponse<AsaasPayment>>('GET', `/installments/${installmentId}/payments?limit=100`)
+}
+
+export function deletePayment(paymentId: string): Promise<{ deleted: boolean }> {
+  return asaasRequest<{ deleted: boolean }>('DELETE', `/payments/${paymentId}`)
+}
+
+/** Remove a assinatura recorrente e as cobranças em aberto dela. */
+export function deleteSubscription(subscriptionId: string): Promise<{ deleted: boolean }> {
+  return asaasRequest<{ deleted: boolean }>('DELETE', `/subscriptions/${subscriptionId}`)
+}
+
+type AnticipationConfig = { creditCardAutomaticEnabled?: boolean }
+
+/**
+ * A antecipação automática é uma configuração da CONTA no Asaas (não existe por cobrança).
+ * Garante que está desligada; se não der para confirmar, lança erro e a cobrança no cartão não é criada.
+ */
+export async function garantirSemAntecipacaoAutomatica(): Promise<void> {
+  const atual = await asaasRequest<AnticipationConfig>('GET', '/anticipations/configurations')
+  if (atual?.creditCardAutomaticEnabled === false) return
+  const nova = await asaasRequest<AnticipationConfig>('PUT', '/anticipations/configurations', {
+    creditCardAutomaticEnabled: false,
+  })
+  if (nova?.creditCardAutomaticEnabled !== false) {
+    throw new Error('Não foi possível desativar a antecipação automática de cartão no Asaas.')
+  }
 }
 
 export function getPayment(paymentId: string): Promise<AsaasPayment> {
