@@ -1,4 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
+import { raizDaPlataforma, slugDoSubdominio } from '../../_lib/plataforma-dominios'
 import { getSupabaseAdmin } from '../_lib/supabase'
 import { LOJA_ONLINE_DOMAIN } from '../_lib/constants'
 import { lojaOnlineCustomDomainVariants, normalizeLojaOnlineCustomDomain } from '../_lib/dominio'
@@ -77,16 +78,6 @@ function parseHostAndPath(req: VercelRequest): { host: string; path: string; pag
   return { host, path: path.split('?')[0] || '/', pageUrl }
 }
 
-function extractSlugFromHost(host: string): string | null {
-  const domain = LOJA_ONLINE_DOMAIN.toLowerCase()
-  if (host === domain || host === `www.${domain}`) return null
-  if (host.endsWith(`.${domain}`)) {
-    const sub = host.slice(0, -(domain.length + 1)).split('.')[0]?.trim()
-    if (sub && sub !== 'www') return sub
-  }
-  return null
-}
-
 function extractFromPath(pathname: string): { slug: string | null; produtoId: string | null } {
   const parts = pathname.split('/').filter(Boolean)
   let slug: string | null = null
@@ -118,7 +109,7 @@ async function resolveStore(host: string, pathSlug: string | null): Promise<Stor
     if (data) return data as StoreRow
   }
 
-  const hostSlug = extractSlugFromHost(host)
+  const hostSlug = slugDoSubdominio(host)
   if (hostSlug) {
     const { data } = await db
       .from('empresas_config')
@@ -129,7 +120,7 @@ async function resolveStore(host: string, pathSlug: string | null): Promise<Stor
     if (data) return data as StoreRow
   }
 
-  const variants = lojaOnlineCustomDomainVariants(host)
+  const variants = raizDaPlataforma(host) ? [] : lojaOnlineCustomDomainVariants(host)
   if (variants.length > 0) {
     const { data } = await db
       .from('empresas_config')

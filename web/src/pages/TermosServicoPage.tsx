@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { LandingStaticPage } from '../components/landing/LandingStaticPage'
+import { getMainAppUrl, getPlatformHost } from '../lib/loja-online'
 
 export function TermosServicoPage() {
   useEffect(() => {
@@ -22,7 +23,7 @@ export function TermosServicoPage() {
         <h2>Aceite</h2>
         <p>
           Ao criar uma conta, iniciar o teste ou usar o Agiliza PDV em{' '}
-          <a href="https://agilizapdv.app">agilizapdv.app</a>, você concorda com estes termos e com a{' '}
+          <a href={getMainAppUrl()}>{getPlatformHost()}</a>, você concorda com estes termos e com a{' '}
           <a href="/politica-privacidade">Política de Privacidade</a>. Se você usa o sistema em nome
           de uma empresa, declara ter poderes para contratá-lo por ela.
         </p>

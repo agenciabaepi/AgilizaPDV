@@ -6,14 +6,34 @@ import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
 import { assinaturasDevApiPlugin } from './vite-plugin-assinaturas-dev'
 import { bannerStudioAliasPlugin } from './vite-plugin-banner-studio'
+import {
+  PLATFORM_PRIMARY_DOMAIN,
+  PLATFORM_RESERVED_SUBDOMAINS,
+  PLATFORM_ROOT_DOMAINS,
+} from '../api/_lib/plataforma-dominios'
 
 const bannerRoot = realpathSync(resolve(__dirname, 'banner-src'))
+
+const API_PRODUCAO = process.env.VITE_FISCAL_API_BASE || `https://${PLATFORM_PRIMARY_DOMAIN}`
+
+/** Leva a lista de domínios da plataforma para o script de abertura do index.html, que roda antes dos módulos. */
+const dominiosNoHtmlPlugin = {
+  name: 'agiliza-dominios-plataforma',
+  transformIndexHtml: {
+    order: 'pre' as const,
+    handler: (html: string) =>
+      html
+        .replace('__PLATFORM_ROOT_DOMAINS__', JSON.stringify(PLATFORM_ROOT_DOMAINS))
+        .replace('__PLATFORM_RESERVED_SUBDOMAINS__', JSON.stringify(PLATFORM_RESERVED_SUBDOMAINS)),
+  },
+}
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
 
   return {
     plugins: [
+      dominiosNoHtmlPlugin,
       react(),
       vue({
         include: [/\.vue$/],
@@ -35,11 +55,11 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       fs: {
-        allow: [resolve(__dirname), bannerRoot],
+        allow: [resolve(__dirname), bannerRoot, resolve(__dirname, '../api/_lib')],
       },
       proxy: {
         '/api/fiscal': {
-          target: process.env.VITE_FISCAL_API_BASE || 'https://agilizapdv.app',
+          target: API_PRODUCAO,
           changeOrigin: true,
           secure: true,
         },
@@ -47,12 +67,12 @@ export default defineConfig(({ mode }) => {
         // então usa as da produção (mesmo banco). Sem isso o painel local entra sem token e telas protegidas
         // por empresa (ex.: lista de compras) pedem para entrar de novo.
         '/api/auth': {
-          target: process.env.VITE_FISCAL_API_BASE || 'https://agilizapdv.app',
+          target: API_PRODUCAO,
           changeOrigin: true,
           secure: true,
         },
         '/api/loja-online/segredos': {
-          target: process.env.VITE_FISCAL_API_BASE || 'https://agilizapdv.app',
+          target: API_PRODUCAO,
           changeOrigin: true,
           secure: true,
         },

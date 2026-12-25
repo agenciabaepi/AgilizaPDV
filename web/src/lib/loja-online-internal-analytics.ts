@@ -1,4 +1,5 @@
 import { readWebStoredSession } from './auth-session'
+import { getMainAppUrl } from './loja-online'
 
 const INTERNAL_FLAG_PREFIX = 'agiliza:loja-internal:'
 const INTERNAL_QUERY = 'agiliza_internal'
@@ -70,7 +71,7 @@ export function shouldSkipLojaOnlineAnalytics(empresaId: string | null | undefin
 
 export function appendLojaOnlineInternalQuery(url: string): string {
   try {
-    const u = new URL(url, typeof window !== 'undefined' ? window.location.origin : 'https://agilizapdv.app')
+    const u = new URL(url, typeof window !== 'undefined' ? window.location.origin : getMainAppUrl())
     u.searchParams.set(INTERNAL_QUERY, '1')
     // Se for URL absoluta externa, devolve completa; senão path+search+hash
     if (/^https?:\/\//i.test(url)) return u.toString()

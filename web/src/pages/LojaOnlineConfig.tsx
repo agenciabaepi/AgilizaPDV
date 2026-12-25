@@ -75,6 +75,7 @@ import {
   serializeLojaOnlineCategoriasCarrosselIds,
   type LojaOnlineCategoriasCarrossel,
 } from '../lib/loja-online'
+import { PLATFORM_OAUTH_DOMAIN } from '../../../api/_lib/plataforma-dominios'
 import type { CategoriaTreeNode } from '../vite-env'
 import { LojaOnlinePedidosAdmin } from './LojaOnlinePedidosAdmin'
 import { LojaOnlineClientesAdmin } from './LojaOnlineClientesAdmin'
@@ -2311,7 +2312,7 @@ export function LojaOnlineConfig() {
                       </div>
                       <p className="loja-online-hint">
                         Só funciona com o Secret correto do app. Callback cadastrado:{' '}
-                        <code>https://agilizapdv.app/api/loja-online/melhor-envio-callback</code>
+                        <code>{`https://${PLATFORM_OAUTH_DOMAIN}/api/loja-online/melhor-envio-callback`}</code>
                       </p>
                     </details>
                     <label className="loja-online-toggle">
