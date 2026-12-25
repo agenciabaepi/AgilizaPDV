@@ -317,7 +317,7 @@ export function LojaOnlineStoreShell({
         <p>{error ?? 'Verifique o endereço e tente novamente.'}</p>
         {errorAction ?? (
           <a href={getMainAppUrl('/')} className="loja-catalogo-back">
-            Voltar ao Agiliza PDV
+            Voltar ao Agiliza
           </a>
         )}
       </div>

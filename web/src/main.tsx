@@ -6,7 +6,7 @@ import {
 } from './lib/loja-online'
 import { applyLojaOnlineBrandBoot, peekLojaOnlineBrand } from './lib/loja-online-brand-boot'
 import { startLojaOnlineStoreBoot } from './lib/loja-online-boot'
-import { iniciarMetaPixel } from './lib/meta-pixel'
+import { aplicarEscolhaCookies } from './lib/consentimento-cookies'
 import { isErroDeArquivoAntigo, recarregarAposDeploy } from './lib/reload-apos-deploy'
 
 if (typeof window !== 'undefined') {
@@ -137,14 +137,23 @@ if (!rootEl) {
       import('./index.css').then(() => import('./styles/neo-theme.css')),
       import('./App'),
       import('./components/ErrorBoundary'),
-    ]).then(([api, , { default: App }, { ErrorBoundary }]) => {
+      import('./components/AvisoCookies'),
+    ]).then(([api, , { default: App }, { ErrorBoundary }, { AvisoCookies }]) => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       ;(window as any).electronAPI = api.webElectronAPI
-      return { ErrorBoundary, node: <App /> }
+      return {
+        ErrorBoundary,
+        node: (
+          <>
+            <App />
+            <AvisoCookies />
+          </>
+        ),
+      }
     })
 
-  // Pixel da Agiliza só no site e no painel; as vitrines usam o pixel de cada loja.
-  if (!isLojaRoute) iniciarMetaPixel()
+  // Pixel do Agiliza só no site e no painel, e só para quem aceitou os cookies; as vitrines usam o de cada loja.
+  if (!isLojaRoute) aplicarEscolhaCookies()
 
   const boot = isStorefrontHost
     ? bootStorefrontApp()

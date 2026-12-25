@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { SiteLink } from './SiteLink'
 import { handleLandingSectionClick, queueLandingScroll } from '../../lib/landing-scroll'
+import { reabrirAvisoCookies } from '../../lib/consentimento-cookies'
 import { isCleanUrlNavigation } from '../../lib/public-legal'
 
 function LandingFooterSectionLink({ sectionId, children }: { sectionId: string; children: ReactNode }) {
@@ -39,7 +40,7 @@ export function LandingSiteFooter() {
   return (
     <footer className="landing-section landing-section--footer">
       <div className="landing-inner landing-footer-inner">
-        <span className="landing-footer-brand">Agiliza PDV — sistema web para varejo</span>
+        <span className="landing-footer-brand">Agiliza — sistema web para varejo</span>
         <div className="landing-footer-links">
           <LandingFooterSectionLink sectionId="planos">Planos</LandingFooterSectionLink>
           <SiteLink to="/quem-somos" className="landing-footer-link">
@@ -55,6 +56,9 @@ export function LandingSiteFooter() {
           <a href="/termos-servico" className="landing-footer-link">
             Termos de serviço
           </a>
+          <button type="button" className="landing-footer-link landing-footer-link--botao" onClick={reabrirAvisoCookies}>
+            Preferências de cookies
+          </button>
           <SiteLink to="/cadastro" className="landing-footer-link">
             Criar conta
           </SiteLink>

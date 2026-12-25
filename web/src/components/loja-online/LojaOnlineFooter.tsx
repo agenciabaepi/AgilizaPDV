@@ -326,7 +326,7 @@ export function LojaOnlineFooter() {
               className="loja-joog-footer-badge"
             >
               <span>Feito com</span>
-              <strong>Agiliza PDV</strong>
+              <strong>Agiliza</strong>
             </a>
           </div>
         </div>

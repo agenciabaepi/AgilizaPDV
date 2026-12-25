@@ -169,7 +169,7 @@ export function cupomNaoFiscalBlocos(d: VendaDetalhes, empresaInfo?: CupomEmpres
   b.push(divisor())
   b.push(centro('Obrigado pela preferência!', { negrito: true }))
   b.push(centro('Este comprovante não substitui a Nota Fiscal Eletrônica quando exigida por lei.'))
-  b.push({ t: 'pular', n: 1 }, centro('Agiliza PDV'))
+  b.push({ t: 'pular', n: 1 }, centro('Agiliza'))
   return { blocos: b, copias: prazo ? 2 : 1 }
 }
 
@@ -228,7 +228,7 @@ export function nfceCupomBlocos(
     }
   }
   b.push(...cashbackBlocos(d))
-  b.push(divisor(), centro('powered by Agiliza PDV'))
+  b.push(divisor(), centro('powered by Agiliza'))
   return { blocos: b }
 }
 

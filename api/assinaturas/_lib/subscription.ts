@@ -400,7 +400,7 @@ export async function createCheckout(empresaId: string, planoId?: PlanoId): Prom
   const customerId = await ensureAsaasCustomer(row, ctx)
   const valor = plan.valor
   const today = formatDateYmd(new Date())
-  const paymentDescription = `Agiliza PDV — Plano ${plan.nome}`
+  const paymentDescription = `Agiliza — Plano ${plan.nome}`
 
   let payment: AsaasPayment | null = null
 

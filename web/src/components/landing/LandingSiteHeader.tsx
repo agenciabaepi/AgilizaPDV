@@ -53,10 +53,10 @@ export function LandingSiteHeader({ onHero = false }: LandingSiteHeaderProps) {
       className={`landing-section landing-section--nav${navSolid ? ' landing-section--nav--solid' : onHero ? ' landing-section--nav--on-hero' : ' landing-section--nav--solid'}`}
     >
       <div className="landing-inner landing-nav">
-        <SiteLink to="/" className="landing-nav-brand" aria-label="Agiliza PDV — início">
+        <SiteLink to="/" className="landing-nav-brand" aria-label="Agiliza — início">
           <img
             src={transparent ? logoAgilizaWhite : logoAgiliza}
-            alt="Agiliza PDV"
+            alt="Agiliza"
             className="landing-logo"
             width={148}
             height={62}

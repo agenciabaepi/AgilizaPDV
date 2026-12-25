@@ -276,7 +276,7 @@ function getPageTitle(pathname: string): string {
   const directTab = tabs.find((tab) => tab.path === pathname)
   if (directTab) return directTab.label
   const tab = tabs.find((t) => t.id === getTabFromPath(pathname))
-  return tab?.label ?? 'Agiliza PDV'
+  return tab?.label ?? 'Agiliza'
 }
 
 const bottomNavDefs: { id: TabId | 'menu'; label: string; icon: React.ReactNode; path?: string; modulo?: ModuloId; action?: 'menu' }[] = [
@@ -696,7 +696,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
           <div className="app-sidebar-footer">
             <div className="app-sidebar-system">
-              <img src={logoAgiliza} alt="Agiliza PDV" className="app-sidebar-system-logo" />
+              <img src={logoAgiliza} alt="Agiliza" className="app-sidebar-system-logo" />
             </div>
           </div>
         </aside>

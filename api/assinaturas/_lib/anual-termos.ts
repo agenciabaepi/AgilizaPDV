@@ -19,7 +19,7 @@ function formatarCnpj(cnpj: string | null): string {
 
 export function dadosContratada(): { razaoSocial: string; cnpj: string } {
   return {
-    razaoSocial: process.env.AGILIZA_RAZAO_SOCIAL?.trim() || 'Agiliza PDV',
+    razaoSocial: process.env.AGILIZA_RAZAO_SOCIAL?.trim() || 'Agiliza',
     cnpj: process.env.AGILIZA_CNPJ?.trim() || '',
   }
 }

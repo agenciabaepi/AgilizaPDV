@@ -308,7 +308,7 @@ export async function criarCheckoutAnual(input: {
     const base = {
       customer,
       dueDate: vencimento,
-      description: `Agiliza PDV — Plano ${plano.nome} anual (12 meses)`,
+      description: `Agiliza — Plano ${plano.nome} anual (12 meses)`,
       externalReference: `${REF_CONTRATO}${id}`,
     }
     payment =
@@ -653,7 +653,7 @@ export async function encerrarContrato(
         billingType: 'PIX',
         value: calculo.valorACobrar,
         dueDate: dataSaoPaulo(addDays(new Date(), DIAS_VENCIMENTO_MULTA)),
-        description: `Agiliza PDV — Encerramento antecipado do plano ${c.plano_nome} anual`,
+        description: `Agiliza — Encerramento antecipado do plano ${c.plano_nome} anual`,
         externalReference: `${REF_MULTA}${c.id}`,
       })
       multaUrl = p.invoiceUrl ?? null

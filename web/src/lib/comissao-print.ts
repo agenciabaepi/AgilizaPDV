@@ -183,7 +183,7 @@ export function comissaoRelatorioToHtml(relatorio: ComissaoRelatorio, geradoEm: 
   </table>
 
   <div class="footer">
-    Agiliza PDV — Relatório de comissões
+    Agiliza — Relatório de comissões
   </div>
 </body>
 </html>`

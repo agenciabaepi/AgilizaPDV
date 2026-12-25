@@ -140,7 +140,7 @@ export function LandingPage() {
           <div className="landing-hero-visual">
             <img
               src={heroVisual}
-              alt="Lojista usando o Agiliza PDV no balcão com interface de finalização de venda"
+              alt="Lojista usando o Agiliza no balcão com interface de finalização de venda"
               className="landing-hero-collage"
               width={574}
               height={653}
@@ -328,7 +328,7 @@ export function LandingPage() {
         <div className="landing-testimonials-inner">
           <div className="landing-testimonials-head">
             <h2 className="landing-testimonials-title" id="landing-testimonials-title">
-              Lojistas que simplificaram a operação com o Agiliza PDV.{' '}
+              Lojistas que simplificaram a operação com o Agiliza.{' '}
               <span className="landing-testimonials-title-accent">Só falta você!</span>
             </h2>
             <div className="landing-testimonials-nav" aria-label="Navegar depoimentos">
@@ -479,7 +479,7 @@ export function LandingPage() {
             <article className="landing-faq-item">
               <h3>Preciso instalar algum programa?</h3>
               <p>
-                Não. O Agiliza PDV é 100% web — basta acessar pelo navegador com login e senha. Funciona em
+                Não. O Agiliza é 100% web — basta acessar pelo navegador com login e senha. Funciona em
                 Windows, Mac e tablets compatíveis.
               </p>
             </article>

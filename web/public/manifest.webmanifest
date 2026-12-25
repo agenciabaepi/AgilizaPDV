@@ -1,7 +1,7 @@
 {
   "name": "Loja online",
   "short_name": "Loja",
-  "description": "Compre na loja online Agiliza PDV",
+  "description": "Compre na loja online Agiliza",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",

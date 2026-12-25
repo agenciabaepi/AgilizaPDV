@@ -62,7 +62,7 @@ export function openapi(origem: string) {
   return {
     openapi: '3.1.0',
     info: {
-      title: 'API AgilizaPDV',
+      title: 'API Agiliza',
       version: '1.0.0',
       description: 'Consulta de vendas, produtos, estoque e financeiro da loja. Alterações (produtos, estoque, categorias e fornecedores) exigem chave com permissão de escrita.',
     },

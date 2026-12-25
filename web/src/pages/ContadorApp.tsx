@@ -115,7 +115,7 @@ export function ContadorApp() {
               <li><span><ShieldCheck size={18} /></span>Acesso seguro: só enxerga os XMLs, mais nada</li>
             </ul>
           </div>
-          <small>© Agiliza PDV</small>
+          <small>© Agiliza</small>
         </aside>
         <main className="ctl-form-side">
           <form className="ctl-card" onSubmit={entrar}>
