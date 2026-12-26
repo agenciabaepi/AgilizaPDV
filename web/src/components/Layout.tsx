@@ -32,11 +32,13 @@ import {
   Printer,
   Plug,
   ListChecks,
+  Wrench,
 } from 'lucide-react'
 import { IconeWhatsApp, SuporteWhatsApp } from './SuporteWhatsApp'
 import { SUPORTE_WHATSAPP_URL } from '../lib/suporte'
 import { useAuth } from '../hooks/useAuth'
 import { useSubscription } from '../hooks/useSubscription'
+import { useOsModulo } from '../hooks/useOsModulo'
 import { useIsMobile } from '../hooks/useMediaQuery'
 import { useEmpresaTheme } from '../hooks/useEmpresaTheme'
 import { useLojaOnlinePedidosPendentes } from '../hooks/useLojaOnlinePedidosPendentes'
@@ -48,7 +50,7 @@ import { prefetchProdutosCatalogo } from '../lib/web-electron-api'
 import { getLojaOnlineAdminPageTitle } from '../lib/loja-online-admin-nav'
 import { lockDocumentScroll, unlockDocumentScroll } from '../lib/scroll-lock'
 
-type TabId = 'inicio' | 'cadastro' | 'movimentacao' | 'financeiro' | 'pdv' | 'configuracoes' | 'loja-online'
+type TabId = 'inicio' | 'cadastro' | 'movimentacao' | 'financeiro' | 'pdv' | 'configuracoes' | 'loja-online' | 'ordens-servico'
 
 const PATH_TO_MODULO: Record<string, ModuloId> = {
   '/configuracoes-loja': 'configuracoes',
@@ -56,6 +58,7 @@ const PATH_TO_MODULO: Record<string, ModuloId> = {
   '/configuracoes-loja/impressoras': 'configuracoes',
   '/configuracoes-loja/api': 'configuracoes',
   '/configuracoes-loja/contador': 'configuracoes',
+  '/configuracoes-loja/ordens-servico': 'configuracoes',
   '/assinatura': 'configuracoes',
   '/loja-online': 'loja_online',
   '/loja-online/capas': 'capa_personalizada',
@@ -108,6 +111,7 @@ const MODULO_TO_PATH: Record<ModuloId, string> = {
   comissoes: '/financeiro/comissoes',
   demonstrativos: '/financeiro/demonstrativos',
   pdv: '/pdv',
+  ordens_servico: '/ordens-servico',
   loja_online: '/loja-online',
   configuracoes: '/configuracoes-loja',
   capa_personalizada: '/loja-online/capas',
@@ -116,6 +120,7 @@ const MODULO_TO_PATH: Record<ModuloId, string> = {
 const MODULO_PRIORITY: ModuloId[] = [
   'dashboard',
   'pdv',
+  'ordens_servico',
   'caixa',
   'vendas',
   'comissoes',
@@ -141,6 +146,7 @@ const MODULO_PRIORITY: ModuloId[] = [
 const tabs: { id: TabId; label: string; icon: React.ReactNode; path?: string; modulos: ModuloId[]; adminOnly?: boolean; shortcut?: string }[] = [
   { id: 'inicio', label: 'Início', icon: <Home size={20} strokeWidth={1.75} />, modulos: ['dashboard'], shortcut: 'F1' },
   { id: 'pdv', label: 'PDV', icon: <ShoppingCart size={20} strokeWidth={1.75} />, path: '/pdv', modulos: ['pdv'], shortcut: 'F2' },
+  { id: 'ordens-servico', label: 'Ordens de serviço', icon: <Wrench size={20} strokeWidth={1.75} />, path: '/ordens-servico', modulos: ['ordens_servico'] },
   { id: 'cadastro', label: 'Cadastro', icon: <ClipboardList size={20} strokeWidth={1.75} />, modulos: ['produtos', 'etiquetas', 'categorias', 'marcas', 'clientes', 'fornecedores', 'usuarios'], shortcut: 'F3' },
   { id: 'movimentacao', label: 'Movimentação', icon: <ArrowRightLeft size={20} strokeWidth={1.75} />, modulos: ['estoque', 'caixa'], shortcut: 'F4' },
   { id: 'financeiro', label: 'Financeiro', icon: <Landmark size={20} strokeWidth={1.75} />, modulos: ['vendas', 'nfce', 'nfe', 'fluxo_caixa', 'contas_pagar', 'contas_receber', 'cashback', 'comissoes', 'demonstrativos'], shortcut: 'F5' },
@@ -157,9 +163,13 @@ const ribbonItems: Record<Exclude<TabId, 'pdv'>, { path: string; label: string; 
     { path: '/configuracoes-loja', label: 'Dados da loja', icon: <Settings size={20} strokeWidth={1.75} />, modulo: 'configuracoes', adminOnly: true },
     { path: '/configuracoes-loja/notas-fiscais', label: 'Notas fiscais', icon: <FileCheck size={20} strokeWidth={1.75} />, modulo: 'configuracoes', adminOnly: true },
     { path: '/configuracoes-loja/impressoras', label: 'Impressoras', icon: <Printer size={20} strokeWidth={1.75} />, modulo: 'configuracoes', adminOnly: true },
+    { path: '/configuracoes-loja/ordens-servico', label: 'Ordens de serviço', icon: <Wrench size={20} strokeWidth={1.75} />, modulo: 'configuracoes', adminOnly: true },
     { path: '/configuracoes-loja/contador', label: 'Contador', icon: <Users size={20} strokeWidth={1.75} />, modulo: 'configuracoes', adminOnly: true },
     { path: '/configuracoes-loja/api', label: 'API', icon: <Plug size={20} strokeWidth={1.75} />, modulo: 'configuracoes', adminOnly: true },
     { path: '/assinatura', label: 'Assinatura', icon: <CreditCard size={20} strokeWidth={1.75} />, modulo: 'configuracoes', adminOnly: true },
+  ],
+  'ordens-servico': [
+    { path: '/ordens-servico', label: 'Ordens de serviço', icon: <Wrench size={20} strokeWidth={1.75} />, modulo: 'ordens_servico' },
   ],
   'loja-online': [
     { path: '/loja-online/dashboard', label: 'Loja online', icon: <Store size={20} strokeWidth={1.75} />, modulo: 'loja_online', adminOnly: true },
@@ -227,12 +237,14 @@ function resolveModuloFromPath(pathname: string): ModuloId | undefined {
   if (PATH_TO_MODULO[pathname]) return PATH_TO_MODULO[pathname]
   if (pathname.startsWith('/produtos/')) return 'produtos'
   if (pathname.startsWith('/loja-online')) return 'loja_online'
+  if (pathname.startsWith('/ordens-servico')) return 'ordens_servico'
   if (pathname.startsWith('/configuracoes-loja') || pathname === '/assinatura') return 'configuracoes'
   return undefined
 }
 
 function getTabFromPath(pathname: string): TabId {
   if (pathname === '/pdv') return 'pdv'
+  if (pathname.startsWith('/ordens-servico')) return 'ordens-servico'
   if (pathname === '/loja-online' || pathname.startsWith('/loja-online/')) return 'loja-online'
   if (pathname === '/configuracoes-loja' || pathname.startsWith('/configuracoes-loja/')) return 'configuracoes'
   if (pathname === '/assinatura') return 'configuracoes'
@@ -261,6 +273,7 @@ function isSubItemActive(pathname: string, itemPath: string): boolean {
   if (itemPath === '/produtos' && pathname.startsWith('/produtos')) return true
   if (itemPath === '/categorias' && pathname.startsWith('/categorias')) return true
   if (itemPath === '/marcas' && pathname.startsWith('/marcas')) return true
+  if (itemPath === '/ordens-servico' && pathname.startsWith('/ordens-servico')) return true
   return false
 }
 
@@ -335,8 +348,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const userModulos = userModulosJson != null && userModulosJson !== '' ? parseModulos(userModulosJson) : null
   const empresaModulos = empresaConfig ? parseModulos(empresaConfig.modulos_json) : null
   const modulos = userModulos ?? empresaModulos
+  // OS só aparece se o admin ligou o módulo na loja; depois vale a permissão do usuário.
+  const { ativo: osAtivo } = useOsModulo(empresaId)
+  const usuarioPodeOs =
+    (!!session && 'role' in session && session.role?.toLowerCase() === 'admin') || !userModulos || userModulos.ordens_servico
   const moduloEnabled = (id: ModuloId) => {
     if (id === 'dashboard') return true
+    if (id === 'ordens_servico') return osAtivo && usuarioPodeOs
     if (!modulos) return true
     if (id === 'capa_personalizada') {
       return isCapaPersonalizadaAtiva(empresaId, empresaConfig?.modulos_json ?? null)
@@ -471,7 +489,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
   const visibleTabs = (modulos
     ? tabs.filter((tab) => tab.modulos.some((m) => moduloEnabled(m)))
-    : tabs
+    : tabs.filter((tab) => tab.id !== 'ordens-servico' || moduloEnabled('ordens_servico'))
   )
     .filter((tab) => tab.id !== 'loja-online' || planFeatures.lojaOnline)
     .filter((tab) => !tab.adminOnly || isAdmin)
@@ -505,12 +523,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
   const currentModulo = resolveModuloFromPath(location.pathname)
   useEffect(() => {
-    if (currentModulo && currentModulo !== 'dashboard' && modulos && modulos[currentModulo] === false) {
+    // Módulo de OS desligado: a própria tela explica como ativar; aqui só barra quem não tem permissão.
+    const semPermissao = currentModulo === 'ordens_servico' ? !usuarioPodeOs : modulos?.[currentModulo ?? 'dashboard'] === false
+    if (currentModulo && currentModulo !== 'dashboard' && semPermissao) {
       if (location.pathname !== firstAllowedPath) {
         navigate(firstAllowedPath, { replace: true })
       }
     }
-  }, [currentModulo, modulos, navigate, location.pathname, firstAllowedPath])
+  }, [currentModulo, modulos, usuarioPodeOs, navigate, location.pathname, firstAllowedPath])
 
   const handleLogout = async () => {
     await logout()
