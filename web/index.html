@@ -79,7 +79,11 @@
             var pm = path.match(/^\/loja\/([^/?#]+)/)
             if (pm && pm[1]) slug = decodeURIComponent(pm[1])
           }
-          if (!slug && !custom) return
+          if (!slug && !custom) {
+            var h = location.hash || ''
+            window.__ABRIR_LANDING__ = location.pathname === '/' && (h === '' || h === '#/' || h === '#')
+            return
+          }
 
           document.documentElement.classList.add('loja-boot')
           try {
@@ -163,6 +167,19 @@
   </head>
   <body>
     <div id="root"></div>
+    <!-- Topo da landing, montado no build por vite.config.ts. -->
+    <template id="landing-topo"><style>/*__LANDING_CSS__*/</style>__LANDING_TOPO__</template>
+    <script>
+      (function () {
+        try {
+          if (!window.__ABRIR_LANDING__) return
+          var root = document.getElementById('root')
+          root.appendChild(document.getElementById('landing-topo').content.cloneNode(true))
+          // Clique antes de o app carregar: o Lead sai assim que ele abrir (main.tsx).
+          root.querySelector('[data-lead]').addEventListener('click', function () { window.__LEAD_PENDENTE__ = true })
+        } catch (e) {}
+      })()
+    </script>
     <script>
       (function () {
         try {

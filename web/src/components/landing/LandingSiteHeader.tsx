@@ -64,6 +64,7 @@ export function LandingSiteHeader({ onHero = false }: LandingSiteHeaderProps) {
         </SiteLink>
         <div className="landing-nav-end">
           <nav className="landing-nav-links" aria-label="Navegação principal">
+            <LandingNavSectionLink sectionId="funcionalidades">Funcionalidades</LandingNavSectionLink>
             <LandingNavSectionLink sectionId="planos">Planos</LandingNavSectionLink>
             <SiteLink to="/quem-somos" className="landing-nav-link">
               Quem somos

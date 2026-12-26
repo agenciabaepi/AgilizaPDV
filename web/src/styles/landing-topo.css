@@ -1,0 +1,100 @@
+/* Topo da landing. Também vai embutido no index.html (vite.config.ts) para a página abrir já desenhada. */
+.lp-topo {
+  padding: calc(env(safe-area-inset-top, 0px) + 116px) 0 72px;
+  background: linear-gradient(180deg, #eaf2ff 0%, #f6faff 58%, #fff 100%);
+  color: #0f172a;
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+.lp-topo *, .lp-topo *::before { box-sizing: border-box; }
+.lp-topo__grade {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+  align-items: center;
+  gap: 56px;
+  width: min(1200px, 100% - 48px);
+  margin: 0 auto;
+}
+.lp-topo h1 {
+  margin: 0;
+  font-size: clamp(2.125rem, 3.9vw, 3.375rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.lp-topo__sub {
+  margin: 20px 0 0;
+  max-width: 34em;
+  font-size: clamp(1.0625rem, 1.4vw, 1.25rem);
+  line-height: 1.55;
+  color: #475569;
+}
+.lp-acoes { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+.lp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 0 26px;
+  border: 1.5px solid #1763eb;
+  border-radius: 12px;
+  background: #1763eb;
+  color: #fff;
+  font: 600 1rem/1.2 'Inter', system-ui, sans-serif;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.lp-btn:hover { background: #0f51c9; border-color: #0f51c9; }
+.lp-btn:focus-visible { outline: 3px solid #93bbfd; outline-offset: 2px; }
+.lp-btn--claro { background: #fff; color: #1763eb; border-color: #bfd4fa; }
+.lp-btn--claro:hover { background: #f1f6ff; border-color: #1763eb; }
+.lp-nota { margin: 16px 0 0; font-size: 0.9375rem; color: #475569; }
+.lp-topo__visual { position: relative; padding-bottom: 36px; }
+.lp-janela {
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid #d5e1f5;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 30px 60px -24px rgba(15, 52, 120, 0.38);
+}
+.lp-janela img { display: block; width: 100%; height: auto; }
+.lp-topo__pdv {
+  position: absolute;
+  right: -18px;
+  bottom: 0;
+  width: 36%;
+  height: auto;
+  border: 1px solid #d5e1f5;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 20px 40px -16px rgba(15, 52, 120, 0.45);
+}
+@media (max-width: 960px) {
+  .lp-topo { padding: calc(env(safe-area-inset-top, 0px) + 104px) 0 48px; }
+  .lp-topo__grade { grid-template-columns: minmax(0, 1fr); gap: 40px; width: calc(100% - 40px); }
+  .lp-topo__pdv { right: -6px; }
+}
+@media (max-width: 520px) {
+  .lp-acoes .lp-btn { width: 100%; }
+}
+/* Só na abertura, antes do React */
+.lp-abertura-barra {
+  position: fixed;
+  z-index: 30;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  height: 72px;
+  padding: 0 max(24px, calc((100% - 1200px) / 2));
+  background: #fff;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+}
+.lp-abertura-fundo { height: 100vh; background: #fff; }
+@media (max-width: 960px) { .lp-abertura-barra { padding: 0 20px; } }
+.lp-abertura-barra img { width: 115px; height: 48px; }

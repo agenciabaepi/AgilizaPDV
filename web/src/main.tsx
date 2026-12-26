@@ -7,7 +7,16 @@ import {
 import { applyLojaOnlineBrandBoot, peekLojaOnlineBrand } from './lib/loja-online-brand-boot'
 import { startLojaOnlineStoreBoot } from './lib/loja-online-boot'
 import { aplicarEscolhaCookies } from './lib/consentimento-cookies'
+import { rastrearLead } from './lib/meta-pixel'
 import { isErroDeArquivoAntigo, recarregarAposDeploy } from './lib/reload-apos-deploy'
+
+declare global {
+  interface Window {
+    /** Definidos pelo script do index.html. */
+    __ABRIR_LANDING__?: boolean
+    __LEAD_PENDENTE__?: boolean
+  }
+}
 
 if (typeof window !== 'undefined') {
   window.addEventListener('vite:preloadError', (event) => {
@@ -83,7 +92,8 @@ if (!rootEl) {
     startLojaOnlineStoreBoot({ slug: brandSlug, hostname: customDomain })
     paintLojaBootShell(rootEl, storeBrand, brandSlug || hostname || 'Loja online')
   } else {
-    rootEl.innerHTML = ''
+    // Na landing, o topo que veio no index.html fica na tela até o React desenhar por cima.
+    if (!window.__ABRIR_LANDING__) rootEl.innerHTML = ''
   }
 
   const root = ReactDOM.createRoot(rootEl)
@@ -154,6 +164,7 @@ if (!rootEl) {
 
   // Pixel do Agiliza só no site e no painel, e só para quem aceitou os cookies; as vitrines usam o de cada loja.
   if (!isLojaRoute) aplicarEscolhaCookies()
+  if (window.__LEAD_PENDENTE__) rastrearLead()
 
   const boot = isStorefrontHost
     ? bootStorefrontApp()

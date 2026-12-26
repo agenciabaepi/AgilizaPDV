@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ExternalLink } from 'lucide-react'
+import { LOJA_DEMONSTRACAO } from '../../config/landing'
 import neocaseDesktop from '../../imagens/lojas/neocase-desktop.webp'
 import neocaseCelular from '../../imagens/lojas/neocase-celular.webp'
 import donapetalaDesktop from '../../imagens/lojas/donapetala-desktop.webp'
@@ -25,8 +26,8 @@ const LOJAS: LojaExemplo[] = [
     nome: 'Dona Pétala',
     ramo: 'Acessórios',
     cor: '#c93d6b',
-    endereco: 'agilizapdv.app/loja/donapetala',
-    link: 'https://agilizapdv.app/#/loja/donapetala',
+    endereco: 'Loja de demonstração',
+    link: LOJA_DEMONSTRACAO,
     desktop: donapetalaDesktop,
     celular: donapetalaCelular,
   },
@@ -84,6 +85,11 @@ export function VitrineLojas() {
               </button>
             ))}
           </div>
+          <a href={LOJA_DEMONSTRACAO} target="_blank" rel="noreferrer" className="lp-btn lp-btn--claro lp-demo">
+            Abrir loja de demonstração
+            <ExternalLink size={16} aria-hidden="true" />
+            <span className="sr-only">(abre em nova aba)</span>
+          </a>
         </div>
 
         <div className="landing-promo-visual">
