@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { useAuth } from './useAuth'
 import { fetchAssinaturaStatus } from '../lib/assinatura-api'
 import { loadAssinaturaStatus } from '../lib/assinatura-status'
+import { PLANOS } from '../lib/planos'
 import { definirSomenteLeitura } from '../lib/somente-leitura'
 import type { AssinaturaPublicStatus } from '../vite-env'
 
@@ -45,7 +46,7 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
         bloqueado: false,
         plano: 'ultra',
         planoNome: 'Ultra',
-        valorMensal: 249.9,
+        valorMensal: PLANOS.ultra.valor,
         notasFiscais: true,
         lojaOnline: true,
         trialFim: null,

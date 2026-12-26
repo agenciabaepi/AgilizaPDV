@@ -11,6 +11,10 @@ export type PlanoDef = {
   recursos: string[]
 }
 
+/**
+ * Valores usados até a tabela saas_planos carregar (ou se ela falhar). Ao mudar um preço no painel SaaS,
+ * mude também aqui e em api/assinaturas/_lib/planos.ts: senão o preço antigo aparece por um instante no site.
+ */
 export const PLANOS: Record<PlanoId, PlanoDef> = {
   basic: {
     id: 'basic',
@@ -29,7 +33,7 @@ export const PLANOS: Record<PlanoId, PlanoDef> = {
   pro: {
     id: 'pro',
     nome: 'Pro',
-    valor: 189.9,
+    valor: 149.9,
     descricao: 'Tudo do Basic com emissão fiscal integrada.',
     notasFiscais: true,
     lojaOnline: false,
@@ -43,7 +47,7 @@ export const PLANOS: Record<PlanoId, PlanoDef> = {
   ultra: {
     id: 'ultra',
     nome: 'Ultra',
-    valor: 249.9,
+    valor: 297,
     descricao: 'Pacote completo com loja virtual.',
     notasFiscais: true,
     lojaOnline: true,
