@@ -2,6 +2,9 @@
 appId: com.agiliza.pdv
 productName: Agiliza PDV
 directories:
+  # A pasta app/ é o app de celular (Expo). Sem isto o electron-builder a usa como raiz
+  # do programa Windows e o build falha ("expo-router/entry does not exist").
+  app: .
   output: release/${version}
 publish:
   provider: github
