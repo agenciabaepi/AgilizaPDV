@@ -82,6 +82,29 @@
 .lp-link:hover { text-decoration: underline; }
 .lp-planos__obs { max-width: 46em; margin: 28px auto 0; font-size: 0.9375rem; line-height: 1.5; text-align: center; color: #475569; }
 
+/* Compare os planos */
+.lp-comparar { max-width: 960px; margin: 72px auto 0; }
+.lp-comparar h3 { margin: 0 0 28px; font-size: clamp(1.5rem, 2.4vw, 2rem); font-weight: 700; letter-spacing: -0.02em; text-align: center; }
+.lp-comparar table { width: 100%; overflow: hidden; border: 1px solid #dbe5f5; border-radius: 18px; border-spacing: 0; border-collapse: separate; background: #fff; table-layout: fixed; }
+.lp-comparar th, .lp-comparar td { padding: 14px 12px; border-bottom: 1px solid #e9eff9; font-size: 1rem; line-height: 1.4; text-align: center; vertical-align: middle; }
+.lp-comparar tbody:last-child tr:last-child > * { border-bottom: 0; }
+.lp-comparar tr > th:first-child { width: 43%; padding-left: 24px; font-weight: 500; text-align: left; }
+.lp-comparar thead th { padding-block: 20px; font-size: 1.125rem; font-weight: 700; }
+.lp-comparar thead th:first-child { font-size: 0.9375rem; color: #475569; }
+.lp-comparar thead small { display: block; margin-top: 4px; font-size: 0.875rem; font-weight: 500; color: #475569; }
+.lp-comparar .is-atual { background: #f1f6ff; }
+.lp-comparar thead .is-atual { color: #1763eb; }
+.lp-comparar .plano-detalhe__linha-grupo th { padding-block: 22px 10px; font-size: 0.9375rem; font-weight: 700; color: #1763eb; }
+.lp-comparar svg { display: inline-block; vertical-align: middle; color: #1763eb; }
+.lp-comparar svg.is-ausente { color: #94a3b8; }
+@media (max-width: 600px) {
+  .lp-comparar { margin-top: 56px; }
+  .lp-comparar th, .lp-comparar td { padding: 12px 4px; font-size: 0.9375rem; }
+  .lp-comparar tr > th:first-child { width: 40%; padding-left: 14px; }
+  .lp-comparar thead th { font-size: 1rem; }
+  .lp-comparar thead small { font-size: 0.75rem; }
+}
+
 .lp-faq { margin-top: 40px; border-top: 1px solid #dbe5f5; }
 .lp-faq details { border-bottom: 1px solid #dbe5f5; }
 .lp-faq summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px 4px; font-size: 1.0625rem; font-weight: 600; cursor: pointer; list-style: none; }

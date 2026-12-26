@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
-import { Check, Minus, X, ZoomIn } from 'lucide-react'
+import { Check, X, ZoomIn } from 'lucide-react'
 import { LandingSiteHeader } from '../components/landing/LandingSiteHeader'
 import { LandingSiteFooter } from '../components/landing/LandingSiteFooter'
+import { TabelaComparativa } from '../components/landing/TabelaComparativa'
 import { SuporteWhatsApp } from '../components/SuporteWhatsApp'
 import { PrecoPlano, SeletorFormato, type FormatoPlano } from '../components/assinatura/FormatoPlano'
 import { usePlanos } from '../hooks/usePlanos'
 import type { PlanoId } from '../lib/planos'
-import { COMPARATIVO, RECURSOS_POR_PLANO, type PrintSistema, type RecursoDetalhado } from '../lib/planos-detalhes'
+import { RECURSOS_POR_PLANO, type PrintSistema, type RecursoDetalhado } from '../lib/planos-detalhes'
 import './PlanoDetalhePage.css'
 
 /** Planos cujos recursos entram em cada plano, do mais específico ao mais básico. */
@@ -128,44 +129,7 @@ export function PlanoDetalhePage() {
       <section className="landing-section plano-detalhe__comparativo">
         <div className="landing-inner">
           <h2 className="landing-section-title">Compare os planos</h2>
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Recurso</th>
-                {planosList.map((p) => (
-                  <th key={p.id} scope="col" className={p.id === plano.id ? 'is-atual' : undefined}>
-                    {p.nome}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            {COMPARATIVO.map((g) => (
-              <tbody key={g.grupo}>
-                <tr className="plano-detalhe__linha-grupo">
-                  <th scope="rowgroup" colSpan={planosList.length + 1}>
-                    {g.grupo}
-                  </th>
-                </tr>
-                {g.linhas.map((l) => (
-                  <tr key={l.nome}>
-                    <th scope="row">{l.nome}</th>
-                    {planosList.map((p) => {
-                      const tem = l.planos.includes(p.id)
-                      return (
-                        <td key={p.id} className={p.id === plano.id ? 'is-atual' : undefined}>
-                          {tem ? (
-                            <Check size={18} strokeWidth={2.5} role="img" aria-label="Incluído" />
-                          ) : (
-                            <Minus size={18} role="img" aria-label="Não incluído" className="is-ausente" />
-                          )}
-                        </td>
-                      )
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            ))}
-          </table>
+          <TabelaComparativa planos={planosList} realce={plano.id} />
           <div className="plano-detalhe__acoes">
             <Link to="/cadastro" className="btn btn--primary btn--lg">
               Criar conta grátis
