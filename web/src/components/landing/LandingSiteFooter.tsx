@@ -5,6 +5,10 @@ import { handleLandingSectionClick, queueLandingScroll } from '../../lib/landing
 import { reabrirAvisoCookies } from '../../lib/consentimento-cookies'
 import { isCleanUrlNavigation } from '../../lib/public-legal'
 
+// Mesmas variáveis dos termos do plano anual; entram no build (vite.config.ts).
+const RAZAO_SOCIAL = String(import.meta.env.AGILIZA_RAZAO_SOCIAL ?? '').trim()
+const CNPJ = String(import.meta.env.AGILIZA_CNPJ ?? '').trim()
+
 function LandingFooterSectionLink({ sectionId, children }: { sectionId: string; children: ReactNode }) {
   const { pathname } = useLocation()
   const isHome = pathname === '/' || pathname === ''
@@ -66,6 +70,10 @@ export function LandingSiteFooter() {
             Acessar sistema
           </SiteLink>
         </div>
+        <p className="landing-footer-empresa">
+          © {new Date().getFullYear()} {RAZAO_SOCIAL || 'Agiliza'}
+          {CNPJ && ` · CNPJ ${CNPJ}`} · Todos os direitos reservados
+        </p>
       </div>
     </footer>
   )

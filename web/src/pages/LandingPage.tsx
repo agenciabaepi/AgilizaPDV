@@ -1,114 +1,385 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import {
-  BarChart3,
-  Check,
-  CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
-  ClipboardList,
-  Cloud,
-  Gauge,
-  Globe,
-  ShieldCheck,
-  Store,
-  Users,
-  Zap,
-  type LucideIcon,
-} from 'lucide-react'
+import { Check, ChevronDown, ChevronRight, Play, Star } from 'lucide-react'
 import { LandingSectionLink, LandingSiteHeader } from '../components/landing/LandingSiteHeader'
 import { LandingSiteFooter } from '../components/landing/LandingSiteFooter'
 import { VitrineLojas } from '../components/landing/VitrineLojas'
+import { SeletorFormato, type FormatoPlano } from '../components/assinatura/FormatoPlano'
+import { SuporteWhatsApp } from '../components/SuporteWhatsApp'
+import {
+  DEPOIMENTOS,
+  DESTAQUES,
+  HERO,
+  HORARIO_SUPORTE,
+  NUMEROS,
+  VIDEO_YOUTUBE_ID,
+  type Depoimento,
+} from '../config/landing'
+import { usePlanos } from '../hooks/usePlanos'
 import { consumeLandingScroll, scrollToLandingSection } from '../lib/landing-scroll'
 import { rastrearLead } from '../lib/meta-pixel'
-import heroVisual from '../imagens/hero.svg'
-import video1 from '../videos/1.mp4'
-import video2 from '../videos/2.mp4'
-import { usePlanos } from '../hooks/usePlanos'
-import { PrecoPlano, SeletorFormato, type FormatoPlano } from '../components/assinatura/FormatoPlano'
-import { SuporteWhatsApp } from '../components/SuporteWhatsApp'
+import { precoAnual } from '../lib/plano-anual'
+import type { PlanoDef } from '../lib/planos'
+import { SUPORTE_WHATSAPP_URL } from '../lib/suporte'
+import pdv from '../imagens/sistema/pdv.webp'
+import estoque from '../imagens/sistema/estoque.webp'
+import demonstrativos from '../imagens/sistema/demonstrativos.webp'
+import nfce from '../imagens/sistema/nfce.webp'
+import '../styles/landing-topo.css'
+import '../styles/landing.css'
 
-const HERO_TAG = 'VAREJO'
-const HERO_TITLE = 'Sistema para loja que destaca seu negócio no varejo'
-const HERO_SUBTITLE =
-  'O essencial é centralizar sua operação e vender mais. Aqui você tem PDV web, gestão completa e loja online integrada.'
+const brl = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 
-const LANDING_CAROUSEL_ITEMS: {
-  icon: LucideIcon
-  title: string
-  description: string
-}[] = [
+const FUNCIONALIDADES: { id: string; area: string; titulo: string; texto: string; itens: string[]; tela: string; alt: string }[] = [
   {
-    icon: ClipboardList,
-    title: 'Ordens de compra',
-    description:
-      'Simplifique a gestão de compras criando e enviando ordens diretamente aos fornecedores, garantindo previsibilidade no estoque.',
+    id: 'pdv',
+    area: 'PDV',
+    titulo: 'Atenda rápido, mesmo com fila no caixa',
+    texto: 'Passe o produto, receba e pronto. Cada venda já baixa o estoque e entra no caixa.',
+    itens: ['Leitor de código de barras e busca por nome', 'Pix, cartão, dinheiro e venda a prazo', 'Abertura, sangria e fechamento de caixa'],
+    tela: pdv,
+    alt: 'Tela do PDV com itens da venda, total e botão de finalizar compra',
   },
   {
-    icon: Users,
-    title: 'Relação com clientes',
-    description:
-      'Acompanhe o histórico de compras e mantenha uma base organizada para um relacionamento pós-venda eficiente.',
+    id: 'estoque',
+    area: 'Estoque',
+    titulo: 'Saiba o que está acabando antes do cliente pedir',
+    texto: 'Entradas e saídas ficam registradas, e o sistema avisa quando um produto chega ao mínimo.',
+    itens: ['Aviso de estoque baixo e lista de compras', 'Produtos com foto, categoria e variações', 'Impressão de etiquetas'],
+    tela: estoque,
+    alt: 'Tela de estoque com entradas, saídas e movimentações do mês',
   },
   {
-    icon: BarChart3,
-    title: 'Fluxo de caixa',
-    description:
-      'Contas a receber e a pagar atualizadas com as vendas do PDV, garantindo uma gestão financeira mais previsível.',
+    id: 'financeiro',
+    area: 'Financeiro',
+    titulo: 'Descubra se a loja deu lucro, sem abrir planilha',
+    texto: 'As vendas alimentam o financeiro. Você lança as despesas e vê o resultado do mês.',
+    itens: ['Contas a pagar e a receber', 'Fluxo de caixa mensal', 'DRE e custo das vendas'],
+    tela: demonstrativos,
+    alt: 'Tela de demonstrativos com receita, despesas e resultado do mês',
   },
   {
-    icon: Store,
-    title: 'PDV web',
-    description:
-      'Finalize vendas no navegador com rapidez, formas de pagamento variadas e controle de estoque em tempo real.',
-  },
-  {
-    icon: Globe,
-    title: 'Loja online',
-    description:
-      'Publique produtos, receba pedidos e integre vendas online com o estoque e o financeiro da sua loja física.',
-  },
-  {
-    icon: ShieldCheck,
-    title: 'Emissão fiscal',
-    description:
-      'Emita NFC-e e NF-e integradas às vendas, com menos retrabalho e mais segurança na operação comercial.',
+    id: 'fiscal',
+    area: 'Nota fiscal',
+    titulo: 'Emita a nota direto da venda',
+    texto: 'A NFC-e e a NF-e usam os dados que já estão no sistema. Disponível nos planos Pro e Ultra.',
+    itens: ['NFC-e para o consumidor e NF-e completa', 'Situação de cada nota em uma lista', 'Exportação dos XMLs das NFC-e'],
+    tela: nfce,
+    alt: 'Tela de notas fiscais com as NFC-e autorizadas no período',
   },
 ]
 
-const LANDING_CAROUSEL_LOOP = [...LANDING_CAROUSEL_ITEMS, ...LANDING_CAROUSEL_ITEMS]
+/** Botão de teste grátis: vai ao cadastro sem indicar plano. */
+function BotaoTeste({ claro, children }: { claro?: boolean; children?: ReactNode }) {
+  return (
+    <Link to="/cadastro" onClick={rastrearLead} className={`lp-btn${claro ? ' lp-btn--claro' : ''}`}>
+      {children ?? HERO.cta}
+    </Link>
+  )
+}
 
-const LANDING_TESTIMONIALS = [
-  {
-    quote:
-      'Antes eu fechava o caixa no fim do dia e ainda conferia planilha. Com o Agiliza, vendas e estoque ficam alinhados na hora — ganhei tempo e tranquilidade.',
-    name: 'Marina',
-    role: 'Proprietária da Casa Natura Boutique',
-  },
-  {
-    quote:
-      'A equipe aprendeu rápido porque é tudo no navegador. Hoje abrimos o PDV de manhã e já sabemos o que vendeu, o que falta repor e como está o caixa.',
-    name: 'Rafael',
-    role: 'Gerente da Rede Mercado do Bairro',
-  },
-] as const
+function Topo() {
+  return (
+    <section className="lp-topo">
+      <div className="lp-topo__grade">
+        <div>
+          <h1>{HERO.titulo}</h1>
+          <p className="lp-topo__sub">{HERO.subtitulo}</p>
+          <div className="lp-acoes">
+            <BotaoTeste />
+            <LandingSectionLink sectionId="demonstracao" className="lp-btn lp-btn--claro">
+              {HERO.ctaSecundario}
+            </LandingSectionLink>
+          </div>
+          <p className="lp-nota">{HERO.nota}</p>
+        </div>
+        <div className="lp-topo__visual">
+          <div className="lp-janela">
+            <img
+              src="/landing/painel-1200.webp"
+              srcSet="/landing/painel-720.webp 720w, /landing/painel-1200.webp 1200w"
+              sizes="(max-width: 960px) 100vw, 620px"
+              width={1200}
+              height={751}
+              alt="Painel do Agiliza com receita, vendas e estoque baixo do dia"
+            />
+          </div>
+          <img className="lp-topo__pdv" src="/landing/pdv-total.webp" width={440} height={420} alt="Total da compra no PDV do Agiliza" />
+        </div>
+      </div>
+    </section>
+  )
+}
 
-export function LandingPage() {
+function Numeros() {
+  const itens = [...NUMEROS.filter((n) => n.valor), ...DESTAQUES].slice(0, 4)
+  return (
+    <section className="lp-numeros" aria-label="O Agiliza em números">
+      <ul>
+        {itens.map((n) => (
+          <li key={n.rotulo}>
+            <strong>{n.valor}</strong>
+            <span>{n.rotulo}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function CartaoDepoimento({ d }: { d: Depoimento }) {
+  return (
+    <figure className="lp-depoimento">
+      {d.nota != null && (
+        <div className="lp-estrelas" role="img" aria-label={`Nota ${d.nota} de 5`}>
+          {[1, 2, 3, 4, 5].map((n) => (
+            <Star key={n} size={18} fill={n <= d.nota! ? 'currentColor' : 'none'} aria-hidden="true" />
+          ))}
+        </div>
+      )}
+      <blockquote>{d.texto}</blockquote>
+      <figcaption>
+        {d.foto ? (
+          <img src={d.foto} alt="" width={48} height={48} loading="lazy" />
+        ) : (
+          <span className="lp-depoimento__inicial" aria-hidden="true">
+            {d.nome.charAt(0)}
+          </span>
+        )}
+        <span>
+          <strong>{d.nome}</strong>
+          <small>{d.loja}</small>
+        </span>
+      </figcaption>
+    </figure>
+  )
+}
+
+function Depoimentos() {
+  const publicados = DEPOIMENTOS.filter((d) => d.publicado)
+  if (!publicados.length) return null
+  return (
+    <section className="lp-secao">
+      <div className="lp-largura">
+        <h2 className="lp-titulo">Quem usa conta como ficou</h2>
+        <div className="lp-depoimentos">
+          {publicados.map((d) => (
+            <CartaoDepoimento key={d.nome + d.loja} d={d} />
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function Funcionalidades() {
+  return (
+    <section id="funcionalidades" className="lp-secao">
+      <div className="lp-largura">
+        <h2 className="lp-titulo">Tudo o que a loja faz no dia, no mesmo sistema</h2>
+        <p className="lp-lead">Você vende uma vez, e o estoque, o caixa e o financeiro se atualizam juntos.</p>
+        {FUNCIONALIDADES.map((f) => (
+          <article key={f.id} className="lp-recurso">
+            <div>
+              <p className="lp-recurso__area">{f.area}</p>
+              <h3>{f.titulo}</h3>
+              <p>{f.texto}</p>
+              <ul className="lp-lista">
+                {f.itens.map((i) => (
+                  <li key={i}>
+                    <Check size={18} strokeWidth={2.5} aria-hidden="true" />
+                    {i}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="lp-janela">
+              <img src={f.tela} alt={f.alt} width={1600} height={1001} loading="lazy" decoding="async" />
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+function Demonstracao() {
+  const [tocando, setTocando] = useState(false)
+  return (
+    <section id="demonstracao" className="lp-secao">
+      <div className="lp-largura">
+        <h2 className="lp-titulo">Conheça o Agiliza em menos de 30 segundos</h2>
+        <p className="lp-lead">Do balcão ao pedido online, veja as telas que você vai usar.</p>
+        <div className="lp-video">
+          {!tocando ? (
+            // O vídeo (e o YouTube, se configurado) só carrega depois do clique.
+            <button type="button" onClick={() => setTocando(true)} aria-label="Assistir à demonstração do sistema">
+              <img src="/landing/demonstracao.webp" alt="" width={1280} height={720} loading="lazy" />
+              <span className="lp-video__play" aria-hidden="true">
+                <Play size={32} fill="currentColor" />
+              </span>
+            </button>
+          ) : VIDEO_YOUTUBE_ID ? (
+            <iframe
+              src={`https://www.youtube-nocookie.com/embed/${VIDEO_YOUTUBE_ID}?autoplay=1&rel=0`}
+              title="Demonstração do Agiliza"
+              allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+              allowFullScreen
+            />
+          ) : (
+            <video src="/landing/demonstracao.mp4" poster="/landing/demonstracao.webp" controls autoPlay muted playsInline />
+          )}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function CartaoPlano({ plano, formato }: { plano: PlanoDef; formato: FormatoPlano }) {
+  const anual = precoAnual(plano.valor)
+  const economia = plano.valor * 12 - anual.total
+  return (
+    <article className={`lp-plano${plano.destaque ? ' lp-plano--destaque' : ''}`}>
+      {plano.destaque && <span className="lp-plano__selo">Mais popular</span>}
+      <h3>{plano.nome}</h3>
+      <p className="lp-plano__desc">{plano.descricao}</p>
+      {formato === 'anual' ? (
+        <div className="lp-preco">
+          <p className="lp-preco__de">
+            <span className="sr-only">De </span>
+            <s>{brl(plano.valor)}</s>
+            <span className="sr-only"> por</span>
+          </p>
+          <p className="lp-preco__por">
+            <span>12x</span> <strong>{brl(anual.mensal)}</strong>
+          </p>
+          <p className="lp-preco__economia">Economize {brl(economia)} por ano</p>
+          <p className="lp-preco__obs">{brl(anual.total)} por 12 meses</p>
+        </div>
+      ) : (
+        <div className="lp-preco">
+          <p className="lp-preco__por">
+            <strong>{brl(plano.valor)}</strong> <span>/mês</span>
+          </p>
+          <p className="lp-preco__obs">Sem fidelidade</p>
+        </div>
+      )}
+      <Link
+        to={`/cadastro?plano=${plano.id}`}
+        onClick={rastrearLead}
+        className={`lp-btn${plano.destaque ? '' : ' lp-btn--claro'}`}
+      >
+        Começar com {plano.nome}
+      </Link>
+      <ul className="lp-lista">
+        {plano.recursos.map((r) => (
+          <li key={r}>
+            <Check size={18} strokeWidth={2.5} aria-hidden="true" />
+            {r}
+          </li>
+        ))}
+      </ul>
+      <Link to={`/planos/${plano.id}`} className="lp-link">
+        Ver todos os detalhes<span className="sr-only"> do plano {plano.nome}</span>
+        <ChevronRight size={16} aria-hidden="true" />
+      </Link>
+    </article>
+  )
+}
+
+function Planos() {
   const { planosList } = usePlanos()
   const [formato, setFormato] = useState<FormatoPlano>('mensal')
-  const [carouselPaused, setCarouselPaused] = useState(false)
-  const [carouselDirection, setCarouselDirection] = useState<'normal' | 'reverse'>('normal')
-  const testimonialTrackRef = useRef<HTMLDivElement>(null)
+  return (
+    <section id="planos" className="lp-secao lp-secao--clara">
+      <div className="lp-largura">
+        <h2 className="lp-titulo">Escolha o plano do tamanho da sua loja</h2>
+        <p className="lp-lead">
+          Teste todos os recursos por 7 dias, sem cartão. Você só decide o plano depois.
+        </p>
+        <SeletorFormato formato={formato} onChange={setFormato} />
+        <div className="lp-planos">
+          {planosList.map((p) => (
+            <CartaoPlano key={p.id} plano={p} formato={formato} />
+          ))}
+        </div>
+        {formato === 'anual' && (
+          <p className="lp-planos__obs">
+            O plano anual tem fidelidade de 12 meses e multa por cancelamento antecipado. O mensal pode ser cancelado
+            quando quiser.
+          </p>
+        )}
+      </div>
+    </section>
+  )
+}
 
-  const scrollTestimonials = (direction: 'prev' | 'next') => {
-    const track = testimonialTrackRef.current
-    if (!track) return
-    const card = track.querySelector<HTMLElement>('.landing-testimonial-item')
-    const gap = 20
-    const step = (card?.offsetWidth ?? 320) + gap
-    track.scrollBy({ left: direction === 'next' ? step : -step, behavior: 'smooth' })
-  }
+const FAQ: { p: string; r: ReactNode }[] = [
+  {
+    p: 'Preciso instalar algum programa?',
+    r: 'Não. O Agiliza é 100% web: basta acessar pelo navegador com login e senha. Funciona em Windows, Mac e tablets compatíveis.',
+  },
+  {
+    p: 'Preciso instalar algo para usar a impressora?',
+    r: 'Para imprimir pelo navegador, não. Se quiser que o cupom saia direto na impressora, há um programa opcional para Windows.',
+  },
+  {
+    p: 'Posso testar antes de assinar?',
+    r: 'Sim. Ao criar a conta, você tem 7 dias de teste gratuito com todos os recursos do plano Ultra, incluindo notas fiscais e loja online.',
+  },
+  {
+    p: 'Vocês ajudam a começar ou a migrar de outro sistema?',
+    r: (
+      <>
+        Sim. O sistema guia a configuração inicial, e o suporte tira dúvidas pelo WhatsApp. Se seus produtos já estão em
+        uma planilha ou em outro sistema,{' '}
+        <a href={SUPORTE_WHATSAPP_URL} target="_blank" rel="noopener noreferrer">
+          fale com a gente
+        </a>{' '}
+        antes de começar para combinar o melhor caminho.
+      </>
+    ),
+  },
+  {
+    p: 'Como funciona o suporte?',
+    r: `Pelo WhatsApp, no botão que aparece no site e dentro do sistema${HORARIO_SUPORTE ? `, ${HORARIO_SUPORTE}` : ''}.`,
+  },
+  {
+    p: 'Qual plano inclui notas fiscais?',
+    r: 'A emissão de NFC-e e NF-e está nos planos Pro e Ultra. O plano Basic cobre PDV, estoque, clientes e financeiro.',
+  },
+  {
+    p: 'E se eu precisar de loja online?',
+    r: 'O plano Ultra inclui catálogo virtual e subdomínio personalizado, além de tudo do Pro.',
+  },
+  {
+    p: 'Vários usuários podem usar ao mesmo tempo?',
+    r: 'Sim. Cadastre usuários da equipe e trabalhem em paralelo no caixa, no estoque e na gestão.',
+  },
+]
 
+function PerguntasFrequentes() {
+  return (
+    <section id="faq" className="lp-secao">
+      <div className="lp-largura lp-largura--texto">
+        <h2 className="lp-titulo">Perguntas frequentes</h2>
+        <div className="lp-faq">
+          {FAQ.map((f, i) => (
+            <details key={f.p} open={i === 0}>
+              <summary>
+                {f.p}
+                <ChevronDown size={20} aria-hidden="true" />
+              </summary>
+              <p>{f.r}</p>
+            </details>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+export function LandingPage() {
   useEffect(() => {
     const target = consumeLandingScroll()
     if (!target) return
@@ -119,402 +390,23 @@ export function LandingPage() {
   }, [])
 
   return (
-    <div className="landing-page">
-      <LandingSiteHeader onHero />
-
-      <section className="landing-section landing-section--hero landing-section--hero--olist">
-        <div className="landing-hero-split">
-          <div className="landing-hero-copy">
-            <span className="landing-hero-tag">{HERO_TAG}</span>
-            <h1 className="landing-hero-title">{HERO_TITLE}</h1>
-            <p className="landing-hero-subtitle">{HERO_SUBTITLE}</p>
-            <div className="landing-hero-actions">
-              <Link to="/cadastro" onClick={rastrearLead} className="btn btn--lg landing-hero-btn landing-hero-btn--primary">
-                teste grátis
-              </Link>
-              <LandingSectionLink sectionId="planos" className="landing-hero-link">
-                conheça os planos →
-              </LandingSectionLink>
-            </div>
-          </div>
-          <div className="landing-hero-visual">
-            <img
-              src={heroVisual}
-              alt="Lojista usando o Agiliza no balcão com interface de finalização de venda"
-              className="landing-hero-collage"
-              width={574}
-              height={653}
-            />
-          </div>
-        </div>
-        <div className="landing-hero-wave" aria-hidden="true" />
-      </section>
-
-      <section className="landing-section landing-section--modules">
-        <div className="landing-inner">
-          <header className="landing-section-head landing-section-head--center">
-            <span className="landing-eyebrow">Módulos</span>
-            <h2 className="landing-section-title">Prontos para o dia a dia da loja</h2>
-          </header>
-          <div className="landing-modules-grid">
-            <span className="landing-module-chip">
-              <Zap size={18} strokeWidth={1.75} />
-              PDV e vendas
-            </span>
-            <span className="landing-module-chip">
-              <BarChart3 size={18} strokeWidth={1.75} />
-              Financeiro e fluxo
-            </span>
-            <span className="landing-module-chip">
-              <Users size={18} strokeWidth={1.75} />
-              Clientes e usuários
-            </span>
-            <span className="landing-module-chip">
-              <Gauge size={18} strokeWidth={1.75} />
-              Estoque e produtos
-            </span>
-            <span className="landing-module-chip">
-              <Store size={18} strokeWidth={1.75} />
-              NFC-e e NF-e
-            </span>
-            <span className="landing-module-chip">
-              <Globe size={18} strokeWidth={1.75} />
-              Loja online
-            </span>
-            <span className="landing-module-chip">
-              <CheckCircle2 size={18} strokeWidth={1.75} />
-              Relatórios operacionais
-            </span>
-          </div>
-        </div>
-      </section>
-
-      <section className="landing-section landing-section--carousel" aria-labelledby="landing-carousel-title">
-        <div className="landing-carousel-inner">
-          <div className="landing-carousel-head">
-            <h2 className="landing-carousel-title" id="landing-carousel-title">
-              Simplifique seu negócio com soluções integradas e facilite sua rotina
-            </h2>
-            <div className="landing-carousel-nav" aria-label="Controles do carrossel">
-              <button
-                type="button"
-                className="landing-carousel-nav-btn"
-                aria-label="Rolar para trás"
-                onClick={() => {
-                  setCarouselDirection('reverse')
-                  setCarouselPaused(false)
-                }}
-              >
-                <ChevronLeft size={22} strokeWidth={2} />
-              </button>
-              <button
-                type="button"
-                className="landing-carousel-nav-btn"
-                aria-label="Rolar para frente"
-                onClick={() => {
-                  setCarouselDirection('normal')
-                  setCarouselPaused(false)
-                }}
-              >
-                <ChevronRight size={22} strokeWidth={2} />
-              </button>
-            </div>
-          </div>
-
-          <div
-            className="landing-carousel-viewport"
-            onMouseEnter={() => setCarouselPaused(true)}
-            onMouseLeave={() => setCarouselPaused(false)}
-          >
-            <div
-              className={`landing-carousel-track${carouselPaused ? ' landing-carousel-track--paused' : ''}`}
-              style={{ animationDirection: carouselDirection }}
-            >
-              {LANDING_CAROUSEL_LOOP.map((item, index) => {
-                const Icon = item.icon
-                return (
-                  <article
-                    key={`${item.title}-${index}`}
-                    className="landing-carousel-card"
-                    aria-hidden={index >= LANDING_CAROUSEL_ITEMS.length}
-                  >
-                    <div className="landing-carousel-card-icon" aria-hidden="true">
-                      <Icon size={22} strokeWidth={1.75} />
-                    </div>
-                    <h3 className="landing-carousel-card-title">{item.title}</h3>
-                    <p className="landing-carousel-card-text">{item.description}</p>
-                  </article>
-                )
-              })}
-            </div>
-          </div>
-
-          <div className="landing-carousel-cta-wrap">
-            <Link to="/cadastro" onClick={rastrearLead} className="landing-carousel-cta">
-              comece já
-            </Link>
-          </div>
-        </div>
-      </section>
-
+    <div className="landing-page lp">
+      <LandingSiteHeader />
+      <Topo />
+      <Numeros />
+      <Depoimentos />
+      <Funcionalidades />
       <VitrineLojas />
-
-      <section className="landing-section landing-section--bridge">
-        <div className="landing-inner">
-          <h2 className="landing-bridge-title">
-            Operação travada custa caro. Com o Agiliza, sua loja flui:
-          </h2>
-          <ul className="landing-bridge-metrics" aria-label="Destaques">
-            <li>
-              <strong>100% na nuvem</strong>
-              <span>Funciona no navegador, em qualquer dispositivo</span>
-            </li>
-            <li>
-              <strong>Sem instalação</strong>
-              <span>Atualizações automáticas, sempre na versão mais recente</span>
-            </li>
-            <li>
-              <strong>Planos flexíveis</strong>
-              <span>Do PDV básico ao pacote com loja online</span>
-            </li>
-          </ul>
+      <Demonstracao />
+      <Planos />
+      <PerguntasFrequentes />
+      <section className="lp-final">
+        <div className="lp-largura">
+          <h2 className="lp-titulo">Comece hoje e faça a próxima venda pelo Agiliza</h2>
+          <BotaoTeste claro />
+          <p className="lp-nota">{HERO.nota}</p>
         </div>
       </section>
-
-      <section className="landing-section landing-section--features">
-        <div className="landing-inner">
-          <header className="landing-section-head">
-            <span className="landing-eyebrow">Por que Agiliza</span>
-            <h2 className="landing-section-title">Tudo o que a loja precisa, sem complicar o dia a dia</h2>
-            <p className="landing-section-lead">
-              Menos telas, menos retrabalho — foco em velocidade no caixa e clareza na gestão.
-            </p>
-          </header>
-          <div className="landing-features">
-            <article className="landing-feature">
-              <div className="landing-feature-icon">
-                <Cloud size={22} strokeWidth={1.75} />
-              </div>
-              <h3>Acesso web imediato</h3>
-              <p>
-                Entre com login e senha de qualquer computador ou tablet. Sem download, sem configuração
-                de servidor local.
-              </p>
-            </article>
-            <article className="landing-feature">
-              <div className="landing-feature-icon">
-                <Store size={22} strokeWidth={1.75} />
-              </div>
-              <h3>Gestão da loja</h3>
-              <p>
-                Controle de produtos, clientes, fornecedores, fluxo de caixa e relatórios para decisão diária.
-              </p>
-            </article>
-            <article className="landing-feature">
-              <div className="landing-feature-icon">
-                <ShieldCheck size={22} strokeWidth={1.75} />
-              </div>
-              <h3>Fiscal e segurança</h3>
-              <p>
-                Emissão de NFC-e e NF-e nos planos Pro e Ultra, com sincronização estável para operação
-                comercial real.
-              </p>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <section className="landing-section landing-section--testimonials" aria-labelledby="landing-testimonials-title">
-        <div className="landing-testimonials-inner">
-          <div className="landing-testimonials-head">
-            <h2 className="landing-testimonials-title" id="landing-testimonials-title">
-              Lojistas que simplificaram a operação com o Agiliza.{' '}
-              <span className="landing-testimonials-title-accent">Só falta você!</span>
-            </h2>
-            <div className="landing-testimonials-nav" aria-label="Navegar depoimentos">
-              <button
-                type="button"
-                className="landing-testimonials-nav-btn"
-                onClick={() => scrollTestimonials('prev')}
-                aria-label="Depoimento anterior"
-              >
-                <ChevronLeft size={22} strokeWidth={2} />
-              </button>
-              <button
-                type="button"
-                className="landing-testimonials-nav-btn"
-                onClick={() => scrollTestimonials('next')}
-                aria-label="Próximo depoimento"
-              >
-                <ChevronRight size={22} strokeWidth={2} />
-              </button>
-            </div>
-          </div>
-
-          <div className="landing-testimonials-track-wrap">
-            <div className="landing-testimonials-track" ref={testimonialTrackRef}>
-              <div className="landing-testimonial-item landing-testimonial-item--video">
-                <div className="landing-testimonial-video-ring">
-                  <video
-                    src={video1}
-                    className="landing-testimonial-video"
-                    autoPlay
-                    muted
-                    loop
-                    playsInline
-                    aria-label="Depoimento em vídeo de lojista"
-                  />
-                </div>
-              </div>
-              <article className="landing-testimonial-item landing-testimonial-item--quote">
-                <blockquote className="landing-testimonial-quote">
-                  &ldquo;{LANDING_TESTIMONIALS[0].quote}&rdquo;
-                </blockquote>
-                <footer className="landing-testimonial-author">
-                  <strong>{LANDING_TESTIMONIALS[0].name}</strong>
-                  <span>{LANDING_TESTIMONIALS[0].role}</span>
-                </footer>
-              </article>
-              <div className="landing-testimonial-item landing-testimonial-item--video">
-                <div className="landing-testimonial-video-ring">
-                  <video
-                    src={video2}
-                    className="landing-testimonial-video"
-                    autoPlay
-                    muted
-                    loop
-                    playsInline
-                    aria-label="Depoimento em vídeo de lojista"
-                  />
-                </div>
-              </div>
-              <article className="landing-testimonial-item landing-testimonial-item--quote">
-                <blockquote className="landing-testimonial-quote">
-                  &ldquo;{LANDING_TESTIMONIALS[1].quote}&rdquo;
-                </blockquote>
-                <footer className="landing-testimonial-author">
-                  <strong>{LANDING_TESTIMONIALS[1].name}</strong>
-                  <span>{LANDING_TESTIMONIALS[1].role}</span>
-                </footer>
-              </article>
-            </div>
-          </div>
-
-          <div className="landing-testimonials-cta-wrap">
-            <Link to="/cadastro" onClick={rastrearLead} className="landing-testimonials-cta">
-              Alavanque suas vendas
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      <section id="planos" className="landing-section landing-section--planos">
-        <div className="landing-inner">
-          <header className="landing-section-head landing-section-head--center">
-            <span className="landing-eyebrow">Planos</span>
-            <h2 className="landing-section-title">Escolha o pacote ideal para sua loja</h2>
-            <p className="landing-section-lead">
-              O teste gratuito de 7 dias libera o plano Ultra completo. Depois, escolha o pacote ideal para
-              produção.
-            </p>
-          </header>
-          <SeletorFormato formato={formato} onChange={setFormato} />
-          <div className="landing-planos-grid">
-            {planosList.map((plano) => (
-              <article
-                key={plano.id}
-                className={`landing-plano-card${plano.destaque ? ' landing-plano-card--destaque' : ''}`}
-              >
-                {plano.destaque && <span className="landing-plano-card__badge">Popular</span>}
-                <h3 className="landing-plano-card__nome">{plano.nome}</h3>
-                <PrecoPlano valor={plano.valor} formato={formato} />
-                <p className="landing-plano-card__desc">{plano.descricao}</p>
-                <ul className="landing-plano-card__lista">
-                  {plano.recursos.map((item) => (
-                    <li key={item}>
-                      <Check size={14} strokeWidth={2.5} />
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-                <Link to="/cadastro" onClick={rastrearLead} className="btn btn--outline btn--md landing-plano-card__cta">
-                  Começar com {plano.nome}
-                </Link>
-                <Link to={`/planos/${plano.id}`} className="landing-plano-card__detalhes">
-                  Ver todos os detalhes<span className="sr-only"> do plano {plano.nome}</span>
-                  <ChevronRight size={16} aria-hidden="true" />
-                </Link>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="landing-section landing-section--cta">
-        <div className="landing-inner landing-cta-row">
-          <div className="landing-cta-copy">
-            <h2 className="landing-section-title landing-section-title--on-dark">Comece agora pelo navegador</h2>
-            <p>
-              Crie sua conta, explore o sistema por 7 dias sem compromisso e escolha o plano quando estiver
-              pronto para produção.
-            </p>
-          </div>
-          <div className="landing-cta-actions">
-            <Link to="/cadastro" onClick={rastrearLead} className="btn btn--md landing-cta-btn">
-              <Globe size={18} />
-              Criar conta grátis
-            </Link>
-            <span className="landing-cta-note">Sem download · Acesso imediato · Mensal sem fidelidade</span>
-          </div>
-        </div>
-      </section>
-
-      <section id="faq" className="landing-section landing-section--faq">
-        <div className="landing-inner">
-          <header className="landing-section-head landing-section-head--center">
-            <span className="landing-eyebrow">FAQ</span>
-            <h2 className="landing-section-title">Perguntas frequentes</h2>
-          </header>
-          <div className="landing-faq-list">
-            <article className="landing-faq-item">
-              <h3>Preciso instalar algum programa?</h3>
-              <p>
-                Não. O Agiliza é 100% web — basta acessar pelo navegador com login e senha. Funciona em
-                Windows, Mac e tablets compatíveis.
-              </p>
-            </article>
-            <article className="landing-faq-item">
-              <h3>Posso testar antes de assinar?</h3>
-              <p>
-                Sim. Ao criar a conta, você tem 7 dias de teste gratuito com todos os recursos do plano
-                Ultra (incluindo notas fiscais e loja online).
-              </p>
-            </article>
-            <article className="landing-faq-item">
-              <h3>Qual plano inclui notas fiscais?</h3>
-              <p>
-                A emissão de NFC-e e NF-e está disponível nos planos <strong>Pro</strong> e{' '}
-                <strong>Ultra</strong>. O plano Basic cobre PDV, estoque, clientes e financeiro.
-              </p>
-            </article>
-            <article className="landing-faq-item">
-              <h3>E se eu precisar de loja online?</h3>
-              <p>
-                O plano <strong>Ultra</strong> inclui catálogo virtual e subdomínio personalizado, além de
-                tudo do Pro.
-              </p>
-            </article>
-            <article className="landing-faq-item">
-              <h3>Vários usuários podem usar ao mesmo tempo?</h3>
-              <p>
-                Sim. Cadastre usuários da equipe e opere em paralelo — ideal para caixa, estoque e gestão
-                no mesmo ambiente online.
-              </p>
-            </article>
-          </div>
-        </div>
-      </section>
-
       <LandingSiteFooter />
       <SuporteWhatsApp />
     </div>
