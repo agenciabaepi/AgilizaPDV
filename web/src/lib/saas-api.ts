@@ -36,6 +36,78 @@ export type SaasEmpresaResumo = {
   registros_estimados_count: number
 }
 
+/** Tipos do que api/saas/_lib/painel.ts devolve. */
+export type SaasSituacao = 'ativa' | 'trial' | 'pendente' | 'cancelada' | 'sem_assinatura'
+
+export type SaasEmpresaPainel = SaasEmpresaResumo & {
+  situacao: SaasSituacao
+  formato: 'mensal' | 'anual'
+  valor_mensal_equivalente: number
+  responsavel_nome: string | null
+  responsavel_email: string | null
+  responsavel_telefone: string | null
+  ultima_atividade_em: string | null
+  ultima_atividade_origem: 'acesso' | 'venda' | 'caixa' | null
+  trial_dias: number | null
+  vence_dias: number | null
+  sem_pagamento: boolean
+}
+
+export type SaasPendencia = {
+  empresa_id: string
+  nome: string
+  valor: number
+  desde: string | null
+  motivo: 'mensalidade' | 'anual' | 'revisao' | 'trial' | 'cobranca'
+  detalhe: string | null
+}
+
+export type SaasAlerta = {
+  tipo: 'trial' | 'sem_acesso' | 'pagamento'
+  empresa_id: string
+  nome: string
+  telefone: string | null
+  dias: number | null
+  data: string | null
+  motivo?: SaasPendencia['motivo']
+}
+
+export type SaasFinanceiro = {
+  mrr: number
+  assinaturasNoMrr: number
+  anuaisNoMrr: number
+  ativasSemPagamento: number
+  mrrSemPagamento: number
+  recebidoMes: number
+  pagamentosMes: number
+  mes: string
+  pendencias: SaasPendencia[]
+}
+
+export type SaasHistoricoAssinatura = {
+  id: number
+  status: string | null
+  plano: string | null
+  formato: string | null
+  valor_mensal: number | null
+  trial_fim: string | null
+  periodo_fim: string | null
+  status_anterior: string | null
+  plano_anterior: string | null
+  registrado_em: string
+}
+
+export type SaasCadastroEmpresa = {
+  razao_social: string | null
+  endereco: string | null
+  telefone: string | null
+  email: string | null
+  loja_online_whatsapp: string | null
+  loja_online_slug: string | null
+  uf_emitente: string | null
+  ie_emitente: string | null
+}
+
 export type SaasTotais = {
   empresas: number
   trial: number
@@ -107,25 +179,30 @@ export async function saasLogin(email: string, password: string): Promise<{
   return saasApiPost('login', { email, password })
 }
 
-export async function fetchSaasEmpresas(filters?: {
-  search?: string
-  status?: string
-  plano?: string
-}): Promise<{
+export async function fetchSaasPainel(): Promise<{
   ok: boolean
-  empresas?: SaasEmpresaResumo[]
+  empresas?: SaasEmpresaPainel[]
   totais?: SaasTotais
+  financeiro?: SaasFinanceiro
+  alertas?: SaasAlerta[]
+  migracaoPendente?: boolean
   error?: string
 }> {
-  return saasApiPost('empresas', filters ?? {})
+  return saasApiPost('empresas')
 }
 
 export async function fetchSaasEmpresa(empresaId: string): Promise<{
   ok: boolean
-  empresa?: SaasEmpresaResumo
+  empresa?: SaasEmpresaPainel
+  alertas?: SaasAlerta[]
+  pendencia?: SaasPendencia | null
+  cadastro?: SaasCadastroEmpresa | null
+  contratos?: ContratoAnual[]
+  historico?: SaasHistoricoAssinatura[]
   usuarios?: SaasUsuario[]
   pagamentos?: SaasPagamento[]
   certificado?: { configurado: boolean; updated_at?: string }
+  migracaoPendente?: boolean
   error?: string
 }> {
   return saasApiPost('empresa', { empresaId })

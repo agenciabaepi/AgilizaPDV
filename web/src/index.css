@@ -28274,6 +28274,227 @@ div[style*="overflow: hidden"]:has(> table) {
   white-space: nowrap;
 }
 
+/* ===== Painel SaaS ===== */
+.saas-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.saas-topo__selos,
+.saas-topo__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.saas-topo__selos { font-size: var(--text-sm); color: var(--color-text-secondary); }
+.saas-topo__acoes .btn { text-decoration: none; }
+
+.saas-selo {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  white-space: nowrap;
+  background: #f3f4f6;
+  color: #4b5563;
+}
+.saas-selo--ativa { background: #dcfce7; color: #166534; }
+.saas-selo--trial { background: #dbeafe; color: #1d4ed8; }
+.saas-selo--pendente { background: #fef3c7; color: #92400e; }
+
+.saas-numeros {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.saas-numero {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+.saas-numero__titulo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+.saas-numero__valor { font-size: var(--text-2xl); line-height: 1.2; font-variant-numeric: tabular-nums; }
+.saas-numero__nota { font-size: 0.8125rem; color: var(--color-text-secondary); }
+.saas-numero__nota em { display: block; font-style: normal; color: #92400e; }
+.saas-numero--alerta { background: #fef2f2; border-color: #fecaca; }
+.saas-numero--alerta .saas-numero__titulo,
+.saas-numero--alerta .saas-numero__valor,
+.saas-numero--alerta .saas-numero__nota { color: #991b1b; }
+
+.saas-blocos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+.saas-blocos .card,
+.saas-alertas.card { margin: 0; }
+.saas-alertas.card { margin-bottom: 12px; }
+.saas-alertas__grupos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+.saas-alertas__grupo h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 4px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: #92400e;
+}
+.saas-alertas__grupo--pagamento h3 { color: #b91c1c; }
+
+.saas-vazio { margin: 0; font-size: var(--text-sm); color: var(--color-text-secondary); }
+.saas-lista { list-style: none; margin: 0; padding: 0; font-size: var(--text-sm); }
+.saas-lista li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+}
+.saas-lista li + li { border-top: 1px solid var(--color-border); }
+.saas-lista li > div:first-child { min-width: 0; overflow-wrap: anywhere; }
+.saas-lista a:not(.saas-whats) { font-weight: 600; color: var(--color-primary); }
+.saas-lista small,
+.saas-tabela small { display: block; font-size: 0.8125rem; color: var(--color-text-secondary); }
+.saas-lista__direita { flex: none; text-align: right; font-variant-numeric: tabular-nums; }
+.saas-lista__atraso .saas-lista__direita { color: #b91c1c; }
+.saas-lista__atraso .saas-lista__direita small { color: inherit; }
+.saas-ver-todos {
+  margin-top: 4px;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-primary);
+  cursor: pointer;
+}
+
+.saas-whats--icone {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  color: #15803d;
+  background: #dcfce7;
+}
+.saas-whats--icone:hover { background: #bbf7d0; }
+a.btn.saas-whats { gap: 8px; }
+a.btn.saas-whats svg { color: #15803d; }
+
+.saas-totais { display: flex; flex-wrap: wrap; gap: 12px 28px; margin: 0 0 20px; }
+.saas-totais dt { font-size: 0.8125rem; color: var(--color-text-secondary); }
+.saas-totais dd { margin: 0; font-size: var(--text-lg); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.saas-filtros { display: grid; grid-template-columns: minmax(0, 1fr) 180px 140px; gap: 12px; }
+.saas-contagem { margin: 12px 0; font-size: var(--text-sm); color: var(--color-text-secondary); }
+
+.saas-tabela-rolagem { overflow-x: auto; }
+.saas-tabela { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+.saas-tabela th {
+  padding: 10px 12px;
+  text-align: left;
+  white-space: nowrap;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  border-bottom: 1px solid var(--color-border);
+}
+.saas-tabela td { padding: 12px; vertical-align: top; border-bottom: 1px solid var(--color-border); }
+.saas-tabela tbody tr { cursor: pointer; }
+.saas-tabela tbody tr:hover { background: var(--color-primary-light); }
+.saas-tabela__empresa a { font-weight: 600; color: var(--color-primary); }
+.saas-tabela__uso span { display: block; white-space: nowrap; }
+.saas-contato { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; overflow-wrap: anywhere; }
+
+.saas-dados {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 14px 20px;
+  margin: 0 0 16px;
+  font-size: var(--text-sm);
+}
+.saas-dados dt { color: var(--color-text-secondary); font-size: 0.8125rem; }
+.saas-dados dd { margin: 2px 0 0; overflow-wrap: anywhere; }
+.saas-dados a { color: var(--color-primary); }
+.suporte-config-card .card-body .saas-ultimo-acesso { margin: 0 0 16px; font-size: var(--text-sm); }
+.suporte-config-card .card-body .saas-contrato { margin: 0 0 12px; font-size: var(--text-sm); }
+
+@media (max-width: 1100px) {
+  .saas-numeros { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .saas-alertas__grupos { grid-template-columns: 1fr; }
+}
+/* No celular cada empresa vira um cartão: a tabela tem colunas demais para rolar de lado. */
+@media (max-width: 860px) {
+  .saas-blocos { grid-template-columns: 1fr; }
+  .saas-filtros { grid-template-columns: 1fr 1fr; }
+  .saas-filtros__busca { grid-column: 1 / -1; }
+  .saas-numero { padding: 12px; }
+  .saas-numero__valor { font-size: var(--text-xl); }
+  .saas-tabela thead { display: none; }
+  .saas-tabela,
+  .saas-tabela tbody { display: block; }
+  .saas-tabela tr { display: block; padding: 12px 0; border-bottom: 1px solid var(--color-border); }
+  .saas-tabela td { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 2px 12px; padding: 5px 0; border: 0; }
+  .saas-tabela td::before { content: attr(data-rotulo); grid-row: 1 / span 5; color: var(--color-text-secondary); font-size: 0.8125rem; }
+  .saas-tabela td > * { grid-column: 2; justify-self: start; }
+  .saas-tabela td > .saas-contato { justify-self: stretch; }
+  .saas-tabela .saas-tabela__vazio { display: none; }
+  .saas-tabela__uso div { display: flex; flex-wrap: wrap; gap: 0 12px; }
+  .saas-tabela .saas-tabela__empresa { display: block; }
+  .saas-tabela .saas-tabela__empresa::before { content: none; }
+  .saas-tabela__empresa a { font-size: var(--text-base); }
+}
+
+/* Aba "Ver como a loja vê" (lib/visualizacao-loja.ts) */
+.faixa-visualizacao {
+  position: fixed;
+  left: 50%;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  z-index: 10600;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  box-sizing: border-box;
+  padding: 8px 8px 8px 16px;
+  border-radius: var(--radius-lg);
+  background: #78350f;
+  color: #fff;
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  box-shadow: var(--shadow-lg);
+}
+.faixa-visualizacao button {
+  flex: none;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: #fff;
+  color: #78350f;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.em-visualizacao .app-main { padding-bottom: 88px; }
+
 /* ===== Aviso de cookies (site e painel) ===== */
 .aviso-cookies {
   position: fixed;

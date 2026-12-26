@@ -20,11 +20,34 @@ import {
   updateSaasAssinatura,
   updateSaasRecursos,
   excluirSaasEmpresa,
-  type SaasEmpresaResumo,
+  PLANO_LABELS,
+  type SaasAlerta,
+  type SaasCadastroEmpresa,
+  type SaasEmpresaPainel,
+  type SaasHistoricoAssinatura,
   type SaasPagamento,
+  type SaasPendencia,
   type SaasPlanoConfig,
   type SaasUsuario,
 } from '../../lib/saas-api'
+import { BotaoWhatsApp } from '../../components/saas/BotaoWhatsApp'
+import { SeloSituacao } from '../../components/saas/SeloSituacao'
+import {
+  brl,
+  data,
+  dataHora,
+  diasRestantes,
+  haQuanto,
+  MOTIVO_LABEL,
+  numero,
+  origemAtividade,
+  PAGAMENTO_LABEL,
+  telefoneBr,
+  textoAlerta,
+} from '../../lib/saas-formato'
+import type { ContratoAnual } from '../../lib/plano-anual'
+import { formatCNPJ } from '../../lib/validators'
+import { linkVerLoja } from '../../lib/visualizacao-loja'
 import { usePlanos } from '../../hooks/usePlanos'
 import {
   defaultModulosRecord,
@@ -35,7 +58,7 @@ import {
   sanitizeModulosCapaPersonalizada,
   type ModuloId,
 } from '../../lib/modulos'
-import { ArrowLeft, Save, RefreshCw, Trash2 } from 'lucide-react'
+import { ArrowLeft, Eye, Save, RefreshCw, Trash2 } from 'lucide-react'
 
 const MODULOS: { id: ModuloId; label: string }[] = [
   { id: 'dashboard', label: 'Dashboard' },
@@ -65,9 +88,40 @@ const td: CSSProperties = {
   borderBottom: '1px solid var(--color-border)',
 }
 
-function formatDate(iso: string | null | undefined): string {
-  if (!iso) return '—'
-  return new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
+const formatDate = dataHora
+
+const rotuloStatus = (s: string | null) => ASSINATURA_STATUS_LABELS[s ?? ''] ?? s ?? '—'
+const rotuloPlano = (p: string | null) => PLANO_LABELS[p ?? ''] ?? p ?? '—'
+
+/** O que mudou, em uma frase: o banco grava a foto da assinatura a cada mudança. */
+function descreverMudanca(h: SaasHistoricoAssinatura): string {
+  if (h.status_anterior == null) return `Assinatura criada: ${rotuloStatus(h.status)}, plano ${rotuloPlano(h.plano)}`
+  const partes: string[] = []
+  if (h.status !== h.status_anterior) partes.push(`${rotuloStatus(h.status_anterior)} → ${rotuloStatus(h.status)}`)
+  if (h.plano !== h.plano_anterior) partes.push(`plano ${rotuloPlano(h.plano_anterior)} → ${rotuloPlano(h.plano)}`)
+  return partes.length ? partes.join(', ') : 'Prazo ou valor atualizado'
+}
+
+function Dados({ itens }: { itens: [string, React.ReactNode][] }) {
+  return (
+    <dl className="saas-dados">
+      {itens.map(([rotulo, valor]) => (
+        <div key={rotulo}>
+          <dt>{rotulo}</dt>
+          <dd>{valor || '—'}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+type Extras = {
+  cadastro: SaasCadastroEmpresa | null
+  alertas: SaasAlerta[]
+  pendencia: SaasPendencia | null
+  contratos: ContratoAnual[]
+  historico: SaasHistoricoAssinatura[]
+  migracaoPendente: boolean
 }
 
 export function SaasEmpresaDetalhe() {
@@ -78,7 +132,8 @@ export function SaasEmpresaDetalhe() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const toast = useToast()
-  const [empresa, setEmpresa] = useState<SaasEmpresaResumo | null>(null)
+  const [empresa, setEmpresa] = useState<SaasEmpresaPainel | null>(null)
+  const [extras, setExtras] = useState<Extras | null>(null)
   const [usuarios, setUsuarios] = useState<SaasUsuario[]>([])
   const [pagamentos, setPagamentos] = useState<SaasPagamento[]>([])
   const [certificado, setCertificado] = useState<{ configurado: boolean; updated_at?: string } | null>(null)
@@ -116,6 +171,14 @@ export function SaasEmpresaDetalhe() {
         }
         const e = res.empresa
         setEmpresa(e)
+        setExtras({
+          cadastro: res.cadastro ?? null,
+          alertas: res.alertas ?? [],
+          pendencia: res.pendencia ?? null,
+          contratos: res.contratos ?? [],
+          historico: res.historico ?? [],
+          migracaoPendente: !!res.migracaoPendente,
+        })
         setUsuarios(res.usuarios ?? [])
         setPagamentos(res.pagamentos ?? [])
         setCertificado(res.certificado ?? null)
@@ -253,15 +316,69 @@ export function SaasEmpresaDetalhe() {
         <Alert variant="error">{error}</Alert>
       ) : empresa ? (
         <>
-          <PageTitle
-            title={empresa.nome}
-            subtitle={`ID: ${empresa.empresa_id} · Código login: ${empresa.codigo_acesso ?? '—'}`}
-          />
+          <div className="saas-topo">
+            <div>
+              <PageTitle
+                title={empresa.nome}
+                subtitle={`Código ${empresa.codigo_acesso ?? '—'} · Cliente desde ${data(empresa.empresa_created_at)}`}
+              />
+              <div className="saas-topo__selos">
+                <SeloSituacao situacao={empresa.situacao} />
+                {empresa.plano && <span>{rotuloPlano(empresa.plano)}{empresa.formato === 'anual' && ' anual'}</span>}
+              </div>
+            </div>
+            <div className="saas-topo__acoes">
+              <BotaoWhatsApp telefone={empresa.responsavel_telefone} nome={empresa.nome} rotulo="WhatsApp" />
+              <a className="btn btn--secondary btn--md" href={linkVerLoja(empresa.empresa_id)} target="_blank" rel="noopener">
+                <span className="btn-icon"><Eye size={16} /></span>
+                Ver como a loja vê
+              </a>
+            </div>
+          </div>
+
+          {extras?.alertas.map((a) => (
+            <Alert key={a.tipo} variant={a.tipo === 'pagamento' ? 'error' : 'warning'} style={{ marginBottom: 12 }}>
+              {textoAlerta(a)}
+            </Alert>
+          ))}
+          {extras?.pendencia?.motivo === 'trial' && (
+            <Alert variant="warning" style={{ marginBottom: 12 }}>
+              {MOTIVO_LABEL.trial} (terminou em {data(extras.pendencia.desde)})
+            </Alert>
+          )}
 
           <div className="suporte-config-stack">
             <Card className="page-card suporte-config-card">
+              <CardHeader>Conta e responsável</CardHeader>
+              <CardBody>
+                <Dados
+                  itens={[
+                    ['Responsável', empresa.responsavel_nome],
+                    ['E-mail', empresa.responsavel_email && <a href={`mailto:${empresa.responsavel_email}`}>{empresa.responsavel_email}</a>],
+                    ['Telefone / WhatsApp', empresa.responsavel_telefone && telefoneBr(empresa.responsavel_telefone)],
+                    ['WhatsApp da loja online', extras?.cadastro?.loja_online_whatsapp && telefoneBr(extras.cadastro.loja_online_whatsapp)],
+                    ['Razão social', empresa.razao_social],
+                    ['CNPJ', empresa.cnpj && formatCNPJ(empresa.cnpj)],
+                    ['E-mail da empresa', empresa.config_email],
+                    ['Endereço', extras?.cadastro?.endereco],
+                    ['Inscrição estadual', extras?.cadastro?.ie_emitente],
+                    ['UF', extras?.cadastro?.uf_emitente],
+                    ['Cadastro', dataHora(empresa.empresa_created_at)],
+                    ['ID da empresa', <code key="id">{empresa.empresa_id}</code>],
+                  ]}
+                />
+              </CardBody>
+            </Card>
+
+            <Card className="page-card suporte-config-card">
               <CardHeader>Uso e métricas</CardHeader>
               <CardBody>
+                <p className="saas-ultimo-acesso">
+                  Último acesso:{' '}
+                  {empresa.ultima_atividade_em ? (
+                    <><strong>{haQuanto(empresa.ultima_atividade_em)}</strong> ({dataHora(empresa.ultima_atividade_em)}, {origemAtividade(empresa)})</>
+                  ) : 'sem registro'}
+                </p>
                 <div
                   style={{
                     display: 'grid',
@@ -284,7 +401,7 @@ export function SaasEmpresaDetalhe() {
                     <div key={label as string}>
                       <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>{label}</div>
                       <div style={{ fontSize: 'var(--text-lg)', fontWeight: 700 }}>
-                        {Number(value).toLocaleString('pt-BR')}
+                        {numero(Number(value))}
                       </div>
                     </div>
                   ))}
@@ -325,10 +442,14 @@ export function SaasEmpresaDetalhe() {
                     }))}
                   />
                 </div>
-                <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text-secondary)', marginBottom: 12 }}>
-                  Trial até: {formatDate(empresa.trial_fim)} · Período até: {formatDate(empresa.periodo_fim)} ·
-                  Valor: R$ {Number(empresa.valor_mensal ?? 0).toFixed(2)}
-                </p>
+                <Dados
+                  itens={[
+                    ['Fim do trial', `${data(empresa.trial_fim)}${empresa.trial_dias != null ? ` (${diasRestantes(empresa.trial_dias)})` : ''}`],
+                    ['Vencimento', `${data(empresa.periodo_fim)}${empresa.vence_dias != null ? ` (${diasRestantes(empresa.vence_dias)})` : ''}`],
+                    ['Valor por mês', brl(empresa.valor_mensal_equivalente)],
+                    ['Formato', empresa.formato === 'anual' ? 'Anual (20% de desconto)' : 'Mensal'],
+                  ]}
+                />
                 <Button
                   type="button"
                   leftIcon={<Save size={16} />}
@@ -481,6 +602,40 @@ export function SaasEmpresaDetalhe() {
             </Card>
 
             <Card className="page-card suporte-config-card">
+              <CardHeader>Histórico da assinatura</CardHeader>
+              <CardBody>
+                {(extras?.contratos ?? []).map((c) => (
+                  <p key={c.id} className="saas-contrato">
+                    <strong>Contrato anual {c.plano_nome}</strong> ({c.status.replace('_', ' ')}): {brl(Number(c.valor_total))},{' '}
+                    {c.inicio ? `de ${data(c.inicio)} a ${data(c.fim)}` : `contratado em ${data(c.aceite_em)}`}
+                  </p>
+                ))}
+                {extras?.historico.length ? (
+                  <ul className="saas-lista">
+                    {extras.historico.map((h) => (
+                      <li key={h.id}>
+                        <div>
+                          {descreverMudanca(h)}
+                          <small>
+                            {h.status === 'trial' ? `Trial até ${data(h.trial_fim)}` : `Vencimento ${data(h.periodo_fim)}`}
+                            {h.valor_mensal != null && `, ${brl(h.valor_mensal)}`}
+                          </small>
+                        </div>
+                        <div className="saas-lista__direita"><small>{dataHora(h.registrado_em)}</small></div>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="saas-vazio">
+                    {extras?.migracaoPendente
+                      ? 'Falta rodar web/sql/supabase-saas-painel.sql no Supabase.'
+                      : 'Nenhuma mudança registrada ainda. O histórico começa a contar a partir da instalação deste recurso.'}
+                  </p>
+                )}
+              </CardBody>
+            </Card>
+
+            <Card className="page-card suporte-config-card">
               <CardHeader>Pagamentos (Asaas)</CardHeader>
               <CardBody>
                 {pagamentos.length === 0 ? (
@@ -500,9 +655,9 @@ export function SaasEmpresaDetalhe() {
                       <tbody>
                         {pagamentos.map((p) => (
                           <tr key={p.id}>
-                            <td style={td}>R$ {Number(p.valor).toFixed(2)}</td>
-                            <td style={td}>{p.status}</td>
-                            <td style={td}>{formatDate(p.pago_em)}</td>
+                            <td style={td}>{brl(p.valor)}</td>
+                            <td style={td}>{PAGAMENTO_LABEL[p.status] ?? p.status}</td>
+                            <td style={td}>{data(p.pago_em)}</td>
                             <td style={td}>{formatDate(p.created_at)}</td>
                             <td style={td}><code style={{ fontSize: 'var(--text-xs)' }}>{p.asaas_payment_id}</code></td>
                           </tr>

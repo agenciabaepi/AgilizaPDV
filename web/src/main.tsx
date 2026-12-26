@@ -8,6 +8,7 @@ import { applyLojaOnlineBrandBoot, peekLojaOnlineBrand } from './lib/loja-online
 import { startLojaOnlineStoreBoot } from './lib/loja-online-boot'
 import { aplicarEscolhaCookies } from './lib/consentimento-cookies'
 import { rastrearLead } from './lib/meta-pixel'
+import { empresaEmVisualizacao, prepararVisualizacao } from './lib/visualizacao-loja'
 import { isErroDeArquivoAntigo, recarregarAposDeploy } from './lib/reload-apos-deploy'
 
 declare global {
@@ -163,14 +164,17 @@ if (!rootEl) {
     })
 
   // Pixel do Agiliza só no site e no painel, e só para quem aceitou os cookies; as vitrines usam o de cada loja.
-  if (!isLojaRoute) aplicarEscolhaCookies()
+  const verLoja = isLojaRoute ? null : empresaEmVisualizacao()
+  if (!isLojaRoute && !verLoja) aplicarEscolhaCookies()
   if (window.__LEAD_PENDENTE__) rastrearLead()
 
   const boot = isStorefrontHost
     ? bootStorefrontApp()
     : pathSlug
       ? bootLojaPathApp()
-      : bootAdminApp()
+      : verLoja
+        ? prepararVisualizacao(verLoja).then(bootAdminApp)
+        : bootAdminApp()
 
   boot
     .then(({ ErrorBoundary, node }) => {
@@ -183,6 +187,11 @@ if (!rootEl) {
     .catch((e) => {
       if (isErroDeArquivoAntigo(e) && recarregarAposDeploy()) return
       const msg = e instanceof Error ? e.message : String(e)
+      if (verLoja) {
+        rootEl.textContent = msg
+        rootEl.style.cssText = 'padding:48px 24px;text-align:center;font-family:sans-serif'
+        return
+      }
       rootEl.innerHTML = `<div style="padding:24px;background:#fff;color:#c00;font-family:monospace;white-space:pre-wrap;">Erro ao carregar o app:\n${msg}</div>`
       console.error(e)
     })

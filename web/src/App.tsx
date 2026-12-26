@@ -11,6 +11,7 @@ import { PlanFeatureGate } from './components/PlanFeatureGate'
 import { ClienteOnly } from './components/ClienteOnly'
 import { SuporteOnly } from './components/SuporteOnly'
 import { AdminOnly } from './components/AdminOnly'
+import { RegistroAcesso } from './components/RegistroAcesso'
 import { MetaPixelAssinatura, MetaPixelPagina, MetaPixelRotas } from './components/MetaPixel'
 import { ToastProvider } from './components/ui'
 import { Login } from './pages/Login'
@@ -173,6 +174,12 @@ function SaasApp() {
   )
 }
 
+/** O painel SaaS é outro app, escolhido ao carregar a página: vindo do site já aberto, recarrega para trocar. */
+function AbrirPainelSaas() {
+  useEffect(() => window.location.reload(), [])
+  return <RotaCarregando />
+}
+
 function AdminApp() {
   return (
     <HashRouter>
@@ -183,6 +190,7 @@ function AdminApp() {
           <OnboardingProvider>
           <SubscriptionProvider>
             <MetaPixelAssinatura />
+            <RegistroAcesso />
             <EmpresaThemeProvider>
             <Suspense fallback={<RotaCarregando />}>
 <Routes>
@@ -306,6 +314,7 @@ function AdminApp() {
               <Route path="/financeiro/cashback" element={<TenantRoute adminOnly><Cashback /></TenantRoute>} />
               <Route path="/financeiro/comissoes" element={<TenantRoute><Comissoes /></TenantRoute>} />
               <Route path="/financeiro/demonstrativos" element={<TenantRoute><Demonstrativos /></TenantRoute>} />
+              <Route path="/saas/*" element={<AbrirPainelSaas />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
 </Suspense>
