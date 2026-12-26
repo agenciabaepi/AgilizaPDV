@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Check, ChevronDown, ChevronRight, Play, Star } from 'lucide-react'
 import { LandingSectionLink, LandingSiteHeader } from '../components/landing/LandingSiteHeader'
 import { LandingSiteFooter } from '../components/landing/LandingSiteFooter'
+import { TabelaComparativa } from '../components/landing/TabelaComparativa'
 import { VitrineLojas } from '../components/landing/VitrineLojas'
 import { SeletorFormato, type FormatoPlano } from '../components/assinatura/FormatoPlano'
 import { SuporteWhatsApp } from '../components/SuporteWhatsApp'
@@ -309,6 +310,14 @@ function Planos() {
             quando quiser.
           </p>
         )}
+        <div className="lp-comparar">
+          <h3>Compare os planos</h3>
+          <TabelaComparativa
+            planos={planosList}
+            realce={planosList.find((p) => p.destaque)?.id}
+            legenda={(p) => (formato === 'anual' ? `12x ${brl(precoAnual(p.valor).mensal)}` : `${brl(p.valor)}/mês`)}
+          />
+        </div>
       </div>
     </section>
   )
