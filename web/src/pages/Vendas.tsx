@@ -255,7 +255,7 @@ export function Vendas() {
     if (!nfcePrintRef.current) return
     document.title = 'NFC-e'
     window.print()
-    document.title = 'Agiliza PDV'
+    document.title = 'Agiliza'
   }
 
   const getConsultaNfceUrl = (chave: string | null): string => {

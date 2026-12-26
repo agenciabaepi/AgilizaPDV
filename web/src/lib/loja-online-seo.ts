@@ -115,7 +115,7 @@ export function applyLojaOnlineSeo(meta: LojaOnlineSeoMeta) {
 
 export function resetLojaOnlineSeo(opts?: { keepStorefrontBrand?: boolean }) {
   if (!opts?.keepStorefrontBrand) {
-    document.title = 'Agiliza PDV'
+    document.title = 'Agiliza'
     applyLojaOnlineFavicon(null)
   }
   ;['description', 'twitter:card', 'twitter:title', 'twitter:description', 'twitter:image'].forEach((n) =>

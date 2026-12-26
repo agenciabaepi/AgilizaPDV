@@ -11,7 +11,7 @@ import { RECURSOS } from './recursos'
 const VERSOES = ['2025-06-18', '2025-03-26', '2024-11-05']
 
 const INSTRUCOES =
-  'Dados de uma loja no AgilizaPDV: vendas, produtos, estoque, contas a pagar e a receber, clientes e fornecedores. ' +
+  'Dados de uma loja no Agiliza: vendas, produtos, estoque, contas a pagar e a receber, clientes e fornecedores. ' +
   'Valores em reais; datas no horário de Brasília. Para visão geral use resumo_do_negocio. ' +
   'Nas listas, confira paginacao.total_paginas antes de concluir algo sobre o conjunto, e prefira os "totais" já calculados. ' +
   'Ao cadastrar ou alterar: procure o produto antes, use as categorias e marcas existentes, não invente preço, custo ou quantidade — pergunte.'

@@ -12,7 +12,7 @@ export function ContatoPage() {
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault()
-    const assunto = encodeURIComponent('Contato — Agiliza PDV')
+    const assunto = encodeURIComponent('Contato — Agiliza')
     const corpo = encodeURIComponent(
       `Nome: ${nome}\nE-mail: ${email}\n\n${mensagem}`
     )

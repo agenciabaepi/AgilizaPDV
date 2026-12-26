@@ -100,7 +100,7 @@ test('lojista não cadastra domínio da plataforma como próprio', () => {
   assert.equal(loja.validateLojaOnlineCustomDomain('neocases.com.br'), null)
 })
 
-test('"Voltar ao Agiliza PDV" fica no domínio atual da plataforma', () => {
+test('"Voltar ao Agiliza" fica no domínio atual da plataforma', () => {
   assert.equal(loja.getPlatformHost('www.agilizaloja.com.br'), 'www.agilizaloja.com.br')
   assert.equal(loja.getPlatformHost('neo.agilizaloja.com.br'), 'agilizaloja.com.br')
   assert.equal(loja.getPlatformHost('neo.agilizapdv.app'), 'agilizapdv.app')
@@ -172,9 +172,9 @@ test('prévia de link: acha a loja pelo subdomínio nos dois domínios e pelo do
     const achou = q.get('loja_online_slug') === 'eq.neo' || q.get('loja_online_dominio_custom')?.includes('neocases.com.br')
     return new Response(JSON.stringify(achou ? [neo] : []), { headers: { 'content-type': 'application/json' } })
   }
-  const abrir = async (host) => {
+  const abrir = async (host, path = '/') => {
     const res = resposta()
-    await ogPreview({ method: 'GET', headers: { host }, query: { path: '/' } }, res)
+    await ogPreview({ method: 'GET', headers: { host }, query: { path } }, res)
     assert.equal(res.codigo, 200)
     return res.corpo
   }
@@ -184,7 +184,8 @@ test('prévia de link: acha a loja pelo subdomínio nos dois domínios e pelo do
     }
     assert.match(await abrir('desconhecido.com.br'), /<title>Loja online<\/title>/)
     consultas.length = 0
-    for (const h of PLATAFORMA) await abrir(h)
+    for (const h of PLATAFORMA) assert.match(await abrir(h), /<title>Agiliza<\/title>/, h)
+    assert.match(await abrir(PLATAFORMA[2], '/politica-privacidade'), /<title>Política de Privacidade \| Agiliza<\/title>/)
     assert.equal(consultas.length, 0, 'domínio da plataforma não procura loja')
   } finally {
     globalThis.fetch = original

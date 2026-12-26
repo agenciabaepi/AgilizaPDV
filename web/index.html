@@ -8,7 +8,13 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="theme-color" content="#1d4ed8" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <title>Agiliza PDV</title>
+    <title>Agiliza</title>
+    <!-- data-agiliza: retirado pelo script abaixo quando o endereço é de uma loja. -->
+    <meta data-agiliza name="description" content="Sistema web para varejo: PDV, gestão completa e loja online integrada. Teste grátis por 7 dias." />
+    <meta data-agiliza property="og:site_name" content="Agiliza" />
+    <meta data-agiliza property="og:title" content="Agiliza" />
+    <meta data-agiliza property="og:description" content="Sistema web para varejo: PDV, gestão completa e loja online integrada. Teste grátis por 7 dias." />
+    <meta data-agiliza property="og:type" content="website" />
     <style>
       html, body { margin: 0; background: #f7f7f7; }
       html.loja-boot, html.loja-boot body { margin: 0; background: var(--loja-cor-fundo, #fff); }
@@ -76,6 +82,9 @@
           if (!slug && !custom) return
 
           document.documentElement.classList.add('loja-boot')
+          try {
+            document.querySelectorAll('meta[data-agiliza]').forEach(function (m) { m.remove() })
+          } catch (e) {}
 
           var key = custom
             ? 'agiliza:loja-brand:v1:domain:' + custom

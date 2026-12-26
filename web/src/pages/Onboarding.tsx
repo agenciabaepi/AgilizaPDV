@@ -481,7 +481,7 @@ export function Onboarding() {
 
   if (!empresaId || !userId) {
     return (
-      <AuthLayout subtitle="Complete seu cadastro para usar o Agiliza PDV.">
+      <AuthLayout subtitle="Complete seu cadastro para usar o Agiliza.">
         <Alert variant="error">Faça login para continuar.</Alert>
       </AuthLayout>
     )

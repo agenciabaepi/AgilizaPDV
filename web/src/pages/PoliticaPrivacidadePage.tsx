@@ -5,7 +5,7 @@ import { getMainAppUrl, getPlatformHost } from '../lib/loja-online'
 export function PoliticaPrivacidadePage() {
   useEffect(() => {
     const previous = document.title
-    document.title = 'Política de Privacidade | Agiliza PDV'
+    document.title = 'Política de Privacidade | Agiliza'
     return () => {
       document.title = previous
     }
@@ -15,21 +15,21 @@ export function PoliticaPrivacidadePage() {
     <LandingStaticPage
       eyebrow="Privacidade"
       title="Política de Privacidade"
-      lead="Esta política explica como o Agiliza PDV trata dados pessoais de quem usa o sistema e de quem compra nas lojas online publicadas por ele."
+      lead="Esta política explica como o Agiliza trata dados pessoais de quem usa o sistema e de quem compra nas lojas online publicadas por ele."
     >
       <p className="landing-static-updated">Última atualização: 25 de dezembro de 2026.</p>
 
       <div className="landing-static-block">
         <h2>Quem é o responsável</h2>
         <p>
-          O Agiliza PDV é um sistema web de ponto de venda, gestão e loja online, disponível em{' '}
+          O Agiliza é um sistema web de ponto de venda, gestão e loja online, disponível em{' '}
           <a href={getMainAppUrl()}>{getPlatformHost()}</a>. Para assuntos de privacidade, escreva para{' '}
           <a href="mailto:contato@agilizapdv.com.br">contato@agilizapdv.com.br</a>.
         </p>
         <p>
-          Em relação à conta da loja, planos e uso do painel, o Agiliza PDV atua como controlador. Em
+          Em relação à conta da loja, planos e uso do painel, o Agiliza atua como controlador. Em
           relação aos clientes finais da loja online, o lojista é o controlador dos dados da operação
-          dele, e o Agiliza PDV trata esses dados como operador, para prestar o serviço contratado.
+          dele, e o Agiliza trata esses dados como operador, para prestar o serviço contratado.
         </p>
       </div>
 
@@ -61,7 +61,7 @@ export function PoliticaPrivacidadePage() {
             navegação usados para manter o login, a segurança e o funcionamento do site.
           </li>
           <li>
-            <strong>Medição de anúncios:</strong> páginas visitadas no site e no painel do Agiliza PDV,
+            <strong>Medição de anúncios:</strong> páginas visitadas no site e no painel do Agiliza,
             clique no teste grátis, criação da conta e contratação de plano, com o valor pago. Veja
             “Cookies, armazenamento local e Meta Pixel”.
           </li>
@@ -76,12 +76,12 @@ export function PoliticaPrivacidadePage() {
           <li>Publicar a loja online, receber pedidos e encaminhar pagamentos ao meio escolhido pela loja.</li>
           <li>Cobrar a assinatura, prevenir fraude e cumprir obrigações legais.</li>
           <li>Responder contatos e comunicar avisos sobre a conta ou o serviço.</li>
-          <li>Medir o resultado dos nossos anúncios e direcionar a divulgação do Agiliza PDV.</li>
+          <li>Medir o resultado dos nossos anúncios e direcionar a divulgação do Agiliza.</li>
         </ul>
         <p>
           As bases usadas, conforme o caso, são a execução do contrato, o cumprimento de obrigação
-          legal e o legítimo interesse em manter o serviço seguro e funcional e em medir a nossa
-          divulgação.
+          legal e o legítimo interesse em manter o serviço seguro e funcional. A medição
+          de anúncios com o Meta Pixel depende do seu consentimento, dado no aviso de cookies.
         </p>
       </div>
 
@@ -90,7 +90,7 @@ export function PoliticaPrivacidadePage() {
         <p>Compartilhamos dados apenas para o serviço funcionar e para medir os nossos anúncios:</p>
         <ul className="landing-static-list">
           <li>Infraestrutura de hospedagem e banco de dados que mantém o sistema no ar.</li>
-          <li>Processador de pagamento da assinatura do Agiliza PDV, para cobrança via PIX.</li>
+          <li>Processador de pagamento da assinatura do Agiliza, para cobrança via PIX.</li>
           <li>
             Mercado Pago, quando a loja ativa esse meio na loja online. O pagamento do pedido é
             processado na conta Mercado Pago configurada pelo próprio lojista.
@@ -100,7 +100,7 @@ export function PoliticaPrivacidadePage() {
             documento fiscal.
           </li>
           <li>
-            Meta (Facebook e Instagram), que recebe os dados de medição de anúncios pelo Meta Pixel e
+            Meta (Facebook e Instagram), se você aceitar os cookies, que recebe os dados de medição de anúncios pelo Meta Pixel e
             pode tratá-los fora do Brasil.
           </li>
           <li>Autoridades públicas, quando houver obrigação legal ou ordem válida.</li>
@@ -111,13 +111,13 @@ export function PoliticaPrivacidadePage() {
       <div className="landing-static-block">
         <h2>Loja online</h2>
         <p>
-          Cada loja publicada no Agiliza PDV é operada pelo lojista. Cabe a ele informar aos clientes
+          Cada loja publicada no Agiliza é operada pelo lojista. Cabe a ele informar aos clientes
           a política de privacidade, os termos, as trocas e a entrega da própria loja. O comprador da
           loja online se relaciona com o lojista para pedidos, entregas e atendimento.
         </p>
         <p>
           Dados de cartão informados no checkout do Mercado Pago são tratados por esse processador.
-          O Agiliza PDV não guarda o número completo do cartão.
+          O Agiliza não guarda o número completo do cartão.
         </p>
       </div>
 
@@ -148,8 +148,9 @@ export function PoliticaPrivacidadePage() {
           de navegação a terceiros.
         </p>
         <p>
-          No site e no painel do Agiliza PDV também usamos o Meta Pixel, uma ferramenta da Meta que
-          mede o resultado dos nossos anúncios. Ele pode gravar cookies e envia à Meta o endereço da
+          No site e no painel do Agiliza também usamos o Meta Pixel, uma ferramenta da Meta que
+          mede o resultado dos nossos anúncios. Ele só é carregado depois que você clica em “Aceitar” no
+          aviso de cookies; se você recusar, não é carregado. Quando ativo, ele pode gravar cookies e envia à Meta o endereço da
           página visitada, dados técnicos como endereço IP e navegador, e os eventos de clique no teste
           grátis, criação da conta e contratação de plano, com o valor. A Meta pode associar esses
           dados à sua conta no Facebook ou no Instagram e usá-los conforme a{' '}
@@ -160,8 +161,9 @@ export function PoliticaPrivacidadePage() {
         </p>
         <p>
           Não incluímos nesses eventos nome, e-mail, CNPJ, senha nem os dados de vendas e clientes da
-          sua loja. Você pode bloquear cookies de terceiros ou o Meta Pixel no navegador, sem perder o
-          acesso ao sistema, e ajustar o uso desses dados nas preferências de anúncios da sua conta na
+          sua loja. Guardamos a sua escolha no navegador, e você pode mudá-la quando quiser em
+          “Preferências de cookies”, no rodapé do site, sem perder o acesso ao sistema. Também pode
+          ajustar o uso desses dados nas preferências de anúncios da sua conta na
           Meta. As lojas online não usam o nosso pixel: cada lojista pode ativar o dele e deve informar
           isso aos próprios clientes.
         </p>
@@ -172,7 +174,7 @@ export function PoliticaPrivacidadePage() {
         <p>
           Você pode pedir confirmação de tratamento, acesso, correção, portabilidade, informação
           sobre compartilhamentos e, quando cabível, exclusão ou oposição. Pedidos da conta do
-          Agiliza PDV podem ser enviados para{' '}
+          Agiliza podem ser enviados para{' '}
           <a href="mailto:contato@agilizapdv.com.br">contato@agilizapdv.com.br</a>. Pedidos sobre uma
           compra feita em uma loja online devem ser direcionados primeiro ao lojista responsável
           pela loja.
@@ -182,7 +184,7 @@ export function PoliticaPrivacidadePage() {
       <div className="landing-static-block">
         <h2>Crianças e adolescentes</h2>
         <p>
-          O Agiliza PDV é um serviço para empresas. Não coletamos intencionalmente dados de crianças.
+          O Agiliza é um serviço para empresas. Não coletamos intencionalmente dados de crianças.
           Se você acredita que dados de um menor foram enviados sem a base adequada, entre em contato
           para que possamos avaliar a exclusão.
         </p>
@@ -192,7 +194,7 @@ export function PoliticaPrivacidadePage() {
         <h2>Alterações</h2>
         <p>
           Esta política pode ser atualizada quando o serviço ou a lei mudarem. A data no topo da
-          página indica a versão vigente. O uso continuado do Agiliza PDV depois da publicação vale
+          página indica a versão vigente. O uso continuado do Agiliza depois da publicação vale
           como ciência da versão atual.
         </p>
       </div>

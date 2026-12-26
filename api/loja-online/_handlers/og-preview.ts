@@ -173,6 +173,16 @@ function buildHtml(opts: {
 </html>`
 }
 
+const AGILIZA_DESCRICAO =
+  'Sistema web para varejo: PDV, gestão completa e loja online integrada. Teste grátis por 7 dias.'
+
+/** Títulos das páginas públicas com endereço próprio (sem #) no site do Agiliza. */
+const AGILIZA_TITULOS: Record<string, string> = {
+  '/politica-privacidade': 'Política de Privacidade | Agiliza',
+  '/termos-servico': 'Termos de Serviço | Agiliza',
+  '/docs/api': 'Documentação da API | Agiliza',
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.status(405).end()
@@ -183,6 +193,21 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const { host, path, pageUrl } = parseHostAndPath(req)
     const { slug: pathSlug, produtoId } = extractFromPath(path)
     const store = await resolveStore(host, pathSlug)
+
+    if (!store && !pathSlug && raizDaPlataforma(host) && !slugDoSubdominio(host)) {
+      const html = buildHtml({
+        title: AGILIZA_TITULOS[path.replace(/\/$/, '')] ?? 'Agiliza',
+        siteName: 'Agiliza',
+        description: AGILIZA_DESCRICAO,
+        image: null,
+        url: pageUrl,
+        type: 'website',
+      })
+      res.setHeader('Content-Type', 'text/html; charset=utf-8')
+      res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300')
+      res.status(200).send(html)
+      return
+    }
 
     if (!store) {
       const html = buildHtml({

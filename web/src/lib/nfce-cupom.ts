@@ -323,7 +323,7 @@ export function nfceCupomToHtml(
   }
 
   lines.push('<hr class="nfce-sep" />')
-  lines.push('<div class="nfce-brand">powered by Agiliza PDV</div>')
+  lines.push('<div class="nfce-brand">powered by Agiliza</div>')
   lines.push('</div>')
   return lines.join('')
 }

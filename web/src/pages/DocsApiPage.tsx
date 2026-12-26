@@ -40,7 +40,7 @@ const ERROS = [
   ['503', 'API não ativada no banco de dados.', 'Fale com o suporte.'],
 ]
 
-const PROMPT_IA = `Você cadastra produtos e atualiza o estoque da minha loja pelas ferramentas do AgilizaPDV.
+const PROMPT_IA = `Você cadastra produtos e atualiza o estoque da minha loja pelas ferramentas do Agiliza.
 
 Regras:
 1. Antes de cadastrar, procure o produto por código de barras ou nome (listar_produtos). Se já existir, atualize em vez de criar outro.
@@ -157,7 +157,7 @@ export function DocsApiPage() {
 
   useEffect(() => {
     const anterior = document.title
-    document.title = 'Documentação da API | Agiliza PDV'
+    document.title = 'Documentação da API | Agiliza'
     return () => {
       document.title = anterior
     }

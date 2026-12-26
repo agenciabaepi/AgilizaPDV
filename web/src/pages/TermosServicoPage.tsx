@@ -5,7 +5,7 @@ import { getMainAppUrl, getPlatformHost } from '../lib/loja-online'
 export function TermosServicoPage() {
   useEffect(() => {
     const previous = document.title
-    document.title = 'Termos de Serviço | Agiliza PDV'
+    document.title = 'Termos de Serviço | Agiliza'
     return () => {
       document.title = previous
     }
@@ -15,14 +15,14 @@ export function TermosServicoPage() {
     <LandingStaticPage
       eyebrow="Termos"
       title="Termos de Serviço"
-      lead="Estes termos regem o uso do Agiliza PDV, sistema web de PDV, gestão e loja online para o varejo."
+      lead="Estes termos regem o uso do Agiliza, sistema web de PDV, gestão e loja online para o varejo."
     >
       <p className="landing-static-updated">Última atualização: 25 de dezembro de 2026.</p>
 
       <div className="landing-static-block">
         <h2>Aceite</h2>
         <p>
-          Ao criar uma conta, iniciar o teste ou usar o Agiliza PDV em{' '}
+          Ao criar uma conta, iniciar o teste ou usar o Agiliza em{' '}
           <a href={getMainAppUrl()}>{getPlatformHost()}</a>, você concorda com estes termos e com a{' '}
           <a href="/politica-privacidade">Política de Privacidade</a>. Se você usa o sistema em nome
           de uma empresa, declara ter poderes para contratá-lo por ela.
@@ -32,7 +32,7 @@ export function TermosServicoPage() {
       <div className="landing-static-block">
         <h2>O serviço</h2>
         <p>
-          O Agiliza PDV é um software acessado pelo navegador. Conforme o plano, ele inclui PDV,
+          O Agiliza é um software acessado pelo navegador. Conforme o plano, ele inclui PDV,
           cadastros, estoque, financeiro, emissão fiscal e loja online. Os recursos de cada plano
           estão descritos na página de planos e podem ser ajustados com aviso no site.
         </p>
@@ -60,7 +60,7 @@ export function TermosServicoPage() {
           assinatura do plano escolhido.
         </p>
         <p>
-          A cobrança da assinatura do Agiliza PDV é feita por meio de processador de pagamento: por PIX
+          A cobrança da assinatura do Agiliza é feita por meio de processador de pagamento: por PIX
           no plano mensal, e por PIX ou cartão de crédito no plano anual. O plano anual tem fidelidade
           de 12 meses e termos próprios, aceitos na contratação. A falta de pagamento pode suspender o acesso ao painel até a regularização. Troca
           de plano e pendências de cobrança são tratadas na área de assinatura ou pelo contato{' '}
@@ -70,7 +70,7 @@ export function TermosServicoPage() {
 
       <div className="landing-static-block">
         <h2>Uso aceitável</h2>
-        <p>Não é permitido usar o Agiliza PDV para:</p>
+        <p>Não é permitido usar o Agiliza para:</p>
         <ul className="landing-static-list">
           <li>Atividade ilícita, fraude ou emissão fiscal irregular.</li>
           <li>Acessar dados de outra conta sem autorização.</li>
@@ -82,8 +82,7 @@ export function TermosServicoPage() {
       <div className="landing-static-block">
         <h2>Dados e conteúdo da loja</h2>
         <p>
-          Produtos, preços, fotos, clientes, vendas e textos da loja pertencem ao lojista. O Agiliza
-          PDV recebe licença para hospedar e processar esse conteúdo apenas para prestar o serviço.
+          Produtos, preços, fotos, clientes, vendas e textos da loja pertencem ao lojista. O Agiliza recebe licença para hospedar e processar esse conteúdo apenas para prestar o serviço.
           O lojista responde pela legalidade do que publica e dos dados que cadastra.
         </p>
       </div>
@@ -96,7 +95,7 @@ export function TermosServicoPage() {
         </p>
         <p>
           Pagamentos de pedidos feitos com Mercado Pago ocorrem na conta que o lojista configurar. O
-          Agiliza PDV não é parte da venda entre a loja e o cliente final e não guarda o número
+          Agiliza não é parte da venda entre a loja e o cliente final e não guarda o número
           completo do cartão.
         </p>
       </div>
@@ -123,8 +122,7 @@ export function TermosServicoPage() {
       <div className="landing-static-block">
         <h2>Propriedade intelectual</h2>
         <p>
-          O software, a marca Agiliza PDV, o layout e o código permanecem de titularidade do Agiliza
-          PDV. Estes termos não transferem propriedade do sistema ao lojista, apenas o direito de
+          O software, a marca Agiliza, o layout e o código permanecem de titularidade do Agiliza. Estes termos não transferem propriedade do sistema ao lojista, apenas o direito de
           usá-lo enquanto a conta estiver regular.
         </p>
       </div>
@@ -132,7 +130,7 @@ export function TermosServicoPage() {
       <div className="landing-static-block">
         <h2>Limitação de responsabilidade</h2>
         <p>
-          Na extensão permitida pela lei brasileira, o Agiliza PDV não responde por lucros cessantes,
+          Na extensão permitida pela lei brasileira, o Agiliza não responde por lucros cessantes,
           decisões fiscais do lojista, conteúdo publicado na loja online ou falhas de meios de
           pagamento, internet e serviços de terceiros. Nada nestes termos afasta direitos do
           consumidor que não possam ser limitados por lei.
@@ -153,7 +151,7 @@ export function TermosServicoPage() {
         <h2>Lei e foro</h2>
         <p>
           Estes termos são regidos pelas leis da República Federativa do Brasil. Fica eleito o foro
-          da comarca do domicílio do responsável pelo Agiliza PDV, salvo foro obrigatório previsto em
+          da comarca do domicílio do responsável pelo Agiliza, salvo foro obrigatório previsto em
           lei, inclusive o do consumidor quando aplicável.
         </p>
       </div>

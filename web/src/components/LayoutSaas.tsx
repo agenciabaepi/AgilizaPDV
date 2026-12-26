@@ -86,7 +86,7 @@ export function LayoutSaas({ children }: { children: React.ReactNode }) {
       <div className="app-sidebar-slot">
         <aside className="app-sidebar">
           <div className="app-sidebar-brand">
-            <Link to="/saas" className="app-sidebar-logo" title="Agiliza PDV SaaS" onClick={() => setMobileNavOpen(false)}>
+            <Link to="/saas" className="app-sidebar-logo" title="Agiliza SaaS" onClick={() => setMobileNavOpen(false)}>
               <img src={logoAgiliza} alt="Agiliza" className="app-sidebar-logo-image" />
             </Link>
             {isMobile ? (

@@ -210,7 +210,7 @@ export function cupomToHtml(d: VendaDetalhes, empresaInfo?: CupomEmpresaInfo | n
   lines.push('<div class="cupom-block cupom-footer">')
   lines.push('<div class="cupom-thanks">Obrigado pela preferência!</div>')
   lines.push('<div class="cupom-legal">Este comprovante não substitui a Nota Fiscal Eletrônica quando exigida por lei.</div>')
-  lines.push('<div class="cupom-brand">Agiliza PDV</div>')
+  lines.push('<div class="cupom-brand">Agiliza</div>')
   lines.push('</div>')
 
   lines.push('</div>')

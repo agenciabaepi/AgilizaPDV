@@ -6,7 +6,7 @@ export function QuemSomosPage() {
     <LandingStaticPage
       eyebrow="Quem somos"
       title="Tecnologia web para o varejo brasileiro"
-      lead="O Agiliza PDV nasceu para simplificar a operação de lojas que precisam vender rápido no balcão e crescer no digital — sem instalar nada."
+      lead="O Agiliza nasceu para simplificar a operação de lojas que precisam vender rápido no balcão e crescer no digital — sem instalar nada."
     >
       <div className="landing-static-block">
         <h2>Nossa missão</h2>
