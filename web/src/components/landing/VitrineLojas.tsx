@@ -7,6 +7,16 @@ import donapetalaDesktop from '../../imagens/lojas/donapetala-desktop.webp'
 import donapetalaCelular from '../../imagens/lojas/donapetala-celular.webp'
 import papelecafeDesktop from '../../imagens/lojas/papelecafe-desktop.webp'
 import papelecafeCelular from '../../imagens/lojas/papelecafe-celular.webp'
+import linhoeluaDesktop from '../../imagens/lojas/linhoelua-desktop.webp'
+import linhoeluaCelular from '../../imagens/lojas/linhoelua-celular.webp'
+import voltacasaDesktop from '../../imagens/lojas/voltacasa-desktop.webp'
+import voltacasaCelular from '../../imagens/lojas/voltacasa-celular.webp'
+import passonoveDesktop from '../../imagens/lojas/passonove-desktop.webp'
+import passonoveCelular from '../../imagens/lojas/passonove-celular.webp'
+import tocadodinoDesktop from '../../imagens/lojas/tocadodino-desktop.webp'
+import tocadodinoCelular from '../../imagens/lojas/tocadodino-celular.webp'
+import pontoceluDesktop from '../../imagens/lojas/pontocelu-desktop.webp'
+import pontoceluCelular from '../../imagens/lojas/pontocelu-celular.webp'
 
 type LojaExemplo = {
   id: string
@@ -34,7 +44,7 @@ const LOJAS: LojaExemplo[] = [
   {
     id: 'neocase',
     nome: 'Neo Cases',
-    ramo: 'Capinhas e eletrônicos',
+    ramo: 'Capinhas',
     cor: '#1d4ed8',
     endereco: 'www.neocases.com.br',
     link: 'https://www.neocases.com.br',
@@ -44,17 +54,65 @@ const LOJAS: LojaExemplo[] = [
   {
     id: 'papelecafe',
     nome: 'Papel & Café',
-    ramo: 'Papelaria e presentes',
+    ramo: 'Papelaria',
     cor: '#0f766e',
     endereco: 'Loja de demonstração',
     desktop: papelecafeDesktop,
     celular: papelecafeCelular,
   },
+  {
+    id: 'linhoelua',
+    nome: 'Linho & Lua',
+    ramo: 'Roupas',
+    cor: '#8a4b32',
+    endereco: 'Loja de demonstração',
+    desktop: linhoeluaDesktop,
+    celular: linhoeluaCelular,
+  },
+  {
+    id: 'voltacasa',
+    nome: 'Volta Casa',
+    ramo: 'Eletrodomésticos',
+    cor: '#b45309',
+    endereco: 'Loja de demonstração',
+    desktop: voltacasaDesktop,
+    celular: voltacasaCelular,
+  },
+  {
+    id: 'passonove',
+    nome: 'Passo Nove',
+    ramo: 'Tênis',
+    cor: '#c2410c',
+    endereco: 'Loja de demonstração',
+    desktop: passonoveDesktop,
+    celular: passonoveCelular,
+  },
+  {
+    id: 'tocadodino',
+    nome: 'Toca do Dino',
+    ramo: 'Brinquedos',
+    cor: '#15803d',
+    endereco: 'Loja de demonstração',
+    desktop: tocadodinoDesktop,
+    celular: tocadodinoCelular,
+  },
+  {
+    id: 'pontocelu',
+    nome: 'Ponto Celu',
+    ramo: 'Celulares',
+    cor: '#4338ca',
+    endereco: 'Loja de demonstração',
+    desktop: pontoceluDesktop,
+    celular: pontoceluCelular,
+  },
 ]
 
 export function VitrineLojas() {
   const [ativaId, setAtivaId] = useState(LOJAS[0].id)
+  // As fotos das outras lojas só baixam quando a pessoa chega perto dos botões.
+  const [carregarTodas, setCarregarTodas] = useState(false)
   const ativa = LOJAS.find((l) => l.id === ativaId) ?? LOJAS[0]
+  const visiveis = carregarTodas ? LOJAS : [ativa]
 
   return (
     <section className="landing-section landing-section--promo" aria-labelledby="landing-promo-title">
@@ -68,7 +126,13 @@ export function VitrineLojas() {
             Catálogo, pedidos e estoque no mesmo sistema do PDV. Cada loja com a própria marca, no computador e no
             celular.
           </p>
-          <div className="landing-promo-lojas" role="group" aria-label="Exemplos de loja">
+          <div
+            className="landing-promo-lojas"
+            role="group"
+            aria-label="Exemplos de loja"
+            onPointerEnter={() => setCarregarTodas(true)}
+            onFocus={() => setCarregarTodas(true)}
+          >
             {LOJAS.map((loja) => (
               <button
                 key={loja.id}
@@ -111,7 +175,7 @@ export function VitrineLojas() {
               )}
             </figcaption>
             <div className="landing-promo-tela landing-promo-tela--desktop">
-              {LOJAS.map((loja) => (
+              {visiveis.map((loja) => (
                 <img
                   key={loja.id}
                   src={loja.desktop}
@@ -128,7 +192,7 @@ export function VitrineLojas() {
           </figure>
           <figure className="landing-promo-celular">
             <div className="landing-promo-tela landing-promo-tela--celular">
-              {LOJAS.map((loja) => (
+              {visiveis.map((loja) => (
                 <img
                   key={loja.id}
                   src={loja.celular}

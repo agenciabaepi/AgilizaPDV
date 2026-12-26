@@ -123,6 +123,18 @@
 .lp .landing-promo-card { background: #1763eb; border-radius: 28px; box-shadow: none; }
 .lp .landing-promo-highlight { font-size: clamp(2rem, 3.6vw, 3rem); line-height: 1.1; letter-spacing: -0.03em; }
 .lp .landing-promo-eyebrow { margin-bottom: 10px; font-size: 0.9375rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: #dbe8ff; }
+.lp .landing-promo-lojas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; max-width: 440px; }
+.lp .landing-promo-loja { gap: 10px; min-width: 0; padding: 9px 12px; }
+.lp .landing-promo-loja small { display: block; }
+@media (max-width: 430px) {
+  .lp .landing-promo-loja { gap: 8px; padding: 9px 10px; }
+  .lp .landing-promo-loja-cor { width: 16px; height: 16px; }
+  .lp .landing-promo-loja strong { font-size: 0.9375rem; }
+}
+@media (max-width: 350px) {
+  .lp .landing-promo-loja-cor { display: none; }
+  .lp .landing-promo-loja small { font-size: 0.75rem; }
+}
 .lp-demo { align-self: flex-start; margin-top: 24px; }
 
 .landing-footer-empresa { flex-basis: 100%; margin: 0; font-size: 0.875rem; line-height: 1.5; color: #475569; }
