@@ -30,4 +30,6 @@ export type SaasEmpresaResumo = {
   nfce_autorizadas_count: number
   nfe_autorizadas_count: number
   registros_estimados_count: number
+  /** Vem de empresa_assinaturas (supabase-plano-anual.sql); a view de resumo não traz. */
+  formato?: 'mensal' | 'anual' | null
 }
