@@ -119,7 +119,6 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.saas_excluir_empresa(TEXT) FROM PUBLIC;
+-- Só o servidor (service role) pode chamar.
+REVOKE ALL ON FUNCTION public.saas_excluir_empresa(TEXT) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.saas_excluir_empresa(TEXT) TO service_role;
-GRANT EXECUTE ON FUNCTION public.saas_excluir_empresa(TEXT) TO anon;
-GRANT EXECUTE ON FUNCTION public.saas_excluir_empresa(TEXT) TO authenticated;
