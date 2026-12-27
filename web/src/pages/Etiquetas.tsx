@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Layout } from '../components/Layout'
 import { useAuth } from '../hooks/useAuth'
 import type { LabelTemplate, PrinterInfo, PrinterStatus, Produto } from '../vite-env'
-import { Alert, Button, Input, PageTitle, Select, useOperationToast } from '../components/ui'
+import { CampoNumero, Alert, Button, Input, PageTitle, Select, useOperationToast } from '../components/ui'
 import { Plus, Trash2, Printer, Download } from 'lucide-react'
 
 const ETIQUETAS_WINDOWS_SETUP_URL =
@@ -281,13 +281,12 @@ export function Etiquetas() {
               value={selectedProductId}
               onChange={(e) => setSelectedProductId(e.currentTarget.value)}
             />
-            <Input
+            <CampoNumero
               label="Quantidade de etiquetas"
-              type="number"
+              casas={0} mostrarZero
               min={1}
-              step={1}
-              value={quantityInput}
-              onChange={(e) => setQuantityInput(Number(e.currentTarget.value) || 1)}
+              valor={quantityInput}
+              onValor={(n) => setQuantityInput(n ?? 1)}
             />
             <Button leftIcon={<Plus size={16} />} onClick={addToQueue} disabled={loading || !selectedProductId}>
               Adicionar à fila
@@ -397,13 +396,12 @@ export function Etiquetas() {
                   <div className="etiquetas-queue-code">Cód.: {item.codigo ?? '—'}</div>
                 </div>
                 <div className="etiquetas-queue-actions">
-                  <input
+                  <CampoNumero
                     className="input-el etiquetas-qty-input"
-                    type="number"
+                    casas={0} mostrarZero
                     min={1}
-                    step={1}
-                    value={item.quantidade}
-                    onChange={(e) => updateQueueQty(item.produtoId, Number(e.currentTarget.value))}
+                    valor={item.quantidade}
+                    onValor={(n) => updateQueueQty(item.produtoId, n ?? 0)}
                     style={{ margin: 0 }}
                   />
                   <Button variant="ghost" size="sm" onClick={() => removeFromQueue(item.produtoId)}>

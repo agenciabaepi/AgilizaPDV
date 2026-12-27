@@ -18,6 +18,7 @@ import {
   XCircle,
 } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
+import { limparNumero } from '../lib/numero-br'
 import { labelFormaPagamento } from '../lib/forma-pagamento-labels'
 import type {
   CategoriaDespesa,
@@ -1023,10 +1024,11 @@ export function ContasPagar() {
               autoFocus
             />
             <Input
+              inputMode="decimal"
               label="Valor (R$)"
               placeholder="0,00"
               value={novaValor}
-              onChange={(e) => setNovaValor(e.target.value)}
+              onChange={(e) => setNovaValor(limparNumero(e.target.value))}
             />
             <Input
               label="Vencimento"
@@ -1076,10 +1078,11 @@ export function ContasPagar() {
               autoFocus
             />
             <Input
+              inputMode="decimal"
               label="Valor padrão (R$)"
               placeholder="0,00"
               value={fixaForm.valor}
-              onChange={(e) => setFixaForm((f) => ({ ...f, valor: e.target.value }))}
+              onChange={(e) => setFixaForm((f) => ({ ...f, valor: limparNumero(e.target.value) }))}
             />
             <Input
               label="Dia do vencimento"
@@ -1252,7 +1255,7 @@ export function ContasPagar() {
           <div className="financeiro-dialog-body">
             <div className="financeiro-dialog-grid">
               <Input label="Descrição" value={editDesc} onChange={(e) => setEditDesc(e.target.value)} autoFocus />
-              <Input label="Valor (R$)" value={editValor} onChange={(e) => setEditValor(e.target.value)} />
+              <Input inputMode="decimal" label="Valor (R$)" value={editValor} onChange={(e) => setEditValor(limparNumero(e.target.value))} />
               <Input label="Vencimento" type="date" value={editVenc} onChange={(e) => setEditVenc(e.target.value)} />
               <Select
                 label="Categoria"

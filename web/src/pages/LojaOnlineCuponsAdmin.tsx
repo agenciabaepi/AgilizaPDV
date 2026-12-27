@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { limparNumero } from '../lib/numero-br'
 import { Plus, Trash2 } from 'lucide-react'
 import { Button, Input, useToast } from '../components/ui'
 import {
@@ -85,8 +86,8 @@ export function LojaOnlineCuponsAdmin({ empresaId }: Props) {
               <option value="fixo">Valor fixo (R$)</option>
             </select>
           </label>
-          <Input label={form.tipo === 'percentual' ? 'Percentual' : 'Valor (R$)'} value={form.valor} onChange={(e) => setForm((f) => ({ ...f, valor: e.target.value }))} required />
-          <Input label="Pedido mínimo (R$)" value={form.valorMinimo} onChange={(e) => setForm((f) => ({ ...f, valorMinimo: e.target.value }))} />
+          <Input inputMode="decimal" label={form.tipo === 'percentual' ? 'Percentual' : 'Valor (R$)'} value={form.valor} onChange={(e) => setForm((f) => ({ ...f, valor: limparNumero(e.target.value) }))} required />
+          <Input inputMode="decimal" label="Pedido mínimo (R$)" value={form.valorMinimo} onChange={(e) => setForm((f) => ({ ...f, valorMinimo: limparNumero(e.target.value) }))} />
           <Input label="Limite de usos" value={form.usoMaximo} onChange={(e) => setForm((f) => ({ ...f, usoMaximo: e.target.value }))} placeholder="Ilimitado" />
           <Input label="Válido até" type="date" value={form.validoAte} onChange={(e) => setForm((f) => ({ ...f, validoAte: e.target.value }))} />
         </div>

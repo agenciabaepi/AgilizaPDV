@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { limparNumero } from '../lib/numero-br'
 import { Layers, Pencil, Plus, Trash2, Upload, X } from 'lucide-react'
 import { Button, Dialog, Input, Select, useToast } from '../components/ui'
 import { eventValue } from '../lib/dom-event'
@@ -362,9 +363,10 @@ export function LojaOnlineColecoesAdmin({ empresaId }: Props) {
                   Ex.: powerbank + cabo por {formatCurrency(89.9)} em vez de comprar separado.
                 </p>
                 <Input
+                  inputMode="decimal"
                   label="Preço do combo (R$)"
                   value={form.precoCombo}
-                  onChange={(e) => setForm((f) => ({ ...f, precoCombo: eventValue(e) }))}
+                  onChange={(e) => setForm((f) => ({ ...f, precoCombo: limparNumero(eventValue(e)) }))}
                   placeholder="Ex.: 89.90"
                   required
                 />

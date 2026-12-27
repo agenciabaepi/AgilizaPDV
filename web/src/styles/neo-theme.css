@@ -2362,3 +2362,610 @@ body {
     flex: 1 1 auto;
   }
 }
+
+/* Campo do valor na tela de pagamento: o R$ fica fora do texto, então dá para apagar tudo. */
+.pdv-pro .pdv-pagto-valor-campo {
+  position: relative;
+}
+
+.pdv-pro .pdv-pagto-valor-campo > span {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 1;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  pointer-events: none;
+}
+
+.pdv-pro .pdv-pagto .pdv-pagto-valor-campo .input-el.pdv-pagto-valor-input {
+  padding-left: 56px;
+}
+
+.pdv-qty-stepper .input-wrap {
+  margin: 0;
+  gap: 0;
+}
+
+/* Atalhos de teclado não servem em tela de toque. */
+@media (max-width: 767px), (hover: none) and (pointer: coarse) {
+  .pdv-pro .pdv-kbd,
+  .pdv-pro .pdv-quick-action-kbd,
+  .pdv-pro .pdv-search-catalog-btn kbd,
+  .pdv-pro .pdv-pagto-atalhos {
+    display: none;
+  }
+}
+
+/* ===== PDV no celular =====
+ * Ordem: vendedor e ações em pouco espaço, busca, itens em cartões e total preso no rodapé. */
+@media (max-width: 767px) {
+  /* Abaixo de 16px o iPhone dá zoom sozinho ao tocar no campo. */
+  .app-main .input-el,
+  .app-main .input-select,
+  .app-main select.input-select,
+  .app-main textarea,
+  .dialog-panel .input-el,
+  .dialog-panel .input-select,
+  .dialog-panel select.input-select,
+  .dialog-panel textarea {
+    font-size: 16px;
+  }
+
+  .app-main.app-main--pdv {
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+  }
+
+  .app-main--pdv .page-content {
+    overflow: visible;
+    padding: 0;
+  }
+
+  .app-main--pdv .pdv-page--pro,
+  .app-main--pdv .pdv-main-grid-wrap,
+  .app-main--pdv .pdv-main-grid-wrap > .pdv-grid {
+    height: auto;
+    overflow: visible;
+  }
+
+  .pdv-pro .pdv-grid--design {
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .pdv-pro .pdv-grid--design.pdv-grid--oculto {
+    display: none;
+  }
+
+  .pdv-pro .pdv-entrada--design {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px 8px 0;
+    overflow: visible;
+  }
+
+  /* Vendedor e ações */
+  .pdv-pro .pdv-pdv-toolbar {
+    gap: 8px;
+    padding: 8px;
+  }
+
+  .pdv-pro .pdv-pdv-toolbar-main {
+    gap: 6px;
+  }
+
+  .pdv-pro .pdv-vendedor-row--inline {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .pdv-pro .pdv-vendedor-row--inline .pdv-field-label {
+    flex: none;
+    margin: 0;
+  }
+
+  .pdv-pro .pdv-vendedor-row--inline > .input-wrap,
+  .pdv-pro .pdv-vendedor-row--inline > div {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .pdv-pro .pdv-pdv-toolbar-meta:empty {
+    display: none;
+  }
+
+  .pdv-pro .pdv-quick-actions {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .pdv-pro .pdv-quick-action {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 4px;
+    min-width: 0;
+    height: auto;
+    min-height: 52px;
+    padding: 8px 2px;
+    border-radius: 8px;
+    background: #f5f5f7;
+    font-size: 12px;
+    line-height: 1.2;
+    text-align: center;
+    white-space: normal;
+  }
+
+  .pdv-pro .pdv-quick-action svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  /* Com o caixa aberto não há o que abrir; fechado, não há sangria. A busca já tem o botão Lista. */
+  .pdv-pro .pdv-quick-action:disabled,
+  .pdv-pro .pdv-quick-action--buscar {
+    display: none;
+  }
+
+  /* Lançamento */
+  .pdv-pro .pdv-lancamento-card {
+    padding: 8px;
+  }
+
+  .pdv-pro .pdv-entrada--design .pdv-lancamento-grid {
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .pdv-pro .pdv-lancamento-grid .pdv-field--produto {
+    grid-column: 1 / -1;
+  }
+
+  .pdv-pro .pdv-lancamento-grid .pdv-field-label,
+  .pdv-pro .pdv-lancamento-grid .pdv-field--unit,
+  .pdv-pro .pdv-lancamento-grid .pdv-field--total-item {
+    display: none;
+  }
+
+  .pdv-pro .pdv-lancamento-grid .input-el {
+    height: 48px;
+  }
+
+  .pdv-pro .pdv-lancamento-grid .pdv-field--qty .input-el {
+    text-align: center;
+  }
+
+  .pdv-pro .pdv-search-catalog-btn {
+    height: 40px;
+    padding: 0 12px;
+    font-size: 14px;
+  }
+
+  .pdv-pro .pdv-search-wrap--leitor .pdv-search {
+    padding-right: 96px;
+    text-overflow: ellipsis;
+  }
+
+  .pdv-pro .pdv-lancamento-grid .pdv-btn-inserir {
+    grid-column: auto;
+    width: 100%;
+    height: 48px;
+    margin: 0;
+  }
+
+  /* Itens da venda em cartões */
+  .pdv-pro .pdv-cupom-card {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .page-content .pdv-pro .pdv-cupom-card .pdv-cupom-tabela-wrap {
+    max-height: none;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    overflow: visible !important;
+  }
+
+  .page-content .pdv-pro .pdv-cupom-card .pdv-cupom-tabela-wrap--idle {
+    min-height: 180px;
+    height: 100%;
+    border: 0;
+    background: none;
+  }
+
+  .pdv-pro .pdv-caixa-livre {
+    gap: 12px;
+    padding: 16px;
+  }
+
+  .pdv-pro .pdv-caixa-livre-logo {
+    max-height: 90px;
+  }
+
+  .pdv-pro .pdv-cupom-table {
+    display: block;
+    min-width: 0;
+  }
+
+  .pdv-pro .pdv-cupom-table thead {
+    display: none;
+  }
+
+  .pdv-pro .pdv-cupom-table tbody {
+    display: block;
+  }
+
+  /* Nome e ações na primeira linha; quantidade, preço e total na segunda. Se o preço for alto e
+     não couber, o total desce para a linha de baixo em vez de encavalar. */
+  .pdv-pro .pdv-cupom-table tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    padding: 10px 4px 10px 12px;
+    border-bottom: 1px solid var(--color-border);
+    background: none;
+  }
+
+  .pdv-pro .pdv-cupom-table tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .pdv-pro .pdv-cupom-table tbody td {
+    display: block;
+    width: auto;
+    max-width: none;
+    padding: 0;
+    border: 0;
+    text-align: left;
+  }
+
+  .pdv-pro .pdv-cupom-table td.pdv-cupom-desc {
+    order: 1;
+    flex: 1 1 calc(100% - 104px);
+    min-width: 0;
+    max-width: calc(100% - 104px);
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.3;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .pdv-pro .pdv-cupom-table td.pdv-cupom-acoes-cell { order: 2; margin-left: auto; }
+  .pdv-pro .pdv-cupom-table td.pdv-cupom-qtd-cell { order: 3; }
+  .pdv-pro .pdv-cupom-table td.pdv-cupom-unit { order: 4; min-width: 0; }
+
+  .pdv-pro .pdv-cupom-table td.pdv-cupom-total {
+    order: 5;
+    margin-left: auto;
+    padding-right: 8px;
+    font-size: 16px;
+    font-weight: 600;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .pdv-pro .pdv-cupom-table td.pdv-cupom-desc-val { display: none; }
+
+  .pdv-pro .pdv-cupom-table td.pdv-cupom-desc-val--tem {
+    display: block;
+    order: 6;
+    flex: 1 0 100%;
+    font-size: 13px;
+    color: var(--color-success);
+  }
+
+  .pdv-pro .pdv-cupom-table td.pdv-cupom-desc-val--tem::before { content: 'Desconto: '; }
+
+  .pdv-pro .pdv-qty-stepper-btn {
+    width: 40px;
+    height: 40px;
+  }
+
+  .pdv-pro .pdv-cupom-table .pdv-cart-qty {
+    width: 48px;
+    height: 40px;
+    font-size: 16px;
+  }
+
+  .pdv-pro .pdv-cupom-unit-btn {
+    min-height: 40px;
+    font-size: 14px;
+  }
+
+  .pdv-pro .pdv-item-acao-btn {
+    width: 40px;
+    height: 40px;
+  }
+
+  .pdv-pro .pdv-item-menu { z-index: 30; }
+  .pdv-pro .pdv-item-acoes-inline { gap: 2px; }
+  .pdv-pro .pdv-item-menu-btn { min-height: 44px; }
+
+  /* Total e finalizar sempre à vista */
+  .pdv-pro .pdv-rodape-venda {
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0 -8px;
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--color-border);
+    background: var(--color-surface);
+  }
+
+  .pdv-pro .pdv-rodape-venda .pdv-resumo-cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 16px;
+  }
+
+  .pdv-pro .pdv-rodape-venda .pdv-resumo-card {
+    display: flex;
+    flex-direction: row;
+    align-items: baseline;
+    gap: 6px;
+    height: auto;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  .pdv-pro .pdv-rodape-venda .pdv-resumo-card--zero { display: none; }
+  .pdv-pro .pdv-rodape-venda .pdv-resumo-card-label,
+  .pdv-pro .pdv-rodape-venda .pdv-resumo-card-valor { font-size: 13px; }
+
+  .pdv-pro .pdv-rodape-venda .pdv-rodape-finalizar {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .pdv-pro .pdv-rodape-venda .pdv-total-bar {
+    flex: 1 1 auto;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 0;
+    height: auto;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  .pdv-pro .pdv-rodape-venda .pdv-total-bar-sub { font-size: 12px; }
+  .pdv-pro .pdv-rodape-venda .pdv-total-bar-label { font-size: 22px; white-space: nowrap; }
+
+  .pdv-pro .pdv-rodape-venda .pdv-btn-finalizar {
+    flex: 0 1 auto;
+    width: auto;
+    height: 52px;
+    padding: 0 18px;
+    white-space: nowrap;
+  }
+
+  /* Quem está atendendo */
+  .pdv-pro .pdv-vendedor-tela-cheia {
+    justify-content: flex-start;
+    gap: 12px;
+    padding: 24px 16px;
+    overflow-y: auto;
+  }
+
+  /* Pagamento */
+  .pdv-pro .pdv-pagto {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 0;
+    height: auto;
+    padding: 8px 8px 0;
+    overflow: visible;
+  }
+
+  .pdv-pro .pdv-pagto-topo {
+    gap: 8px;
+    padding: 4px;
+  }
+
+  .pdv-pro .pdv-pagto-topo-sep,
+  .pdv-pro .pdv-pagto-topo-info,
+  .pdv-pro .pdv-pagto-total--detalhe { display: none; }
+
+  .pdv-pro .pdv-pagto-voltar { min-height: 44px; }
+
+  .pdv-pro .pdv-pagto-titulo {
+    margin: 0 0 0 auto;
+    padding-right: 10px;
+    font-size: 16px;
+  }
+
+  .pdv-pro .pdv-pagto-total { padding: 10px 12px; }
+
+  .pdv-pro .pdv-pagto-corpo {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow: visible;
+  }
+
+  .pdv-pro .pdv-pagto-corpo--quitada .pdv-pagto-principal { display: none; }
+
+  .pdv-pro .pdv-pagto-principal {
+    align-self: stretch;
+    gap: 14px;
+    padding: 12px;
+    overflow: visible;
+  }
+
+  .pdv-pro .pdv-pagto-lateral {
+    gap: 8px;
+    overflow: visible;
+  }
+
+  .pdv-pro .pdv-pagto-card { padding: 12px; }
+
+  .pdv-pro .pdv-pagto-formas {
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    gap: 8px;
+  }
+
+  .pdv-pro .pdv-pagto-forma {
+    align-items: center;
+    gap: 6px;
+    min-height: 76px;
+    padding: 10px 4px;
+    text-align: center;
+  }
+
+  .pdv-pro .pdv-pagto-forma-topo { justify-content: center; }
+  .pdv-pro .pdv-pagto-forma-icone { width: 32px; height: 32px; }
+  .pdv-pro .pdv-pagto-forma-nome { font-size: 14px; }
+  .pdv-pro .pdv-pagto-item-remover { width: 44px; height: 44px; }
+
+  .pdv-pro .pdv-pagto-rodape {
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+    margin: 0 -8px;
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+    border-width: 1px 0 0;
+    border-radius: 0;
+  }
+
+  /* O botão de voltar já está no topo. */
+  .pdv-pro .pdv-pagto-acoes .btn:not(.pdv-pagto-finalizar) { display: none; }
+  .pdv-pro .pdv-pagto-acoes .btn { height: 52px; }
+
+  .pdv-pro .pdv-cupom-card .pdv-empty { padding: 24px 16px; text-align: center; }
+  .pdv-dialog .pdv-resumo-dia { grid-template-columns: minmax(0, 1fr); }
+
+  /* Vendas de hoje: botões abaixo dos dados, sem rolagem dentro de rolagem */
+  .pdv-dialog .pdv-vendas-dia-lista { max-height: none; }
+
+  .pdv-dialog .pdv-vendas-dia-item {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 12px;
+  }
+
+  .pdv-dialog .pdv-vendas-dia-acoes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+    gap: 6px;
+  }
+
+  .pdv-dialog .pdv-vendas-dia-acoes .btn {
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 6px;
+    font-size: 13px;
+  }
+
+  /* Devolução: cada produto vira um cartão, com o campo de quantidade à vista */
+  .page-content .pdv-devolucao-itens,
+  .pdv-devolucao-itens { overflow: visible !important; }
+
+  .pdv-devolucao-itens .table,
+  .pdv-devolucao-itens .table tbody { display: block; min-width: 0; }
+
+  .pdv-devolucao-itens .table thead { display: none; }
+
+  .pdv-devolucao-itens .table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .pdv-devolucao-itens .table tbody tr + tr { border-top: 1px solid var(--color-border); }
+
+  .pdv-devolucao-itens .table tbody td {
+    display: block;
+    width: auto;
+    min-width: 0 !important;
+    padding: 0;
+    border: 0;
+    text-align: left !important;
+  }
+
+  .pdv-devolucao-itens .table tbody td:first-child { grid-column: 1 / -1; }
+  .pdv-devolucao-itens .table tbody td[data-rotulo='Devolver'] { grid-column: 1 / span 2; }
+
+  .pdv-devolucao-itens .table tbody td[data-rotulo]::before {
+    content: attr(data-rotulo);
+    display: block;
+    margin-bottom: 2px;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--color-text-secondary);
+  }
+
+  .dialog-panel .dialog-footer .btn {
+    height: auto;
+    min-height: 44px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+    line-height: 1.2;
+  }
+
+  /* Lista de produtos: duas colunas, com a busca presa no topo */
+  .pdv-dialog .pdv-panel-produtos .pdv-search-wrap {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: var(--color-surface);
+  }
+
+  .pdv-dialog .pdv-panel-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Celulares estreitos (320 a 374 px) */
+@media (max-width: 374px) {
+  .pdv-pro .pdv-rodape-venda .pdv-total-bar-label { font-size: 18px; }
+  .pdv-pro .pdv-rodape-venda .pdv-btn-finalizar { padding: 0 12px; font-size: 14px; }
+  .pdv-pro .pdv-rodape-venda .pdv-btn-finalizar svg { display: none; }
+  .pdv-pro .pdv-pagto-total strong { font-size: 18px; }
+  .pdv-pro .pdv-cupom-table tbody tr { column-gap: 6px; padding-left: 8px; }
+}
+
+/* Tablet em pé: uma coluna só, sem cortar o total nem o botão de finalizar. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .pdv-pro .pdv-grid--design:not(.pdv-grid--oculto) { grid-template-columns: minmax(0, 1fr); }
+  .pdv-pro .pdv-entrada--design { min-width: 0; }
+  .pdv-pro .pdv-pdv-toolbar-main { flex-wrap: wrap; }
+  .pdv-pro .pdv-vendedor-row--inline { flex: 1 1 100%; }
+  .pdv-pro .pdv-quick-action:disabled,
+  .pdv-pro .pdv-quick-action--buscar { display: none; }
+  .pdv-pro .pdv-cupom-table .pdv-cupom-desc { min-width: 150px; }
+  .pdv-pro .pdv-qty-stepper-btn { width: 36px; height: 36px; }
+  .pdv-pro .pdv-resumo-card-valor { font-size: 15px; }
+
+  /* O acréscimo é da venda, não do item: a coluna é sempre zero e aqui tiraria as ações da tela. */
+  .pdv-pro .pdv-cupom-table th:nth-child(5),
+  .pdv-pro .pdv-cupom-table tbody tr:not(:has(td[colspan])) td:nth-child(5) { display: none; }
+}

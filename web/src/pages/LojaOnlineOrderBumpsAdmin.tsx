@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { limparNumero } from '../lib/numero-br'
 import { Plus, Trash2 } from 'lucide-react'
 import { Button, Input, useToast } from '../components/ui'
 import {
@@ -204,9 +205,10 @@ export function LojaOnlineOrderBumpsAdmin({ empresaId }: Props) {
             placeholder="Aproveite: pilhas com desconto"
           />
           <Input
+            inputMode="decimal"
             label="Preço especial (R$)"
             value={form.precoEspecial}
-            onChange={(e) => setForm((f) => ({ ...f, precoEspecial: e.target.value }))}
+            onChange={(e) => setForm((f) => ({ ...f, precoEspecial: limparNumero(e.target.value) }))}
             placeholder="Deixe vazio para usar o preço normal"
           />
         </div>

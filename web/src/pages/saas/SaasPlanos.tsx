@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { LayoutSaas } from '../../components/LayoutSaas'
 import {
+  CampoNumero,
   PageTitle,
   Card,
   CardHeader,
@@ -159,13 +160,12 @@ export function SaasPlanos() {
                     value={plano.nome}
                     onChange={(e) => updatePlano(plano.id, { nome: e.target.value })}
                   />
-                  <Input
+                  <CampoNumero
                     label="Valor mensal (R$)"
-                    type="number"
+                    casas={2} moeda
                     min={0}
-                    step={0.01}
-                    value={String(plano.valor)}
-                    onChange={(e) => updatePlano(plano.id, { valor: Number(e.target.value) })}
+                    valor={plano.valor}
+                    onValor={(n) => updatePlano(plano.id, { valor: n ?? 0 })}
                   />
                 </div>
 

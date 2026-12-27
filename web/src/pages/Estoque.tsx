@@ -4,12 +4,12 @@ import { useAuth } from '../hooks/useAuth'
 import { useSyncDataRefresh } from '../hooks/useSyncDataRefresh'
 import type { ProdutoSaldo, EstoqueMovimento, TipoMovimento, Produto, Categoria } from '../vite-env'
 import {
+  CampoNumero,
   PageTitle,
   Card,
   CardHeader,
   CardBody,
   Button,
-  Input,
   Select,
   Alert,
   Dialog,
@@ -780,28 +780,23 @@ export function Estoque() {
               options={produtosComEstoque.map((p) => ({ value: p.id, label: p.nome }))}
               placeholder="Selecione"
             />
-            <Input
+            <CampoNumero
               label={quantidadeLabel}
-              type="number"
-              step="0.01"
-              value={form.quantidade || ''}
-              onChange={(e) => {
-                const el = e.currentTarget
-                if (!el) return
-                setForm((f) => ({ ...f, quantidade: Number(el.value) || 0 }))
+              negativo={form.tipo === 'AJUSTE'}
+              casas={3}
+              valor={form.quantidade}
+              onValor={(n) => {
+                setForm((f) => ({ ...f, quantidade: n ?? 0 }))
               }}
               required
             />
-            <Input
+            <CampoNumero
               label="Custo unitário (R$) — opcional"
-              type="number"
-              step="0.01"
+              casas={2} moeda
               min={0}
-              value={form.custo_unitario || ''}
-              onChange={(e) => {
-                const el = e.currentTarget
-                if (!el) return
-                setForm((f) => ({ ...f, custo_unitario: Number(el.value) || 0 }))
+              valor={form.custo_unitario}
+              onValor={(n) => {
+                setForm((f) => ({ ...f, custo_unitario: n ?? 0 }))
               }}
             />
           </div>

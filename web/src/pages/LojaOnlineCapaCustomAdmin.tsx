@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { lerNumero, limparNumero } from '../lib/numero-br'
 import { Link } from 'react-router-dom'
 import { ExternalLink, Image as ImageIcon, Palette, Save, Search, Smartphone } from 'lucide-react'
 import { Button, Card, CardBody, CardHeader, Input, useToast } from '../components/ui'
@@ -20,8 +21,7 @@ type Props = { empresaId: string }
 const MODEL_BY_ID = new Map(PHONE_MODELS.map((m) => [m.id, m]))
 
 function parseValor(raw: string): number {
-  const n = Number(raw.replace(/\./g, '').replace(',', '.'))
-  return Number.isFinite(n) ? n : 0
+  return lerNumero(raw) ?? 0
 }
 
 function formatValorInput(n: number): string {
@@ -138,7 +138,7 @@ function CapaProdutoCriar({
           label="Preço inicial de cada modelo (R$)"
           value={preco}
           inputMode="decimal"
-          onChange={(e) => setPreco(e.target.value)}
+          onChange={(e) => setPreco(limparNumero(e.target.value))}
           hint="Você pode ajustar o preço de cada modelo depois."
         />
         <label className="loja-online-toggle">
@@ -439,8 +439,9 @@ function CapaProdutoEditor({
                               value={precoTexto[m.modelId] ?? ''}
                               placeholder="0,00"
                               onChange={(e) => {
-                                setPrecoTexto((prev) => ({ ...prev, [m.modelId]: e.target.value }))
-                                updateModelo(m.modelId, { preco: parseValor(e.target.value) })
+                                const texto = limparNumero(e.target.value)
+                                setPrecoTexto((prev) => ({ ...prev, [m.modelId]: texto }))
+                                updateModelo(m.modelId, { preco: parseValor(texto) })
                               }}
                             />
                           </td>

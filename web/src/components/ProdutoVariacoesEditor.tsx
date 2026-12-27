@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Plus } from 'lucide-react'
-import { Button, Input } from './ui'
+import { CampoNumero, Button, Input } from './ui'
 import {
   emptyEixo,
   emptyValor,
@@ -397,23 +397,19 @@ export function ProdutoVariacoesEditor({ eixos, skus, precoPadrao, onChange }: P
                           />
                         </td>
                         <td>
-                          <input
-                            className="input-el"
-                            type="number"
+                          <CampoNumero
+                            casas={2} moeda
                             min={0}
-                            step="0.01"
-                            value={sku.preco}
-                            onChange={(e) => updateSku(sku.chave, { preco: Number(eventValue(e)) || 0 })}
+                            valor={sku.preco}
+                            onValor={(n) => updateSku(sku.chave, { preco: n ?? 0 })}
                           />
                         </td>
                         <td>
-                          <input
-                            className="input-el"
-                            type="number"
+                          <CampoNumero
+                            casas={0} mostrarZero
                             min={0}
-                            step="1"
-                            value={sku.estoque}
-                            onChange={(e) => updateSku(sku.chave, { estoque: Number(eventValue(e)) || 0 })}
+                            valor={sku.estoque}
+                            onValor={(n) => updateSku(sku.chave, { estoque: n ?? 0 })}
                           />
                         </td>
                       </tr>

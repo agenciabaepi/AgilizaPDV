@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { limparNumero } from '../lib/numero-br'
 import {
   Check,
   Handshake,
@@ -197,7 +198,7 @@ export function LojaOnlineUgcAdmin({ empresaId }: Props) {
               <Input
                 label="Saque mínimo (R$)"
                 value={saqueMinimo}
-                onChange={(e) => setSaqueMinimo(e.target.value)}
+                onChange={(e) => setSaqueMinimo(limparNumero(e.target.value))}
                 inputMode="decimal"
               />
               <Input

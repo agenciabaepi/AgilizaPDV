@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { Layout } from '../components/Layout'
 import { useAuth } from '../hooks/useAuth'
+import { limparNumero } from '../lib/numero-br'
 import { useSyncDataRefresh } from '../hooks/useSyncDataRefresh'
 import { PageTitle, Button, Input, Alert, Dialog, useOperationToast } from '../components/ui'
 import {
@@ -494,13 +495,10 @@ export function Comissoes() {
           por vendedor em Cadastro → Usuários.
         </p>
         <Input
+          inputMode="decimal"
           label="Comissão padrão (%)"
-          type="number"
-          min={0}
-          max={100}
-          step={0.1}
           value={configPadrao}
-          onChange={(e) => setConfigPadrao((e.target as HTMLInputElement).value)}
+          onChange={(e) => setConfigPadrao(limparNumero((e.target as HTMLInputElement).value))}
           placeholder="Ex: 2.5"
         />
         <Alert variant="info" style={{ marginTop: 16 }}>

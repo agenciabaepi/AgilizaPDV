@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { LayoutSuporte } from '../components/LayoutSuporte'
-import { PageTitle, Card, CardHeader, CardBody, Button, Input, Alert, Select, useToast } from '../components/ui'
+import { CampoNumero, PageTitle, Card, CardHeader, CardBody, Button, Input, Alert, Select, useToast } from '../components/ui'
 import {
   Building2,
   Image,
@@ -662,36 +662,36 @@ export function CriarEmpresaSuporte() {
                 disabled={formDisabled}
               />
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 16 }}>
-                <Input
+                <CampoNumero
                   label="Série NF-e"
-                  type="number"
+                  casas={0} mostrarZero
                   min={1}
-                  value={serieNfe}
-                  onChange={(e) => setSerieNfe(parseInt(e.target.value, 10) || 1)}
+                  valor={serieNfe}
+                  onValor={(n) => setSerieNfe(n ?? 1)}
                   disabled={formDisabled}
                 />
-                <Input
+                <CampoNumero
                   label="Última NF-e emitida (número)"
-                  type="number"
+                  casas={0} mostrarZero
                   min={0}
-                  value={ultimoNumeroNfe}
-                  onChange={(e) => setUltimoNumeroNfe(parseInt(e.target.value, 10) || 0)}
+                  valor={ultimoNumeroNfe}
+                  onValor={(n) => setUltimoNumeroNfe(n ?? 0)}
                   disabled={formDisabled}
                 />
-                <Input
+                <CampoNumero
                   label="Série NFC-e"
-                  type="number"
+                  casas={0} mostrarZero
                   min={1}
-                  value={serieNfce}
-                  onChange={(e) => setSerieNfce(parseInt(e.target.value, 10) || 1)}
+                  valor={serieNfce}
+                  onValor={(n) => setSerieNfce(n ?? 1)}
                   disabled={formDisabled}
                 />
-                <Input
+                <CampoNumero
                   label="Última NFC-e emitida (número)"
-                  type="number"
+                  casas={0} mostrarZero
                   min={0}
-                  value={ultimoNumeroNfce}
-                  onChange={(e) => setUltimoNumeroNfce(parseInt(e.target.value, 10) || 0)}
+                  valor={ultimoNumeroNfce}
+                  onValor={(n) => setUltimoNumeroNfce(n ?? 0)}
                   disabled={formDisabled}
                 />
               </div>
@@ -747,31 +747,28 @@ export function CriarEmpresaSuporte() {
                 Indicar fonte IBPT (tributos aproximados no cupom)
               </label>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, maxWidth: 360 }}>
-                <Input
+                <CampoNumero
                   label="Federal (%)"
-                  type="number"
+                  casas={2}
                   min={0}
-                  step={0.01}
-                  value={tributoFederalPct || ''}
-                  onChange={(e) => setTributoFederalPct(parseFloat(e.target.value) || 0)}
+                  valor={tributoFederalPct}
+                  onValor={(n) => setTributoFederalPct(n ?? 0)}
                   disabled={formDisabled}
                 />
-                <Input
+                <CampoNumero
                   label="Estadual (%)"
-                  type="number"
+                  casas={2}
                   min={0}
-                  step={0.01}
-                  value={tributoEstadualPct || ''}
-                  onChange={(e) => setTributoEstadualPct(parseFloat(e.target.value) || 0)}
+                  valor={tributoEstadualPct}
+                  onValor={(n) => setTributoEstadualPct(n ?? 0)}
                   disabled={formDisabled}
                 />
-                <Input
+                <CampoNumero
                   label="Municipal (%)"
-                  type="number"
+                  casas={2}
                   min={0}
-                  step={0.01}
-                  value={tributoMunicipalPct || ''}
-                  onChange={(e) => setTributoMunicipalPct(parseFloat(e.target.value) || 0)}
+                  valor={tributoMunicipalPct}
+                  onValor={(n) => setTributoMunicipalPct(n ?? 0)}
                   disabled={formDisabled}
                 />
               </div>

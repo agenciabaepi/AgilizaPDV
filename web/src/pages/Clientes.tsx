@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Layout } from '../components/Layout'
 import { useAuth } from '../hooks/useAuth'
+import { limparNumero } from '../lib/numero-br'
 import type { Cliente } from '../vite-env'
 import { PageTitle, Button, Input, Select, Dialog, Alert, useOperationToast } from '../components/ui'
 
@@ -512,10 +513,11 @@ export function Clientes() {
               </p>
               <div className="form-grid" style={{ maxWidth: 320 }}>
                 <Input
+                  inputMode="decimal"
                   label="Limite de crédito (R$)"
                   placeholder="Vazio = sem limite"
                   value={form.limite_credito}
-                  onChange={(e) => updateForm({ limite_credito: e.target.value })}
+                  onChange={(e) => updateForm({ limite_credito: limparNumero(e.target.value) })}
                 />
               </div>
               {editing && (
