@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { RotateCcw, Search } from 'lucide-react'
 import { Alert, Button, Dialog, Input } from './ui'
 import { formatCurrency } from '../lib/dashboard-utils'
+import { lerNumero, limparNumero, selecionarAoFocar, textoNumero } from '../lib/numero-br'
 import type { DevolucaoPreview, VendaComNfce } from '../vite-env'
 
 type Props = {
@@ -64,7 +65,7 @@ export function PdvDevolucaoDialog({
       setPreview(data)
       const initial: Record<string, string> = {}
       for (const item of data.itens) {
-        initial[item.produto_id] = item.quantidade_disponivel > 0 ? String(item.quantidade_disponivel) : '0'
+        initial[item.produto_id] = item.quantidade_disponivel > 0 ? textoNumero(item.quantidade_disponivel, 3, false) : ''
       }
       setQtys(initial)
     } catch (err) {
@@ -128,7 +129,7 @@ export function PdvDevolucaoDialog({
     if (!preview) return 0
     let total = 0
     for (const item of preview.itens) {
-      const qty = Number(String(qtys[item.produto_id] ?? '0').replace(',', '.')) || 0
+      const qty = lerNumero(qtys[item.produto_id], 3) ?? 0
       if (qty > 0) total += qty * item.preco_unitario_liquido
     }
     return Math.round((total + Number.EPSILON) * 100) / 100
@@ -137,7 +138,7 @@ export function PdvDevolucaoDialog({
   const qtdSelecionada = useMemo(() => {
     if (!preview) return 0
     return preview.itens.reduce((acc, item) => {
-      const qty = Number(String(qtys[item.produto_id] ?? '0').replace(',', '.')) || 0
+      const qty = lerNumero(qtys[item.produto_id], 3) ?? 0
       return acc + (qty > 0 ? qty : 0)
     }, 0)
   }, [preview, qtys])
@@ -150,7 +151,7 @@ export function PdvDevolucaoDialog({
       const itens = preview.itens
         .map((item) => ({
           produto_id: item.produto_id,
-          quantidade: Number(String(qtys[item.produto_id] ?? '0').replace(',', '.')) || 0,
+          quantidade: lerNumero(qtys[item.produto_id], 3) ?? 0,
         }))
         .filter((i) => i.quantidade > 0)
 
@@ -286,7 +287,7 @@ export function PdvDevolucaoDialog({
               </Button>
             </div>
 
-            <div className="fluxo-table-wrap">
+            <div className="fluxo-table-wrap pdv-devolucao-itens">
               <table className="table">
                 <thead>
                   <tr>
@@ -311,24 +312,25 @@ export function PdvDevolucaoDialog({
                             ) : null}
                           </div>
                         </td>
-                        <td style={{ textAlign: 'right' }}>{formatQty(item.quantidade_vendida)}</td>
-                        <td style={{ textAlign: 'right' }}>{formatQty(item.quantidade_ja_devolvida)}</td>
-                        <td style={{ textAlign: 'right' }}>{formatQty(item.quantidade_disponivel)}</td>
-                        <td style={{ textAlign: 'right', minWidth: 110 }}>
+                        <td data-rotulo="Vendido" style={{ textAlign: 'right' }}>{formatQty(item.quantidade_vendida)}</td>
+                        <td data-rotulo="Já devolvido" style={{ textAlign: 'right' }}>{formatQty(item.quantidade_ja_devolvida)}</td>
+                        <td data-rotulo="Disponível" style={{ textAlign: 'right' }}>{formatQty(item.quantidade_disponivel)}</td>
+                        <td data-rotulo="Devolver" style={{ textAlign: 'right', minWidth: 110 }}>
                           <Input
-                            type="number"
-                            min={0}
-                            max={item.quantidade_disponivel}
-                            step="0.001"
-                            value={qtys[item.produto_id] ?? '0'}
+                            type="text"
+                            inputMode="decimal"
+                            placeholder="0"
+                            aria-label={`Quantidade a devolver de ${item.descricao}`}
+                            value={qtys[item.produto_id] ?? ''}
+                            onFocus={selecionarAoFocar}
                             disabled={disabled || saving}
                             onChange={(e) => {
-                              const raw = e.currentTarget.value
+                              const raw = limparNumero(e.currentTarget.value, 3)
                               setQtys((prev) => ({ ...prev, [item.produto_id]: raw }))
                             }}
                           />
                         </td>
-                        <td style={{ textAlign: 'right' }}>
+                        <td data-rotulo="Valor un." style={{ textAlign: 'right' }}>
                           {formatCurrency(item.preco_unitario_liquido)}
                         </td>
                       </tr>

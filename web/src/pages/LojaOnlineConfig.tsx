@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useNavigate, Link, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
+import { limparNumero } from '../lib/numero-br'
 import { Card, CardHeader, CardBody, Button, Input, Alert, useToast } from '../components/ui'
 import {
   Globe,
@@ -2135,7 +2136,7 @@ export function LojaOnlineConfig() {
                       label="Percentual padrão (%)"
                       inputMode="decimal"
                       value={seloPrecoPct}
-                      onChange={(e) => setSeloPrecoPct(e.target.value)}
+                      onChange={(e) => setSeloPrecoPct(limparNumero(e.target.value))}
                       placeholder="5"
                       hint={
                         seloPrecoTipo === 'pix'
@@ -2260,12 +2261,12 @@ export function LojaOnlineConfig() {
                   </select>
                 </label>
                 {freteTipo === 'fixo' && (
-                  <Input label="Valor fixo do frete (R$)" value={freteValorFixo} onChange={(e) => setFreteValorFixo(e.target.value)} />
+                  <Input inputMode="decimal" label="Valor fixo do frete (R$)" value={freteValorFixo} onChange={(e) => setFreteValorFixo(limparNumero(e.target.value))} />
                 )}
                 {freteTipo === 'correios' && (
                   <>
                     <Input label="CEP de origem (loja)" value={freteCepOrigem} onChange={(e) => setFreteCepOrigem(e.target.value)} placeholder="00000-000" />
-                    <Input label="Peso padrão do pacote (kg)" value={fretePesoPadrao} onChange={(e) => setFretePesoPadrao(e.target.value)} hint="Usado quando o produto não tem peso cadastrado em Produtos → Loja online" />
+                    <Input inputMode="decimal" label="Peso padrão do pacote (kg)" value={fretePesoPadrao} onChange={(e) => setFretePesoPadrao(limparNumero(e.target.value, 3))} hint="Usado quando o produto não tem peso cadastrado em Produtos → Loja online" />
                     <div className="loja-online-melhor-envio">
                       <p className="loja-online-hint">
                         Cotação em tempo real de <strong>PAC</strong> e <strong>SEDEX</strong> via Melhor Envio.
@@ -2334,9 +2335,10 @@ export function LojaOnlineConfig() {
                     </label>
                     {freteGratisAtivo && (
                       <Input
+                        inputMode="decimal"
                         label="Valor mínimo para frete grátis (R$)"
                         value={freteGratisMinimo}
-                        onChange={(e) => setFreteGratisMinimo(e.target.value)}
+                        onChange={(e) => setFreteGratisMinimo(limparNumero(e.target.value))}
                         hint="Ex.: 100 — o cliente vê uma barra no rodapé da loja mostrando quanto falta para ganhar o frete."
                       />
                     )}
@@ -2369,9 +2371,10 @@ export function LojaOnlineConfig() {
                     </label>
                     {freteCidadeModo === 'fixo' && (
                       <Input
+                        inputMode="decimal"
                         label="Valor do frete na cidade (R$)"
                         value={freteCidadeValor}
-                        onChange={(e) => setFreteCidadeValor(e.target.value)}
+                        onChange={(e) => setFreteCidadeValor(limparNumero(e.target.value))}
                         hint="Ex.: 10 — entrega local com preço único"
                       />
                     )}

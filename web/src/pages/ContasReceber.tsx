@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Layout } from '../components/Layout'
 import { DashboardKpiCard } from '../components/dashboard/DashboardKpiCard'
-import { PageTitle, Button, Input, Select, Dialog, Alert, useOperationToast } from '../components/ui'
+import { PageTitle, Button, Input, Select, Alert, CampoNumero, useOperationToast } from '../components/ui'
 import {
   AlertTriangle,
   Calendar,
@@ -15,6 +15,8 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import { labelFormaPagamento } from '../lib/forma-pagamento-labels'
+import { diasDeAtraso, hojeLocal, jurosDoAtraso, VENDA_PRAZO_PADRAO, type VendaPrazoConfig } from '../lib/parcelas'
+import { nomeDaConta, ReceberParcelaDialog, type RecebimentoParcela } from '../components/ReceberParcelaDialog'
 import type { Caixa } from '../vite-env'
 
 type ContaReceberRow = {
@@ -30,11 +32,12 @@ type ContaReceberRow = {
   forma_recebimento: string | null
   cliente_nome: string
   venda_numero: number
-}
-
-type VendaPrazoConfig = {
-  usar_limite_credito: boolean
-  bloquear_inadimplente: boolean
+  parcela_numero?: number | null
+  parcelas_total?: number | null
+  valor_original?: number | null
+  valor_juros?: number
+  valor_abatido?: number
+  valor_excedente?: number
 }
 
 type StatusFiltro = 'aberto' | 'RECEBIDA' | 'CANCELADA' | 'todas'
@@ -93,10 +96,10 @@ function statusBadgeClass(status: string): string {
 }
 
 function computeResumoPendente(contas: ContaReceberRow[]): ResumoPendente {
-  const hoje = new Date().toISOString().slice(0, 10)
+  const hoje = hojeLocal()
   const em7 = new Date()
   em7.setDate(em7.getDate() + 7)
-  const limite7 = em7.toISOString().slice(0, 10)
+  const limite7 = hojeLocal(em7)
 
   let totalAberto = 0
   let totalVencido = 0
@@ -140,7 +143,7 @@ export function ContasReceber() {
   const [cfg, setCfg] = useState<VendaPrazoConfig | null>(null)
   const [caixaAberto, setCaixaAberto] = useState<Caixa | null>(null)
   const [receberConta, setReceberConta] = useState<ContaReceberRow | null>(null)
-  const [formaRecebimento, setFormaRecebimento] = useState('DINHEIRO')
+  const [abertasDoCliente, setAbertasDoCliente] = useState<ContaReceberRow[] | null>(null)
   const [recebendo, setRecebendo] = useState(false)
   const [imprimindoId, setImprimindoId] = useState<string | null>(null)
 
@@ -183,7 +186,7 @@ export function ContasReceber() {
       const c = (await api.getVendaPrazoConfig(empresaId)) as VendaPrazoConfig
       setCfg(c)
     } catch {
-      setCfg({ usar_limite_credito: false, bloquear_inadimplente: false })
+      setCfg(VENDA_PRAZO_PADRAO)
     }
   }, [empresaId, api])
 
@@ -214,7 +217,7 @@ export function ContasReceber() {
   const salvarCfg = async () => {
     if (!empresaId || !api?.updateVendaPrazoConfig || !cfg) return
     try {
-      await api.updateVendaPrazoConfig(empresaId, cfg)
+      setCfg((await api.updateVendaPrazoConfig(empresaId, cfg)) as VendaPrazoConfig)
       op.saved('Configurações salvas.')
     } catch (e) {
       op.failed(e, 'Erro ao salvar.')
@@ -238,18 +241,31 @@ export function ContasReceber() {
     }
   }
 
-  const confirmarReceber = async () => {
+  const abrirReceber = async (conta: ContaReceberRow) => {
+    setAbertasDoCliente(null)
+    setReceberConta(conta)
+    try {
+      const rows = await api?.list(empresaId, { cliente_id: conta.cliente_id, status: 'aberto', limit: 2000 })
+      setAbertasDoCliente((rows ?? []) as ContaReceberRow[])
+    } catch (e) {
+      setReceberConta(null)
+      op.failed(e, 'Erro ao carregar as parcelas do cliente.')
+    }
+  }
+
+  const confirmarReceber = async (r: RecebimentoParcela) => {
     if (!receberConta || !caixaAberto || !empresaId || !api?.receber) return
     setRecebendo(true)
     try {
       const contaIdParaRecibo = receberConta.id
-      await api.receber({
+      const base = {
         conta_id: contaIdParaRecibo,
         empresa_id: empresaId,
         caixa_id: caixaAberto.id,
         usuario_id: userId,
-        forma: formaRecebimento as 'DINHEIRO' | 'PIX' | 'DEBITO' | 'CREDITO' | 'OUTROS',
-      })
+        forma: r.forma,
+      }
+      await api.receber(cfg?.parcelas_disponiveis ? { ...base, ...r } : base)
       op.saved('Recebimento registrado no caixa.')
       setReceberConta(null)
       await imprimirRecibo(contaIdParaRecibo)
@@ -263,7 +279,7 @@ export function ContasReceber() {
     }
   }
 
-  const hoje = new Date().toISOString().slice(0, 10)
+  const hoje = hojeLocal()
   const vencido = (v: string) => v < hoje
 
   if (!api) {
@@ -336,7 +352,7 @@ export function ContasReceber() {
         <div className="financeiro-config-card">
           <div className="financeiro-config-head">
             <Settings2 size={18} />
-            <span>Venda a prazo — regras de crédito</span>
+            <span>Regras da venda a prazo</span>
           </div>
           <div className="financeiro-config-grid">
             <label className="financeiro-check">
@@ -355,6 +371,67 @@ export function ContasReceber() {
               />
               Bloquear nova venda a prazo para clientes com título vencido em aberto
             </label>
+            {cfg.parcelas_disponiveis && (
+              <>
+                <label className="financeiro-check">
+                  <input
+                    type="checkbox"
+                    checked={cfg.somar_atrasada}
+                    onChange={(e) => setCfg({ ...cfg, somar_atrasada: e.target.checked })}
+                  />
+                  Somar a parcela atrasada com a próxima da mesma compra na hora de receber
+                </label>
+                <label className="financeiro-check">
+                  <input
+                    type="checkbox"
+                    checked={cfg.abater_excedente}
+                    onChange={(e) => setCfg({ ...cfg, abater_excedente: e.target.checked })}
+                  />
+                  Se o cliente pagar a mais, abater da próxima parcela
+                </label>
+                <div className="financeiro-regras-campos">
+                  <CampoNumero
+                    label="Máximo de parcelas"
+                    casas={0}
+                    min={1}
+                    max={48}
+                    valor={cfg.max_parcelas}
+                    onValor={(n) => setCfg({ ...cfg, max_parcelas: n ?? 0 })}
+                  />
+                  <Select
+                    label="Primeira parcela (sugestão no PDV)"
+                    value={cfg.primeira_parcela}
+                    onChange={(e) => setCfg({ ...cfg, primeira_parcela: e.target.value as VendaPrazoConfig['primeira_parcela'] })}
+                    options={[
+                      { value: 'mes_seguinte', label: 'No mês que vem' },
+                      { value: 'neste_mes', label: 'Ainda neste mês' },
+                    ]}
+                  />
+                  <CampoNumero
+                    label="Juros por atraso (%)"
+                    placeholder="0 = não cobra"
+                    max={100}
+                    valor={cfg.juros_pct}
+                    onValor={(n) => setCfg({ ...cfg, juros_pct: n ?? 0 })}
+                  />
+                  <Select
+                    label="Juros contados"
+                    value={cfg.juros_periodo}
+                    onChange={(e) => setCfg({ ...cfg, juros_periodo: e.target.value as VendaPrazoConfig['juros_periodo'] })}
+                    options={[
+                      { value: 'mes', label: 'Ao mês (proporcional aos dias)' },
+                      { value: 'dia', label: 'Por dia de atraso' },
+                    ]}
+                  />
+                </div>
+                {cfg.juros_pct > 0 && (
+                  <p className="financeiro-dialog-hint">
+                    Exemplo: parcela de {fmtMoeda(100)} com 10 dias de atraso fica em{' '}
+                    {fmtMoeda(100 + jurosDoAtraso({ valor: 100, vencimento: '2026-01-01' }, cfg, '2026-01-11'))}.
+                  </p>
+                )}
+              </>
+            )}
           </div>
           <Button size="sm" variant="secondary" onClick={salvarCfg}>
             Salvar regras
@@ -436,7 +513,7 @@ export function ContasReceber() {
                 <div className="financeiro-item-main">
                   <div className="financeiro-item-title-row">
                     <span className="financeiro-item-title">
-                      {conta.cliente_nome} — {conta.venda_id ? `Venda #${conta.venda_numero}` : conta.descricao || 'Conta avulsa'}
+                      {conta.cliente_nome} — {nomeDaConta(conta)}
                     </span>
                     <span className={statusBadgeClass(conta.status)}>{statusLabel(conta.status)}</span>
                   </div>
@@ -446,8 +523,9 @@ export function ContasReceber() {
                         <Calendar size={14} />
                         <span className={vencido(conta.vencimento) ? 'financeiro-vencido' : ''}>
                           Venc. {new Date(`${conta.vencimento}T12:00:00`).toLocaleDateString('pt-BR')}
-                          {vencido(conta.vencimento) ? ' — vencido' : ''}
+                          {vencido(conta.vencimento) ? ` — ${diasDeAtraso(conta.vencimento, hoje)} dia(s) de atraso` : ''}
                         </span>
+                        {(conta.valor_abatido ?? 0) > 0 && <span>· {fmtMoeda(conta.valor_abatido!)} já abatidos</span>}
                       </>
                     )}
                     {conta.status === 'RECEBIDA' && conta.recebido_em && (
@@ -462,6 +540,9 @@ export function ContasReceber() {
                           {conta.forma_recebimento
                             ? ` · ${labelFormaPagamento(conta.forma_recebimento)}`
                             : ''}
+                          {conta.valor_juros ? ` · ${fmtMoeda(conta.valor_juros)} de juros` : ''}
+                          {conta.valor_excedente ? ` · ${fmtMoeda(conta.valor_excedente)} abatidos na próxima` : ''}
+                          {conta.valor === 0 && conta.valor_abatido ? ' · quitada com o valor pago a mais' : ''}
                         </span>
                       </>
                     )}
@@ -474,16 +555,18 @@ export function ContasReceber() {
                   </div>
                 </div>
                 <div className="financeiro-item-right">
-                  <strong>{fmtMoeda(conta.valor)}</strong>
+                  <div className="financeiro-item-valor">
+                    <strong>{fmtMoeda(conta.valor)}</strong>
+                    {conta.status === 'PENDENTE' && cfg && jurosDoAtraso(conta, cfg, hoje) > 0 && (
+                      <small className="financeiro-vencido">+ {fmtMoeda(jurosDoAtraso(conta, cfg, hoje))} de juros</small>
+                    )}
+                  </div>
                   {conta.status === 'PENDENTE' && (
                     <Button
                       size="sm"
                       variant="primary"
                       disabled={!caixaAberto}
-                      onClick={() => {
-                        setFormaRecebimento('DINHEIRO')
-                        setReceberConta(conta)
-                      }}
+                      onClick={() => void abrirReceber(conta)}
                     >
                       Receber
                     </Button>
@@ -506,44 +589,15 @@ export function ContasReceber() {
         )}
       </div>
 
-      <Dialog
-        open={receberConta != null}
-        onClose={() => !recebendo && setReceberConta(null)}
-        title="Registrar recebimento"
-        showCloseButton={!recebendo}
-      >
-        {receberConta && (
-          <div className="financeiro-dialog-body">
-            <p className="text-secondary text-sm" style={{ marginTop: 0 }}>
-              Cliente: <strong>{receberConta.cliente_nome}</strong>
-              <br />
-              {receberConta.venda_id ? 'Venda' : 'Conta'}:{' '}
-              <strong>{receberConta.venda_id ? `#${receberConta.venda_numero}` : receberConta.descricao || 'avulsa'}</strong>
-              <br />
-              Vencimento:{' '}
-              <strong>
-                {new Date(`${receberConta.vencimento}T12:00:00`).toLocaleDateString('pt-BR')}
-              </strong>
-              <br />
-              Valor: <strong>{fmtMoeda(receberConta.valor)}</strong>
-            </p>
-            <Select
-              label="Forma de recebimento (entrada no caixa)"
-              value={formaRecebimento}
-              onChange={(e) => setFormaRecebimento(e.target.value)}
-              options={FORMAS_RECEB.map((o) => ({ value: o.value, label: o.label }))}
-            />
-            <div className="financeiro-dialog-actions">
-              <Button variant="secondary" onClick={() => setReceberConta(null)} disabled={recebendo}>
-                Cancelar
-              </Button>
-              <Button variant="primary" onClick={confirmarReceber} disabled={recebendo}>
-                {recebendo ? 'Registrando…' : 'Confirmar recebimento'}
-              </Button>
-            </div>
-          </div>
-        )}
-      </Dialog>
+      <ReceberParcelaDialog
+        conta={receberConta}
+        abertas={abertasDoCliente}
+        config={cfg ?? VENDA_PRAZO_PADRAO}
+        formas={FORMAS_RECEB}
+        salvando={recebendo}
+        onClose={() => setReceberConta(null)}
+        onConfirmar={(r) => void confirmarReceber(r)}
+      />
     </Layout>
   )
 }

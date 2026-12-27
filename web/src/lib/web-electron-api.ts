@@ -2,6 +2,7 @@
  * Implementação da electronAPI usando Supabase diretamente para o modo web (browser).
  * Injeta window.electronAPI quando o app não está rodando dentro do Electron.
  */
+import { hojeLocal, VENDA_PRAZO_PADRAO, type VendaPrazoConfig } from './parcelas'
 import { MSG_SOMENTE_LEITURA, somenteLeituraAtivo } from './somente-leitura'
 import { definirTokenSessao, supabase } from './supabase'
 import { gravarSegredosLoja, type ColunaSegredoLoja } from './segredos-loja-api'
@@ -55,6 +56,7 @@ import {
   registrarProdutoPrecoHistorico,
 } from './produto-historico'
 import {
+  cancelarParcelasDaVenda,
   devolverVenda,
   loadDevolucaoPreview,
   valoresDevolvidos,
@@ -1373,19 +1375,33 @@ async function webRegistrarSaidaEstoque(params: {
   if (upErr) throw upErr
 }
 
-async function webGetVendaPrazoConfig(empresaId: string): Promise<{
-  usar_limite_credito: boolean
-  bloquear_inadimplente: boolean
-}> {
-  const { data, error } = await supabase
-    .from('empresas_config')
-    .select('venda_prazo_usar_limite_credito, venda_prazo_bloquear_inadimplente')
-    .eq('empresa_id', empresaId)
-    .maybeSingle()
+/** Colunas criadas por web/sql/supabase-venda-prazo-parcelas.sql ainda não existem no banco. */
+function faltaSqlParcelas(error: { code?: string; message?: string } | null): boolean {
+  return !!error && (['42703', 'PGRST204', 'PGRST202'].includes(String(error.code)) || /schema cache|does not exist/i.test(error.message ?? ''))
+}
+
+async function webGetVendaPrazoConfig(empresaId: string): Promise<VendaPrazoConfig> {
+  const antigas = 'venda_prazo_usar_limite_credito, venda_prazo_bloquear_inadimplente'
+  const consultar = (colunas: string) =>
+    supabase.from('empresas_config').select(colunas).eq('empresa_id', empresaId).maybeSingle()
+  let { data, error } = await consultar(
+    `${antigas}, venda_prazo_max_parcelas, venda_prazo_primeira_parcela, venda_prazo_juros_pct, venda_prazo_juros_periodo, venda_prazo_somar_atrasada, venda_prazo_abater_excedente`
+  )
+  const disponivel = !faltaSqlParcelas(error)
+  if (!disponivel) ({ data, error } = await consultar(antigas))
   if (error) throw error
+  const r = (data ?? {}) as unknown as Record<string, unknown>
+  const ligado = (k: string) => Number(r[k]) === 1
   return {
-    usar_limite_credito: Number(data?.venda_prazo_usar_limite_credito) === 1,
-    bloquear_inadimplente: Number(data?.venda_prazo_bloquear_inadimplente) === 1,
+    usar_limite_credito: ligado('venda_prazo_usar_limite_credito'),
+    bloquear_inadimplente: ligado('venda_prazo_bloquear_inadimplente'),
+    max_parcelas: disponivel ? Number(r.venda_prazo_max_parcelas) || VENDA_PRAZO_PADRAO.max_parcelas : 1,
+    primeira_parcela: r.venda_prazo_primeira_parcela === 'neste_mes' ? 'neste_mes' : 'mes_seguinte',
+    juros_pct: Number(r.venda_prazo_juros_pct) || 0,
+    juros_periodo: r.venda_prazo_juros_periodo === 'dia' ? 'dia' : 'mes',
+    somar_atrasada: ligado('venda_prazo_somar_atrasada'),
+    abater_excedente: ligado('venda_prazo_abater_excedente'),
+    parcelas_disponiveis: disponivel,
   }
 }
 
@@ -1404,6 +1420,12 @@ type WebContaReceberRow = {
   cliente_nome: string
   venda_numero: number
   created_at: string
+  parcela_numero: number | null
+  parcelas_total: number | null
+  valor_original: number | null
+  valor_juros: number
+  valor_abatido: number
+  valor_excedente: number
 }
 
 function parseContaVencimento(raw: unknown): string {
@@ -1446,27 +1468,38 @@ function webRowToContaReceber(r: Record<string, unknown>): WebContaReceberRow {
     cliente_nome: webNomeFromJoin(r.clientes),
     venda_numero: webNumeroFromJoin(r.vendas),
     created_at: String(r.created_at ?? ''),
+    parcela_numero: r.parcela_numero != null ? Number(r.parcela_numero) : null,
+    parcelas_total: r.parcelas_total != null ? Number(r.parcelas_total) : null,
+    valor_original: r.valor_original != null ? Number(r.valor_original) : null,
+    valor_juros: Number(r.valor_juros) || 0,
+    valor_abatido: Number(r.valor_abatido) || 0,
+    valor_excedente: Number(r.valor_excedente) || 0,
   }
 }
 
-async function webUpdateVendaPrazoConfig(
-  empresaId: string,
-  data: Partial<{ usar_limite_credito: boolean; bloquear_inadimplente: boolean }>
-): Promise<{ usar_limite_credito: boolean; bloquear_inadimplente: boolean }> {
-  const cur = await webGetVendaPrazoConfig(empresaId)
-  const usar = data.usar_limite_credito !== undefined ? data.usar_limite_credito : cur.usar_limite_credito
-  const bloq = data.bloquear_inadimplente !== undefined ? data.bloquear_inadimplente : cur.bloquear_inadimplente
+async function webUpdateVendaPrazoConfig(empresaId: string, data: Partial<VendaPrazoConfig>): Promise<VendaPrazoConfig> {
+  const n = { ...(await webGetVendaPrazoConfig(empresaId)), ...data }
   const { error } = await supabase.from('empresas_config').upsert(
     {
       empresa_id: empresaId,
-      venda_prazo_usar_limite_credito: usar ? 1 : 0,
-      venda_prazo_bloquear_inadimplente: bloq ? 1 : 0,
+      venda_prazo_usar_limite_credito: n.usar_limite_credito ? 1 : 0,
+      venda_prazo_bloquear_inadimplente: n.bloquear_inadimplente ? 1 : 0,
+      ...(n.parcelas_disponiveis
+        ? {
+            venda_prazo_max_parcelas: Math.min(48, Math.max(1, Math.round(n.max_parcelas) || 1)),
+            venda_prazo_primeira_parcela: n.primeira_parcela,
+            venda_prazo_juros_pct: Math.min(100, Math.max(0, n.juros_pct || 0)),
+            venda_prazo_juros_periodo: n.juros_periodo,
+            venda_prazo_somar_atrasada: n.somar_atrasada ? 1 : 0,
+            venda_prazo_abater_excedente: n.abater_excedente ? 1 : 0,
+          }
+        : {}),
       updated_at: new Date().toISOString(),
     },
     { onConflict: 'empresa_id' }
   )
   if (error) throw error
-  return { usar_limite_credito: usar, bloquear_inadimplente: bloq }
+  return webGetVendaPrazoConfig(empresaId)
 }
 
 async function webListContasReceber(
@@ -1529,15 +1562,19 @@ async function webListHistoricoPrazo(empresaId: string, clienteId: string) {
   return (data ?? []).map((row) => {
     const r = row as Record<string, unknown>
     const crRaw = r.contas_receber
-    const cr = Array.isArray(crRaw) ? (crRaw[0] as Record<string, unknown> | undefined) : (crRaw as Record<string, unknown> | null)
+    const parcelas = (Array.isArray(crRaw) ? crRaw : crRaw ? [crRaw] : []) as { status: string; valor: number }[]
+    const status = ['PENDENTE', 'RECEBIDA', 'CANCELADA'].find((s) => parcelas.some((c) => c.status === s))
+    const valor = parcelas.reduce((soma, c) => soma + (Number(c.valor) || 0), 0)
     return {
       venda_id: String(r.id),
       numero: Number(r.numero) || 0,
       total: Number(r.total) || 0,
       data_vencimento: r.data_vencimento != null ? String(r.data_vencimento) : null,
       created_at: String(r.created_at ?? ''),
-      conta_status: String(cr?.status ?? 'PENDENTE'),
-      valor_conta: Number(cr?.valor) || Number(r.total) || 0,
+      conta_status: status ?? 'PENDENTE',
+      valor_conta: valor || Number(r.total) || 0,
+      parcelas_total: parcelas.length || 1,
+      parcelas_pagas: parcelas.filter((c) => c.status === 'RECEBIDA').length,
     }
   })
 }
@@ -1548,7 +1585,29 @@ async function webReceberConta(data: {
   caixa_id: string
   usuario_id: string
   forma: string
+  valor_recebido?: number
+  cobrar_juros?: boolean
+  somar_atrasadas?: boolean
 }): Promise<WebContaReceberRow> {
+  // Tudo numa transação no banco: juros, parcelas atrasadas somadas e abatimento da próxima.
+  if (data.valor_recebido != null) {
+    const { error } = await supabase.rpc('pdv_receber_parcela', { p: { ...data, hoje: hojeLocal() } })
+    if (error) {
+      throw new Error(
+        faltaSqlParcelas(error)
+          ? 'Falta rodar no Supabase o script web/sql/supabase-venda-prazo-parcelas.sql.'
+          : error.message
+      )
+    }
+    const { data: recebida, error: lerErr } = await supabase
+      .from('contas_receber')
+      .select('*, clientes(nome), vendas(numero)')
+      .eq('id', data.conta_id)
+      .single()
+    if (lerErr) throw lerErr
+    return webRowToContaReceber(recebida as Record<string, unknown>)
+  }
+
   const { data: caixa, error: cxErr } = await supabase
     .from('caixas')
     .select('id, status, empresa_id')
@@ -1589,9 +1648,7 @@ async function webReceberConta(data: {
 async function webGetReciboRecebimentoCupomData(contaId: string): Promise<ReciboRecebimentoCupomData | null> {
   const { data: row, error } = await supabase
     .from('contas_receber')
-    .select(
-      'id, empresa_id, valor, forma_recebimento, recebido_em, status, clientes(nome, cpf_cnpj), vendas(numero), empresas(nome)'
-    )
+    .select('*, clientes(nome, cpf_cnpj), vendas(numero), empresas(nome)')
     .eq('id', contaId)
     .maybeSingle()
   if (error || !row || row.status !== 'RECEBIDA') return null
@@ -1610,6 +1667,9 @@ async function webGetReciboRecebimentoCupomData(contaId: string): Promise<Recibo
     forma_recebimento: String(r.forma_recebimento ?? ''),
     recebido_em: String(r.recebido_em ?? ''),
     conta_id: String(r.id),
+    parcela: Number(r.parcelas_total) > 1 ? `${r.parcela_numero}/${r.parcelas_total}` : null,
+    valor_juros: Number(r.valor_juros) || 0,
+    valor_excedente: Number(r.valor_excedente) || 0,
   }
 }
 
@@ -1629,7 +1689,7 @@ async function webAssertPodeVenderAPrazo(
   if (!cli) throw new Error('Cliente inválido.')
 
   if (cfg.bloquear_inadimplente) {
-    const hoje = new Date().toISOString().slice(0, 10)
+    const hoje = hojeLocal()
     const { data: inad, error: inadErr } = await supabase
       .from('contas_receber')
       .select('id')
@@ -1683,7 +1743,13 @@ async function webCarregarVendaDetalhes(vendaId: string): Promise<VendaDetalhes 
   const vencimentoContaPromise = dataVenc
     ? Promise.resolve(null)
     : Promise.resolve(
-        supabase.from('contas_receber').select('vencimento').eq('venda_id', vendaId).limit(1).maybeSingle()
+        supabase
+          .from('contas_receber')
+          .select('vencimento')
+          .eq('venda_id', vendaId)
+          .order('vencimento', { ascending: true })
+          .limit(1)
+          .maybeSingle()
       )
   const clienteIdCupom = (vendaRaw as { cliente_id?: string | null }).cliente_id
   const clientePromise = clienteIdCupom
@@ -1723,6 +1789,18 @@ async function webCarregarVendaDetalhes(vendaId: string): Promise<VendaDetalhes 
       : Promise.resolve({ data: null, error: null })
 
   const cashbackCupomPromise = getCashbackCupomExtrasWeb(venda.empresa_id, venda).catch(() => null)
+
+  const parcelasPromise =
+    Number(venda.venda_a_prazo) === 1
+      ? Promise.resolve(
+          supabase.from('contas_receber').select('*').eq('venda_id', vendaId).order('vencimento', { ascending: true })
+        ).then((r) =>
+          (r.data ?? []).map((c) => ({
+            valor: Number(c.valor_original ?? c.valor) || 0,
+            vencimento: parseContaVencimento(c.vencimento),
+          }))
+        )
+      : Promise.resolve([])
 
   const [
     { data: empresa },
@@ -1797,6 +1875,7 @@ async function webCarregarVendaDetalhes(vendaId: string): Promise<VendaDetalhes 
       valor: Number(p.valor),
     })),
     cashback_cupom: await cashbackCupomPromise,
+    parcelas: await parcelasPromise,
     cliente_nome_cupom: clienteNomeCupom,
     cliente_documento_cupom: clienteDocCupom,
     pedido_online,
@@ -1865,12 +1944,21 @@ async function webFinalizarVenda(data: FinalizarVendaInput): Promise<Venda> {
       throw new Error('Informe a data de vencimento (venda a prazo).')
     }
     if (troco > 0.01) throw new Error('Venda a prazo não gera troco.')
+    const somaParcelas = (data.parcelas ?? []).reduce((acc, p) => acc + p.valor, 0)
+    if (data.parcelas?.length && Math.abs(somaParcelas - total) > 0.01) {
+      throw new Error('A soma das parcelas não fecha com o total da venda. Refaça o parcelamento.')
+    }
     await webAssertPodeVenderAPrazo(empresa_id, data.cliente_id, total)
   }
 
   const vendaId = crypto.randomUUID()
   const vendaAPrazoFlag = temPrazo ? 1 : 0
   const dataVencimentoSql = temPrazo ? data.data_vencimento!.trim() : null
+  const parcelas = temPrazo
+    ? data.parcelas?.length
+      ? data.parcelas
+      : [{ valor: total, vencimento: dataVencimentoSql! }]
+    : []
 
   // Caminho rápido: a venda inteira numa única chamada/transação (web/sql/supabase-pdv-finalizar-venda-rpc.sql).
   // Sem a função no banco, segue o caminho antigo abaixo (várias idas ao banco).
@@ -1894,6 +1982,7 @@ async function webFinalizarVenda(data: FinalizarVendaInput): Promise<Venda> {
       total: item.preco_unitario * item.quantidade - (item.desconto ?? 0),
     })),
     pagamentos: data.pagamentos.map((pag) => ({ forma: pag.forma, valor: pag.valor })),
+    parcelas,
   })
   if (viaRpc) return viaRpc
 
@@ -1982,15 +2071,20 @@ async function webFinalizarVenda(data: FinalizarVendaInput): Promise<Venda> {
   if (pagErr) throw new Error(`Falha ao registrar pagamentos: ${pagErr.message}`)
 
   if (temPrazo && data.cliente_id && dataVencimentoSql) {
-    const { error: crErr } = await supabase.from('contas_receber').insert({
-      id: crypto.randomUUID(),
-      empresa_id,
-      venda_id: vendaId,
-      cliente_id: data.cliente_id,
-      valor: total,
-      vencimento: dataVencimentoSql,
-      status: 'PENDENTE',
-    })
+    const { error: crErr } = await supabase.from('contas_receber').insert(
+      parcelas.map((p, i) => ({
+        id: crypto.randomUUID(),
+        empresa_id,
+        venda_id: vendaId,
+        cliente_id: data.cliente_id,
+        valor: p.valor,
+        vencimento: p.vencimento,
+        status: 'PENDENTE',
+        ...(parcelas.length > 1
+          ? { valor_original: p.valor, parcela_numero: i + 1, parcelas_total: parcelas.length }
+          : {}),
+      }))
+    )
     if (crErr) throw new Error(`Falha ao registrar conta a receber: ${crErr.message}`)
   }
 
@@ -3438,12 +3532,13 @@ export const webElectronAPI: Window['electronAPI'] = {
           if (pv.forma === 'A_PRAZO') continue
           totaisMap[pv.forma] = (totaisMap[pv.forma] ?? 0) + Number(pv.valor)
         }
-        if (!recErr && recRows) {
-          for (const r of recRows) {
-            const fr = (r as { forma_recebimento: string | null; valor: number }).forma_recebimento
-            if (fr) {
-              totaisMap[fr] = (totaisMap[fr] ?? 0) + Number((r as { valor: number }).valor)
-            }
+      }
+      // Fora do if de cima: caixa que só recebeu parcelas, sem vender, também precisa mostrar as formas.
+      if (!recErr && recRows) {
+        for (const r of recRows) {
+          const fr = (r as { forma_recebimento: string | null; valor: number }).forma_recebimento
+          if (fr) {
+            totaisMap[fr] = (totaisMap[fr] ?? 0) + Number((r as { valor: number }).valor)
           }
         }
       }
@@ -3616,6 +3711,7 @@ export const webElectronAPI: Window['electronAPI'] = {
       if (!data) {
         throw new Error('A venda não foi cancelada (sem permissão ou sessão expirada). Saia e entre de novo no painel e tente outra vez.')
       }
+      await cancelarParcelasDaVenda(vendaId)
       return data as Venda | null
     },
     valoresDevolvidos: async (vendaIds: string[]): Promise<Record<string, number>> => {

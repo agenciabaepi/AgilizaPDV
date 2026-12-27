@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Layout } from '../components/Layout'
 import { useAuth } from '../hooks/useAuth'
+import { limparNumero } from '../lib/numero-br'
 import type { Cliente } from '../vite-env'
 import { PageTitle, Button, Input, Select, Dialog, Alert, useOperationToast } from '../components/ui'
 
@@ -89,6 +90,8 @@ export function Clientes() {
     created_at: string
     conta_status: string
     valor_conta: number
+    parcelas_total?: number
+    parcelas_pagas?: number
   }
   const [historicoPrazo, setHistoricoPrazo] = useState<HistoricoPrazoRow[]>([])
   const [historicoPrazoLoading, setHistoricoPrazoLoading] = useState(false)
@@ -512,10 +515,11 @@ export function Clientes() {
               </p>
               <div className="form-grid" style={{ maxWidth: 320 }}>
                 <Input
+                  inputMode="decimal"
                   label="Limite de crédito (R$)"
                   placeholder="Vazio = sem limite"
                   value={form.limite_credito}
-                  onChange={(e) => updateForm({ limite_credito: e.target.value })}
+                  onChange={(e) => updateForm({ limite_credito: limparNumero(e.target.value) })}
                 />
               </div>
               {editing && (
@@ -550,7 +554,7 @@ export function Clientes() {
                                   : '—'}
                               </td>
                               <td>{h.valor_conta.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</td>
-                              <td>{h.conta_status === 'PENDENTE' ? 'Em aberto' : h.conta_status === 'RECEBIDA' ? 'Recebida' : h.conta_status}</td>
+                              <td>{h.conta_status === 'PENDENTE' ? ((h.parcelas_total ?? 1) > 1 ? `Em aberto (${h.parcelas_pagas ?? 0}/${h.parcelas_total} pagas)` : 'Em aberto') : h.conta_status === 'RECEBIDA' ? 'Recebida' : h.conta_status}</td>
                             </tr>
                           ))}
                         </tbody>

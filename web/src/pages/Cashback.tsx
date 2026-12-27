@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useAuth } from '../hooks/useAuth'
 import { Layout } from '../components/Layout'
-import { PageTitle, Card, CardBody, Button, Input, Alert, Select, Dialog, useOperationToast } from '../components/ui'
+import { CampoNumero, PageTitle, Card, CardBody, Button, Input, Alert, Select, Dialog, useOperationToast } from '../components/ui'
 import { Users, Settings, Ban, Unlock, MessageCircle } from 'lucide-react'
 import { linkWhatsAppLembreteCashback } from '../lib/cashback-mensagem'
 import { getLojaOnlinePublicBaseUrl } from '../lib/loja-online'
@@ -342,11 +342,10 @@ export function Cashback() {
                 <div className="cashback-config-grid">
                   <div className="cashback-field">
                     <label className="cashback-field-label">Percentual sobre o total (%)</label>
-                    <Input
-                      type="number"
-                      step="0.01"
-                      value={cfg.percentual_padrao}
-                      onChange={(e) => setCfg({ ...cfg, percentual_padrao: Number(e.target.value) || 0 })}
+                    <CampoNumero
+                      casas={2} mostrarZero
+                      valor={cfg.percentual_padrao}
+                      onValor={(n) => setCfg({ ...cfg, percentual_padrao: n ?? 0 })}
                     />
                   </div>
                   <div className="cashback-field">
@@ -362,11 +361,10 @@ export function Cashback() {
                   </div>
                   <div className="cashback-field">
                     <label className="cashback-field-label">Mín. compra para gerar (R$)</label>
-                    <Input
-                      type="number"
-                      step="0.01"
-                      value={cfg.valor_minimo_compra_gerar}
-                      onChange={(e) => setCfg({ ...cfg, valor_minimo_compra_gerar: Number(e.target.value) || 0 })}
+                    <CampoNumero
+                      casas={2} moeda
+                      valor={cfg.valor_minimo_compra_gerar}
+                      onValor={(n) => setCfg({ ...cfg, valor_minimo_compra_gerar: n ?? 0 })}
                     />
                   </div>
                 </div>
@@ -395,23 +393,23 @@ export function Cashback() {
                   {(cfg.modo_validade === 'DIAS' || cfg.modo_validade === 'FIXA') && (
                     <div className="cashback-field">
                       <label className="cashback-field-label">Dias de validade após a compra</label>
-                      <Input
-                        type="number"
+                      <CampoNumero
+                        casas={0} mostrarZero
                         min={1}
-                        value={cfg.dias_validade ?? ''}
-                        onChange={(e) =>
-                          setCfg({ ...cfg, dias_validade: e.target.value ? Number(e.target.value) : null })
+                        valor={cfg.dias_validade}
+                        onValor={(n) =>
+                          setCfg({ ...cfg, dias_validade: n })
                         }
                       />
                     </div>
                   )}
                   <div className="cashback-field">
                     <label className="cashback-field-label">Alerta “prestes a expirar” (dias)</label>
-                    <Input
-                      type="number"
+                    <CampoNumero
+                      casas={0} mostrarZero
                       min={1}
-                      value={cfg.dias_alerta_expiracao}
-                      onChange={(e) => setCfg({ ...cfg, dias_alerta_expiracao: Number(e.target.value) || 7 })}
+                      valor={cfg.dias_alerta_expiracao}
+                      onValor={(n) => setCfg({ ...cfg, dias_alerta_expiracao: n ?? 7 })}
                     />
                   </div>
                 </div>
@@ -422,24 +420,22 @@ export function Cashback() {
                 <div className="cashback-config-grid">
                   <div className="cashback-field">
                     <label className="cashback-field-label">Mín. compra para usar saldo (R$)</label>
-                    <Input
-                      type="number"
-                      step="0.01"
-                      value={cfg.valor_minimo_compra_usar}
-                      onChange={(e) => setCfg({ ...cfg, valor_minimo_compra_usar: Number(e.target.value) || 0 })}
+                    <CampoNumero
+                      casas={2} moeda
+                      valor={cfg.valor_minimo_compra_usar}
+                      onValor={(n) => setCfg({ ...cfg, valor_minimo_compra_usar: n ?? 0 })}
                     />
                   </div>
                   <div className="cashback-field">
                     <label className="cashback-field-label">Máx. uso por venda (R$)</label>
-                    <Input
-                      type="number"
-                      step="0.01"
+                    <CampoNumero
+                      casas={2} moeda
                       placeholder="Vazio = ilimitado"
-                      value={cfg.valor_maximo_uso_por_venda ?? ''}
-                      onChange={(e) =>
+                      valor={cfg.valor_maximo_uso_por_venda}
+                      onValor={(n) =>
                         setCfg({
                           ...cfg,
-                          valor_maximo_uso_por_venda: e.target.value ? Number(e.target.value) : null,
+                          valor_maximo_uso_por_venda: n,
                         })
                       }
                     />

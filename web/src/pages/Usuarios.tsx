@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { Layout } from '../components/Layout'
 import { useAuth } from '../hooks/useAuth'
+import { limparNumero } from '../lib/numero-br'
 import { useSyncDataRefresh } from '../hooks/useSyncDataRefresh'
 import { PageTitle, Button, Input, Alert, Dialog, Card, CardBody, useOperationToast } from '../components/ui'
 import type { Usuario } from '../vite-env'
@@ -138,7 +139,7 @@ export function Usuarios() {
         }
         if (form.comissao_percentual.trim() !== '') {
           const pct = parseFloat(form.comissao_percentual.replace(',', '.'))
-          payload.comissao_percentual = Number.isNaN(pct) ? null : pct
+          payload.comissao_percentual = Number.isNaN(pct) ? null : Math.min(100, pct)
         } else {
           payload.comissao_percentual = null
         }
@@ -364,26 +365,21 @@ export function Usuarios() {
 
           <div className="grid-mobile-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginTop: 16 }}>
             <Input
+              inputMode="decimal"
               label="Comissão (%)"
-              type="number"
-              min={0}
-              max={100}
-              step={0.1}
               value={form.comissao_percentual}
               onChange={(e) => {
-                const v = (e.target as HTMLInputElement | null)?.value ?? ''
+                const v = limparNumero((e.target as HTMLInputElement | null)?.value ?? '')
                 setForm((f) => ({ ...f, comissao_percentual: v }))
               }}
               placeholder="Usar padrão da empresa"
             />
             <Input
+              inputMode="decimal"
               label="Meta de vendas mensal (R$)"
-              type="number"
-              min={0}
-              step={0.01}
               value={form.meta_vendas_mes}
               onChange={(e) => {
-                const v = (e.target as HTMLInputElement | null)?.value ?? ''
+                const v = limparNumero((e.target as HTMLInputElement | null)?.value ?? '')
                 setForm((f) => ({ ...f, meta_vendas_mes: v }))
               }}
               placeholder="Opcional"

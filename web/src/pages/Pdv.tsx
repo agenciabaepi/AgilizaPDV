@@ -17,13 +17,17 @@ import { fetchProdutoVariacoesFilhos } from '../lib/produto-variacoes-api'
 import { labelCombinacao, parseVariacaoEixos, parseVariacaoValores } from '../lib/produto-variacoes'
 import { acharClientePorDocumento, filtrarClientes } from '../lib/busca-cliente'
 import type { Produto, Caixa, Cliente, Usuario, CaixaResumoFechamento, VendaComNfce, VendaDetalhes, EmpresaConfig } from '../vite-env'
-import { PageTitle, Button, Alert, Select, Dialog, ConfirmDialog, useOperationToast, Input } from '../components/ui'
+import { PageTitle, Button, Alert, Select, Dialog, ConfirmDialog, useOperationToast, Input, CampoNumero } from '../components/ui'
 import {
   Printer, Search, Package, User, CreditCard, Banknote, QrCode, CircleDollarSign,
   FileCheck, Gift, Calendar, MoreVertical, Plus, X, ShoppingCart, ArrowDownCircle, Receipt,
   Trash2, Pencil, Percent, Lock, Unlock, Eye, Wallet, Check, ChevronLeft, Minus, LayoutGrid,
   RotateCcw,
 } from 'lucide-react'
+import { lerNumero, limparNumero, selecionarAoFocar, textoNumero } from '../lib/numero-br'
+import { PdvClienteRapido } from '../components/PdvClienteRapido'
+import { PdvParcelasDialog, type Parcelamento } from '../components/PdvParcelasDialog'
+import { gerarParcelas, VENDA_PRAZO_PADRAO, type VendaPrazoConfig } from '../lib/parcelas'
 import { PdvDevolucaoDialog } from '../components/PdvDevolucaoDialog'
 import { PdvResumoDia } from '../components/PdvResumoDia'
 
@@ -46,13 +50,6 @@ type PaymentRow = {
   valor: number
 }
 
-function addDaysLocal(days: number): string {
-  const d = new Date()
-  d.setHours(0, 0, 0, 0)
-  d.setDate(d.getDate() + days)
-  return d.toISOString().slice(0, 10)
-}
-
 function getHojeRange(): { dataInicio: string; dataFim: string } {
   const now = new Date()
   const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0)
@@ -61,7 +58,7 @@ function getHojeRange(): { dataInicio: string; dataFim: string } {
 }
 
 function formatMoney(value: number): string {
-  return `R$ ${(Number(value) || 0).toFixed(2).replace('.', ',')}`
+  return `R$ ${(Number(value) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 }
 
 function labelHoje(): string {
@@ -201,6 +198,11 @@ function precoPaiExibicao(pai: Produto, filhos: Produto[]): number {
   return Math.min(...filhos.map((f) => Number(f.preco) || 0))
 }
 
+/** Celular ou tablet: focar o campo de busca abriria o teclado por cima da venda. */
+function telaDeToque(): boolean {
+  return window.matchMedia('(hover: none) and (pointer: coarse)').matches
+}
+
 function elementoMantemFocoLeitor(el: Element | null): boolean {
   if (!el || el === document.body || el === document.documentElement) return false
   const node = el as HTMLElement
@@ -338,9 +340,10 @@ export function Pdv() {
   const [valorAberturaPdv, setValorAberturaPdv] = useState<string>('')
   const [abrindoCaixaPdv, setAbrindoCaixaPdv] = useState(false)
   const [confirmarAberturaCaixa, setConfirmarAberturaCaixa] = useState(false)
-  const [prazoTipo, setPrazoTipo] = useState<'d15' | 'd30' | 'custom'>('d15')
-  const [dataVencimentoCustom, setDataVencimentoCustom] = useState(() => addDaysLocal(15))
-  const [configPrazoAberto, setConfigPrazoAberto] = useState(false)
+  const [prazoConfig, setPrazoConfig] = useState<VendaPrazoConfig>({ ...VENDA_PRAZO_PADRAO, max_parcelas: 1 })
+  const [parcelamento, setParcelamento] = useState<Parcelamento | null>(null)
+  const [parcelasAberto, setParcelasAberto] = useState(false)
+  const [clienteRapidoAberto, setClienteRapidoAberto] = useState(false)
   const [cashbackSaldo, setCashbackSaldo] = useState<{
     saldo_disponivel: number
     prestes_expirar: number
@@ -364,6 +367,8 @@ export function Pdv() {
     confirmarAberturaCaixa ||
     previewFechamentoAberto ||
     !!itemEdit ||
+    parcelasAberto ||
+    clienteRapidoAberto ||
     vendaDetalheId !== null
   overlayBloqueiaLeitorRef.current = overlayBloqueiaLeitor
 
@@ -371,9 +376,18 @@ export function Pdv() {
     if (overlayBloqueiaLeitorRef.current) return
     const el = searchInputRef.current
     if (!el || el.disabled) return
+    // No toque não puxa o foco. O leitor de código Bluetooth segue funcionando: onKeyDownCapture leva
+    // para a busca o que ele digita.
+    if (telaDeToque()) return
     if (document.activeElement === el) return
     el.focus({ preventScroll: true })
   }, [])
+
+  /** Produto lançado: no computador, volta para a busca; no toque, fecha o teclado e mostra a venda. */
+  const prepararProximoItem = useCallback(() => {
+    if (telaDeToque()) searchInputRef.current?.blur()
+    else focarCampoLeitor()
+  }, [focarCampoLeitor])
 
   const carregarImagensProdutos = useCallback((ids: string[]) => {
     const api = window.electronAPI?.produtos?.getImagens
@@ -461,7 +475,7 @@ export function Pdv() {
       )
       const num = saved != null ? Number(saved) : NaN
       if (!Number.isNaN(num) && num > 0) {
-        setValorAberturaPdv(num.toFixed(2))
+        setValorAberturaPdv(textoNumero(num))
       } else {
         setValorAberturaPdv('')
       }
@@ -746,7 +760,7 @@ export function Pdv() {
       if ((exact as ProdutoPdv).produto_pai_id || !produtoTemVariacoes(exact)) {
         addToCart(exact, qtyLancar)
         setSearch('')
-        searchInputRef.current?.focus()
+        prepararProximoItem()
         return
       }
       void abrirVariacoes(exact)
@@ -757,7 +771,7 @@ export function Pdv() {
     if (p) {
       escolherProduto(p)
       setSearch('')
-      searchInputRef.current?.focus()
+      prepararProximoItem()
     }
   }, [
     search,
@@ -771,6 +785,7 @@ export function Pdv() {
     produtoTemVariacoes,
     abrirVariacoes,
     escolherProduto,
+    prepararProximoItem,
   ])
   lancarPorBuscaRef.current = lancarPorBusca
 
@@ -842,9 +857,9 @@ export function Pdv() {
   const placeholderValorCampo =
     formaPag === 'DINHEIRO'
       ? 'Quanto o cliente entregou? Ex: 150,00'
-      : `R$ ${Math.max(0, valorRestante).toFixed(2).replace('.', ',')}`
+      : formatMoney(Math.max(0, valorRestante))
 
-  const valorDigitado = Number(String(valorPag).replace(',', '.')) || 0
+  const valorDigitado = lerNumero(valorPag) ?? 0
   const formaPagAtual = FORMAS.find((f) => f.value === formaPag)
   const podeLancarPagamento =
     !vendaQuitada &&
@@ -875,12 +890,12 @@ export function Pdv() {
 
   const diferencaCaixa = (() => {
     const esperado = resumoFechamento?.saldo_atual ?? 0
-    const contado = Number(String(valorCaixaContado).replace(',', '.')) || 0
+    const contado = lerNumero(valorCaixaContado) ?? 0
     return contado - esperado
   })()
 
   useEffect(() => {
-    if (valorRestante > 0) setValorPag(valorRestante.toFixed(2))
+    if (valorRestante > 0) setValorPag(textoNumero(valorRestante))
     else setValorPag('')
   }, [total, totalPagamentos])
 
@@ -985,9 +1000,9 @@ export function Pdv() {
     setItemMenuAbertoId(null)
     setItemEdit({ linhaId: item.linha_id, tipo, descricao: item.descricao })
     if (tipo === 'preco') {
-      setItemEditValor(item.preco_unitario.toFixed(2))
+      setItemEditValor(textoNumero(item.preco_unitario))
     } else if (tipo === 'desconto_val') {
-      setItemEditValor(item.desconto > 0 ? item.desconto.toFixed(2) : '')
+      setItemEditValor(item.desconto > 0 ? textoNumero(item.desconto) : '')
     } else {
       setItemEditValor('')
     }
@@ -997,7 +1012,7 @@ export function Pdv() {
     if (!itemEdit) return
     const item = cart.find((c) => c.linha_id === itemEdit.linhaId)
     if (!item) return
-    const v = Number(String(itemEditValor).replace(',', '.')) || 0
+    const v = lerNumero(itemEditValor) ?? 0
     const linhaTotal = item.preco_unitario * item.quantidade
 
     if (itemEdit.tipo === 'preco') {
@@ -1034,6 +1049,7 @@ export function Pdv() {
     setTrocoVenda(0)
     setValorPag('')
     setObservacaoVenda('')
+    setParcelamento(null)
     setClienteId('')
     setClienteSearch('')
     setCpfBusca('')
@@ -1062,8 +1078,8 @@ export function Pdv() {
     }
     setErro('')
     setVendedorModalAberto(false)
-    window.setTimeout(() => searchInputRef.current?.focus(), 80)
-  }, [vendedorId])
+    window.setTimeout(() => focarCampoLeitor(), 80)
+  }, [vendedorId, focarCampoLeitor])
 
   const abrirPagamentoDrawer = useCallback(() => {
     if (cart.length === 0) return
@@ -1073,12 +1089,12 @@ export function Pdv() {
       return
     }
     setErro('')
-    setValorPag(valorRestante > 0 ? valorRestante.toFixed(2) : total > 0 ? total.toFixed(2) : '')
+    setValorPag(valorRestante > 0 ? textoNumero(valorRestante) : total > 0 ? textoNumero(total) : '')
     setPagamentoDrawerAberto(true)
   }, [cart.length, vendedorId, valorRestante, total, focarVendedor])
 
   const insertDescontoAcrescimo = useCallback(() => {
-    const v = Number(String(valorDescAcres).replace(',', '.')) || 0
+    const v = lerNumero(valorDescAcres) ?? 0
     if (v <= 0) return
     if (tipoDescAcres.startsWith('desconto')) {
       setDescontoTotal(tipoDescAcres.includes('pct') ? Math.round(subtotal * v) / 100 : v)
@@ -1103,14 +1119,41 @@ export function Pdv() {
     }
   }, [caixaAberto, vendedorId])
 
-  const dataVencimentoCalculada = (): string => {
-    if (prazoTipo === 'd15') return addDaysLocal(15)
-    if (prazoTipo === 'd30') return addDaysLocal(30)
-    return dataVencimentoCustom
+  // Desconto dado depois de lançar "A prazo": o lançamento acompanha o total novo.
+  useEffect(() => {
+    if (!vendaTemPrazo) return
+    setPayments((prev) =>
+      prev.length === 1 && Math.abs(prev[0].valor - total) > 0.004 ? [{ ...prev[0], valor: total }] : prev
+    )
+  }, [vendaTemPrazo, total])
+
+  /** Refeitas a cada mudança no total: um desconto dado depois já entra nas parcelas. */
+  const parcelasVenda = parcelamento ? gerarParcelas(total, parcelamento.quantidade, parcelamento.primeira) : []
+
+  /** "A prazo" abre as parcelas antes de lançar. */
+  const abrirParcelas = () => {
+    setErro('')
+    if (!clienteId) {
+      setErro('Escolha ou cadastre o cliente para vender a prazo.')
+      clienteSearchRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      clienteSearchRef.current?.focus({ preventScroll: true })
+      return
+    }
+    if (payments.some((p) => p.forma !== 'A_PRAZO')) {
+      setErro('Remova os lançamentos ativos para usar apenas «A prazo» pelo valor total.')
+      return
+    }
+    if (total <= 0) return
+    // Relê as regras: podem ter mudado em Contas a receber com o PDV aberto.
+    void window.electronAPI?.contasReceber
+      ?.getVendaPrazoConfig(empresaId)
+      .then((c) => setPrazoConfig(c as VendaPrazoConfig))
+      .catch(() => {})
+      .finally(() => setParcelasAberto(true))
   }
 
   const addPayment = (forma?: PaymentRow['forma'], valorOverride?: number) => {
-    const v = valorOverride ?? (Number(String(valorPag).replace(',', '.')) || 0)
+    const v = valorOverride ?? (lerNumero(valorPag) ?? 0)
     const formaToUse = forma ?? formaPag
     let valorAdicionar = v
 
@@ -1168,7 +1211,7 @@ export function Pdv() {
       if (valorAdicionar > maxCashbackAplicavel + 0.01) {
         // Ajusta automaticamente para o máximo possível (saldo disponível x restante da venda).
         valorAdicionar = Math.round(maxCashbackAplicavel * 100) / 100
-        setValorPag(valorAdicionar.toFixed(2))
+        setValorPag(textoNumero(valorAdicionar))
       }
     }
     setErro('')
@@ -1192,7 +1235,7 @@ export function Pdv() {
       !String(valorPag).trim() &&
       restante > 0
     ) {
-      setValorPag(restante.toFixed(2))
+      setValorPag(textoNumero(restante))
     }
   }
 
@@ -1206,7 +1249,7 @@ export function Pdv() {
     setFormaPag(forma)
     if (vendaQuitada) return
     if (forma === 'A_PRAZO') {
-      addPayment('A_PRAZO')
+      abrirParcelas()
       return
     }
     const restante = Math.max(0, valorRestante)
@@ -1290,7 +1333,7 @@ export function Pdv() {
     const totalPag = payments.reduce((a, p) => a + p.valor, 0)
     if (Math.abs(totalPag - total) > 0.01) {
       setErro(
-        `Total dos pagamentos (R$ ${totalPag.toFixed(2)}) deve ser igual ao total (R$ ${total.toFixed(2)}).`
+        `Total dos pagamentos (${formatMoney(totalPag)}) deve ser igual ao total (${formatMoney(total)}).`
       )
       return
     }
@@ -1312,7 +1355,8 @@ export function Pdv() {
         pagamentos: pagamentosFinalizados.map((p) => ({ forma: p.forma, valor: p.valor })),
         desconto_total: descontoTotal - acrescimoTotal,
         troco: temPrazo ? 0 : trocoVenda,
-        data_vencimento: temPrazo ? dataVencimentoCalculada() : undefined,
+        data_vencimento: temPrazo ? parcelasVenda[0]?.vencimento : undefined,
+        parcelas: temPrazo ? parcelasVenda : undefined,
       })
       op.saved(`Venda #${venda.numero} registrada com sucesso.`)
       setUltimaVendaId(venda.id)
@@ -1323,6 +1367,9 @@ export function Pdv() {
       setPayments([])
       setTrocoVenda(0)
       setObservacaoVenda('')
+      setParcelamento(null)
+      // Sem isto, a próxima venda saía no nome do cliente anterior com a busca vazia.
+      setClienteId('')
       setClienteSearch('')
       setCpfBusca('')
       setCpfNaoEncontrado(false)
@@ -1344,6 +1391,11 @@ export function Pdv() {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      // Com uma janela por cima, os atalhos do pagamento (1 a 5, F2, F3, Esc) ficam com ela.
+      if (parcelasAberto || clienteRapidoAberto) {
+        if (/^F\d+$/.test(e.key)) e.preventDefault()
+        return
+      }
       const el = document.activeElement
       const isInput = el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || (el as HTMLElement).getAttribute('contenteditable') === 'true')
       if (vendedorModalAberto && /^[1-9]$/.test(e.key) && !isInput) {
@@ -1354,7 +1406,7 @@ export function Pdv() {
           setVendedorId(vendedor.id)
           setErro('')
           setVendedorModalAberto(false)
-          window.setTimeout(() => searchInputRef.current?.focus(), 80)
+          window.setTimeout(() => focarCampoLeitor(), 80)
         }
         return
       }
@@ -1469,7 +1521,7 @@ export function Pdv() {
       }
       if (e.key === 'F5') {
         e.preventDefault()
-        searchInputRef.current?.focus()
+        focarCampoLeitor()
       }
       if (e.key === 'Enter' && (e.target as HTMLElement).getAttribute('data-pdv-search') === 'true') {
         e.preventDefault()
@@ -1502,6 +1554,8 @@ export function Pdv() {
     itemMenuAbertoId,
     itemEdit,
     search,
+    parcelasAberto,
+    clienteRapidoAberto,
   ])
 
   const handleSangria = async () => {
@@ -1510,7 +1564,7 @@ export function Pdv() {
       setSangriaErro('Abra o caixa antes de registrar sangria.')
       return
     }
-    const valor = Number(String(sangriaValor).replace(',', '.')) || 0
+    const valor = lerNumero(sangriaValor) ?? 0
     if (valor <= 0) {
       setSangriaErro('Informe um valor maior que zero.')
       return
@@ -1550,11 +1604,11 @@ export function Pdv() {
     try {
       const resumo = await window.electronAPI.caixa.getResumoFechamento(caixaAberto.id)
       setResumoFechamento(resumo)
-      setValorCaixaContado(Number(resumo.saldo_atual).toFixed(2))
+      setValorCaixaContado(textoNumero(Number(resumo.saldo_atual)))
       try {
         const saved = window.localStorage?.getItem(`agiliza:caixa:proximoValorAbertura:${empresaId}`)
         const num = saved != null ? Number(saved) : NaN
-        setValorManterProximoCaixa(!Number.isNaN(num) && num > 0 ? num.toFixed(2) : '')
+        setValorManterProximoCaixa(!Number.isNaN(num) && num > 0 ? textoNumero(num) : '')
       } catch {
         setValorManterProximoCaixa('')
       }
@@ -1572,7 +1626,7 @@ export function Pdv() {
     try {
       const saved = window.localStorage?.getItem(`agiliza:caixa:proximoValorAbertura:${empresaId}`)
       const num = saved != null ? Number(saved) : NaN
-      setValorAberturaPdv(!Number.isNaN(num) && num > 0 ? num.toFixed(2) : '')
+      setValorAberturaPdv(!Number.isNaN(num) && num > 0 ? textoNumero(num) : '')
     } catch {
       setValorAberturaPdv('')
     }
@@ -1817,7 +1871,7 @@ export function Pdv() {
           <span className="pdv-produto-card-nome">{p.nome}</span>
           <span className="pdv-produto-card-preco">
             {temVar && filhos.length > 1 ? 'A partir de ' : ''}
-            R$ {preco.toFixed(2).replace('.', ',')}
+            {formatMoney(preco)}
           </span>
         </div>
       </button>
@@ -2027,7 +2081,7 @@ export function Pdv() {
                       </button>
                       <button
                         type="button"
-                        className="pdv-quick-action"
+                        className="pdv-quick-action pdv-quick-action--buscar"
                         onClick={abrirPainelProdutos}
                       >
                         <Search size={15} strokeWidth={1.75} />
@@ -2071,7 +2125,7 @@ export function Pdv() {
                             autoComplete="off"
                             autoCorrect="off"
                             spellCheck={false}
-                            autoFocus={!vendedorModalAberto && !!vendedorId && !!caixaAberto}
+                            autoFocus={!vendedorModalAberto && !!vendedorId && !!caixaAberto && !telaDeToque()}
                           />
                           <button
                             type="button"
@@ -2088,17 +2142,14 @@ export function Pdv() {
                       </div>
                       <div className="pdv-field pdv-field--qty">
                         <label className="pdv-field-label">Quantidade</label>
-                        <input
-                          type="number"
+                        <CampoNumero
+                          casas={0}
                           min={1}
-                          step={1}
-                          value={qtyLancar}
-                          onChange={(e) => {
-                            const v = Math.floor(Number(e.target.value) || 1)
-                            setQtyLancar(v < 1 ? 1 : v)
-                          }}
+                          max={99999}
+                          valor={qtyLancar}
+                          onValor={(n) => setQtyLancar(n || 1)}
                           onBlur={() => window.setTimeout(() => focarCampoLeitor(), 0)}
-                          className="input-el"
+                          aria-label="Quantidade"
                         />
                       </div>
                       <div className="pdv-field pdv-field--unit">
@@ -2106,7 +2157,7 @@ export function Pdv() {
                         <input
                           type="text"
                           readOnly
-                          value={valorUnitarioFoco > 0 ? `R$ ${valorUnitarioFoco.toFixed(2).replace('.', ',')}` : 'R$ 0,00'}
+                          value={valorUnitarioFoco > 0 ? formatMoney(valorUnitarioFoco) : 'R$ 0,00'}
                           className="input-el pdv-valor-readonly"
                         />
                       </div>
@@ -2115,7 +2166,7 @@ export function Pdv() {
                         <input
                           type="text"
                           readOnly
-                          value={valorTotalFoco > 0 ? `R$ ${valorTotalFoco.toFixed(2).replace('.', ',')}` : 'R$ 0,00'}
+                          value={valorTotalFoco > 0 ? formatMoney(valorTotalFoco) : 'R$ 0,00'}
                           className="input-el pdv-valor-readonly pdv-valor-total"
                         />
                       </div>
@@ -2176,16 +2227,14 @@ export function Pdv() {
                                     >
                                       <Minus size={14} strokeWidth={2.5} />
                                     </button>
-                                    <input
-                                      type="number"
-                                      min={1}
-                                      step={1}
-                                      value={i.quantidade}
-                                      onChange={(e) => {
-                                        const v = Math.floor(Number(e.target.value) || 0)
-                                        updateCartItem(i.linha_id, { quantidade: v < 1 ? 1 : v })
+                                    <CampoNumero
+                                      casas={Number.isInteger(i.quantidade) ? 0 : 3}
+                                      valor={i.quantidade}
+                                      // Campo vazio mantém a quantidade anterior até a pessoa digitar outra.
+                                      onValor={(n) => {
+                                        if (n != null && n > 0) updateCartItem(i.linha_id, { quantidade: n })
                                       }}
-                                      className="input-el pdv-cart-qty"
+                                      className="pdv-cart-qty"
                                       aria-label={`Quantidade de ${i.descricao}`}
                                       onBlur={() => window.setTimeout(() => focarCampoLeitor(), 0)}
                                     />
@@ -2207,14 +2256,14 @@ export function Pdv() {
                                     title="Alterar valor unitário"
                                     aria-label={`Alterar valor unitário de ${i.descricao}`}
                                   >
-                                    <span>R$ {(Number(i.preco_unitario) || 0).toFixed(2).replace('.', ',')}</span>
+                                    <span>{formatMoney(i.preco_unitario)}</span>
                                     <Pencil size={13} strokeWidth={2} />
                                   </button>
                                 </td>
-                                <td className="pdv-cupom-desc-val">R$ {(Number(i.desconto) || 0).toFixed(2).replace('.', ',')}</td>
+                                <td className={`pdv-cupom-desc-val${i.desconto > 0 ? ' pdv-cupom-desc-val--tem' : ''}`}>{formatMoney(i.desconto)}</td>
                                 <td className="pdv-cupom-desc-val">R$ 0,00</td>
                                 <td className="pdv-cupom-total">
-                                  R$ {((Number(i.preco_unitario) || 0) * i.quantidade - (Number(i.desconto) || 0)).toFixed(2).replace('.', ',')}
+                                  {formatMoney(((Number(i.preco_unitario) || 0) * i.quantidade - (Number(i.desconto) || 0)))}
                                 </td>
                                 <td className="pdv-cupom-acoes-cell">
                                   <div className="pdv-item-acoes-inline">
@@ -2324,22 +2373,22 @@ export function Pdv() {
                       </div>
                       <div className="pdv-resumo-card">
                         <span className="pdv-resumo-card-label">Subtotal</span>
-                        <strong className="pdv-resumo-card-valor">R$ {subtotal.toFixed(2).replace('.', ',')}</strong>
+                        <strong className="pdv-resumo-card-valor">{formatMoney(subtotal)}</strong>
                       </div>
-                      <div className="pdv-resumo-card">
+                      <div className={`pdv-resumo-card${descontoTotal > 0 ? '' : ' pdv-resumo-card--zero'}`}>
                         <span className="pdv-resumo-card-label">Descontos</span>
-                        <strong className="pdv-resumo-card-valor">R$ {descontoTotal.toFixed(2).replace('.', ',')}</strong>
+                        <strong className="pdv-resumo-card-valor">{formatMoney(descontoTotal)}</strong>
                       </div>
-                      <div className="pdv-resumo-card">
+                      <div className={`pdv-resumo-card${acrescimoTotal > 0 ? '' : ' pdv-resumo-card--zero'}`}>
                         <span className="pdv-resumo-card-label">Acréscimos</span>
-                        <strong className="pdv-resumo-card-valor">R$ {acrescimoTotal.toFixed(2).replace('.', ',')}</strong>
+                        <strong className="pdv-resumo-card-valor">{formatMoney(acrescimoTotal)}</strong>
                       </div>
                     </div>
 
                     <div className="pdv-rodape-finalizar">
                       <div className="pdv-total-bar">
                         <span className="pdv-total-bar-sub">Total da compra</span>
-                        <span className="pdv-total-bar-label">R$ {total.toFixed(2).replace('.', ',')}</span>
+                        <span className="pdv-total-bar-label">{formatMoney(total)}</span>
                       </div>
                       <Button
                         type="button"
@@ -2407,11 +2456,11 @@ export function Pdv() {
                   </header>
 
                   <div className="pdv-pagto-totais">
-                    <div className="pdv-pagto-total">
+                    <div className="pdv-pagto-total pdv-pagto-total--detalhe">
                       <span>Subtotal · {totalItens} {totalItens === 1 ? 'item' : 'itens'}</span>
                       <strong>{formatMoney(subtotal)}</strong>
                     </div>
-                    <div className="pdv-pagto-total">
+                    <div className="pdv-pagto-total pdv-pagto-total--detalhe">
                       <span>{acrescimoTotal > 0 && descontoTotal <= 0 ? 'Acréscimo' : 'Desconto'}</span>
                       <strong className={descontoTotal > 0 ? 'pdv-pagto-total--desconto' : ''}>
                         {acrescimoTotal > 0 && descontoTotal <= 0
@@ -2431,7 +2480,7 @@ export function Pdv() {
                     </div>
                   </div>
 
-                  <div className="pdv-pagto-corpo">
+                  <div className={`pdv-pagto-corpo${vendaQuitada ? ' pdv-pagto-corpo--quitada' : ''}`}>
                     <div className="pdv-pagto-principal">
                       {!vendaQuitada && (
                         <div className="pdv-pagto-valor">
@@ -2439,22 +2488,25 @@ export function Pdv() {
                             {formaPag === 'DINHEIRO' ? 'Valor recebido' : 'Valor a lançar'}
                             <span className="pdv-kbd">Ctrl+3</span>
                           </label>
-                          <input
-                            id="pdv-valor-pagamento"
-                            ref={valorPagRef}
-                            type="text"
-                            inputMode="decimal"
-                            className="input-el pdv-pagto-valor-input"
-                            value={valorPag ? `R$ ${valorPag}` : ''}
-                            placeholder={`R$ ${Math.max(0, valorRestante).toFixed(2).replace('.', ',')}`}
-                            onChange={(e) => {
-                              const raw = e.target.value.replace(/[^\d,.-]/g, '')
-                              setValorPag(raw)
-                            }}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter' && podeLancarPagamento) addPayment(formaPag)
-                            }}
-                          />
+                          <div className="pdv-pagto-valor-campo">
+                            <span aria-hidden="true">R$</span>
+                            <input
+                              id="pdv-valor-pagamento"
+                              ref={valorPagRef}
+                              type="text"
+                              inputMode="decimal"
+                              autoComplete="off"
+                              className="input-el pdv-pagto-valor-input"
+                              value={valorPag}
+                              placeholder={textoNumero(Math.max(0, valorRestante))}
+                              onFocus={selecionarAoFocar}
+                              onChange={(e) => setValorPag(limparNumero(e.target.value))}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter' && formaPag === 'A_PRAZO') abrirParcelas()
+                                else if (e.key === 'Enter' && podeLancarPagamento) addPayment(formaPag)
+                              }}
+                            />
+                          </div>
                           <p className="pdv-pagto-ajuda">
                             Clique na forma de pagamento para lançar este valor. Vazio, lança o que falta pagar. No
                             dinheiro, digite quanto o cliente entregou para calcular o troco.
@@ -2496,7 +2548,7 @@ export function Pdv() {
                           <span className="pdv-pagto-pago">Pago {formatMoney(totalPagamentos)}</span>
                         </div>
                         {payments.length === 0 ? (
-                          <p className="pdv-pagto-vazio">Nenhum pagamento lançado. Escolha uma forma ao lado.</p>
+                          <p className="pdv-pagto-vazio">Nenhum pagamento lançado. Escolha uma forma de pagamento.</p>
                         ) : (
                           <ul className="pdv-pagto-lista">
                             {payments.map((p, idx) => {
@@ -2518,6 +2570,19 @@ export function Pdv() {
                               )
                             })}
                           </ul>
+                        )}
+                        {vendaTemPrazo && parcelasVenda.length > 0 && (
+                          <div className="pdv-pagto-parcelas">
+                            <span>
+                              {parcelasVenda.length > 1
+                                ? `${parcelasVenda.length}x de ${formatMoney(parcelasVenda[0].valor)} · primeira em `
+                                : 'Vence em '}
+                              {new Date(`${parcelasVenda[0].vencimento}T12:00:00`).toLocaleDateString('pt-BR')}
+                            </span>
+                            <button type="button" className="pdv-link" onClick={abrirParcelas}>
+                              Alterar
+                            </button>
+                          </div>
                         )}
                         {trocoVenda > 0 && (
                           <div className="pdv-pagto-troco">
@@ -2593,9 +2658,21 @@ export function Pdv() {
                         {!clienteId &&
                           (cpfNaoEncontrado || (clienteSearch.trim() && clientesFiltrados.length === 0)) && (
                             <p className="pdv-cliente-nao-encontrado" role="status">
-                              Nenhum cliente encontrado. Confira o cadastro na tela Clientes.
+                              Nenhum cliente encontrado.
                             </p>
                           )}
+                        {!clienteId && (
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            size="sm"
+                            className="pdv-cliente-novo"
+                            leftIcon={<Plus size={16} />}
+                            onClick={() => setClienteRapidoAberto(true)}
+                          >
+                            Cadastrar novo cliente
+                          </Button>
+                        )}
 
                         {mostrarEndereco && enderecoCliente && (
                           <div className="pdv-tag-chip">
@@ -2666,7 +2743,8 @@ export function Pdv() {
                               className="input-el"
                               placeholder={descAcresEhPercentual ? '0' : '0,00'}
                               value={valorDescAcres}
-                              onChange={(e) => setValorDescAcres(e.target.value.replace(/[^\d,.-]/g, ''))}
+                              onFocus={selecionarAoFocar}
+                              onChange={(e) => setValorDescAcres(limparNumero(e.target.value))}
                               onKeyDown={(e) => e.key === 'Enter' && insertDescontoAcrescimo()}
                             />
                             {descAcresEhPercentual && <span className="pdv-drawer-desc-suffix">%</span>}
@@ -2747,20 +2825,17 @@ export function Pdv() {
               <div className="pdv-fechamento-resumo-grid" style={{ marginTop: 'var(--space-2)' }}>
                 <div className="pdv-fechamento-resumo-card">
                   <span>Valor de abertura do caixa</span>
-                  <strong>R$ {caixaAberto.valor_inicial.toFixed(2)}</strong>
+                  <strong>{formatMoney(caixaAberto.valor_inicial)}</strong>
                 </div>
                 <div className="pdv-fechamento-resumo-card">
                   <span>Total em vendas (todas as formas)</span>
                   <strong>
-                    R${' '}
-                    {resumoFechamento.totais_por_forma
-                      .reduce((acc, p) => acc + p.total, 0)
-                      .toFixed(2)}
+                    {formatMoney(resumoFechamento.totais_por_forma.reduce((acc, p) => acc + p.total, 0))}
                   </strong>
                 </div>
                 <div className="pdv-fechamento-resumo-card">
                   <span>Saldo esperado em caixa (sistema)</span>
-                  <strong>R$ {resumoFechamento.saldo_atual.toFixed(2)}</strong>
+                  <strong>{formatMoney(resumoFechamento.saldo_atual)}</strong>
                 </div>
               </div>
             </div>
@@ -2775,7 +2850,7 @@ export function Pdv() {
                 {resumoFechamento.totais_por_forma.map((p) => (
                   <div key={p.forma} className="pdv-fechamento-forma-card">
                     <span className="pdv-fechamento-forma-label">{p.forma}</span>
-                    <span className="pdv-fechamento-forma-valor">R$ {p.total.toFixed(2)}</span>
+                    <span className="pdv-fechamento-forma-valor">{formatMoney(p.total)}</span>
                   </div>
                 ))}
                 {resumoFechamento.totais_por_forma.length === 0 && (
@@ -2796,7 +2871,8 @@ export function Pdv() {
                 inputMode="decimal"
                 placeholder="0,00"
                 value={valorCaixaContado}
-                onChange={(e) => setValorCaixaContado(e.target.value)}
+                onChange={(e) => setValorCaixaContado(limparNumero(e.target.value))}
+                onFocus={selecionarAoFocar}
                 className="input-el"
               />
               {resumoFechamento && (
@@ -2814,7 +2890,7 @@ export function Pdv() {
                 >
                   Diferença:{' '}
                   <strong>
-                    {diferencaCaixa >= 0 ? '+' : '-'} R$ {Math.abs(diferencaCaixa).toFixed(2)}
+                    {diferencaCaixa >= 0 ? '+' : '-'} {formatMoney(Math.abs(diferencaCaixa))}
                   </strong>{' '}
                   —{' '}
                   {Math.abs(diferencaCaixa) < 0.01
@@ -2833,7 +2909,8 @@ export function Pdv() {
                 inputMode="decimal"
                 placeholder="0,00"
                 value={valorManterProximoCaixa}
-                onChange={(e) => setValorManterProximoCaixa(e.target.value)}
+                onChange={(e) => setValorManterProximoCaixa(limparNumero(e.target.value))}
+                onFocus={selecionarAoFocar}
                 className="input-el"
               />
             </div>
@@ -2875,8 +2952,7 @@ export function Pdv() {
             setUltimoCaixaFechadoId(idFechado)
 
             // Guarda o valor informado para manter no caixa como sugestão para a próxima abertura (por terminal)
-            const manterStr = (valorManterProximoCaixa || '').toString().replace(',', '.').trim()
-            const manterNum = Number(manterStr)
+            const manterNum = lerNumero(valorManterProximoCaixa) ?? 0
             if (!Number.isNaN(manterNum) && manterNum > 0 && empresaId) {
               try {
                 window.localStorage?.setItem(
@@ -3002,7 +3078,8 @@ export function Pdv() {
               inputMode="decimal"
               placeholder="0,00"
               value={valorAberturaPdv}
-              onChange={(e) => setValorAberturaPdv(e.target.value)}
+              onChange={(e) => setValorAberturaPdv(limparNumero(e.target.value))}
+                onFocus={selecionarAoFocar}
               className="input-el"
             />
           </div>
@@ -3012,7 +3089,7 @@ export function Pdv() {
             fullWidth
             size="lg"
             onClick={() => {
-              const v = Number(String(valorAberturaPdv).replace(',', '.'))
+              const v = lerNumero(valorAberturaPdv)
               if (!v || v <= 0) {
                 setErro('Informe um valor maior que zero para abrir o caixa.')
                 return
@@ -3032,9 +3109,7 @@ export function Pdv() {
         open={confirmarAberturaCaixa}
         onClose={() => setConfirmarAberturaCaixa(false)}
         title="Confirmar abertura de caixa"
-        message={`Confirmar abertura do caixa com o valor de R$ ${Number(
-          String(valorAberturaPdv).replace(',', '.')
-        ).toFixed(2)}?`}
+        message={`Confirmar abertura do caixa com o valor de ${formatMoney(lerNumero(valorAberturaPdv) ?? 0)}?`}
         confirmLabel="Confirmar abertura"
         loading={abrindoCaixaPdv}
         onConfirm={async () => {
@@ -3042,7 +3117,7 @@ export function Pdv() {
             setConfirmarAberturaCaixa(false)
             return
           }
-          const v = Number(String(valorAberturaPdv).replace(',', '.'))
+          const v = lerNumero(valorAberturaPdv)
           if (!v || v <= 0) {
             setErro('Informe um valor maior que zero para abrir o caixa.')
             setConfirmarAberturaCaixa(false)
@@ -3174,7 +3249,8 @@ export function Pdv() {
               type="text"
               inputMode="decimal"
               value={itemEditValor}
-              onChange={(e) => setItemEditValor(e.currentTarget.value.replace(/[^\d,.-]/g, ''))}
+              onFocus={selecionarAoFocar}
+              onChange={(e) => setItemEditValor(limparNumero(e.currentTarget.value))}
               placeholder={itemEdit.tipo === 'desconto_pct' ? 'Ex: 10' : '0,00'}
               autoFocus
               onKeyDown={(e) => e.key === 'Enter' && confirmarEditItem()}
@@ -3216,7 +3292,8 @@ export function Pdv() {
                 type="text"
                 inputMode="decimal"
                 value={sangriaValor}
-                onChange={(e) => setSangriaValor(e.currentTarget.value.replace(/[^\d,.-]/g, ''))}
+                onFocus={selecionarAoFocar}
+                onChange={(e) => setSangriaValor(limparNumero(e.currentTarget.value))}
                 placeholder="0,00"
                 autoFocus
               />
@@ -3279,7 +3356,7 @@ export function Pdv() {
               placeholder="Filtrar por número da venda..."
               value={searchVendasDia}
               onChange={(e) => setSearchVendasDia(e.target.value)}
-              autoFocus
+              autoFocus={!telaDeToque()}
             />
           </div>
           {vendasDiaLoading ? (
@@ -3369,6 +3446,41 @@ export function Pdv() {
           )}
         </div>
       </Dialog>
+
+      <PdvClienteRapido
+        open={clienteRapidoAberto}
+        onClose={() => setClienteRapidoAberto(false)}
+        empresaId={empresaId}
+        clientes={clientes}
+        nomeInicial={clienteSearch}
+        documentoInicial={cpfBusca}
+        onCriado={(c) => {
+          setClientes((prev) => [...prev, c].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')))
+          selecionarCliente(c)
+          setErro('')
+          setClienteRapidoAberto(false)
+          op.created(`${c.nome} cadastrado e selecionado na venda.`)
+        }}
+        onUsarExistente={(c) => {
+          selecionarCliente(c)
+          setErro('')
+          setClienteRapidoAberto(false)
+        }}
+      />
+
+      <PdvParcelasDialog
+        open={parcelasAberto}
+        onClose={() => setParcelasAberto(false)}
+        total={total}
+        clienteNome={clienteSelecionado?.nome ?? ''}
+        config={prazoConfig}
+        atual={vendaTemPrazo ? parcelamento : null}
+        onConfirmar={(p) => {
+          setParcelamento(p)
+          setParcelasAberto(false)
+          if (!vendaTemPrazo) addPayment('A_PRAZO')
+        }}
+      />
 
       <PdvDevolucaoDialog
         open={devolucaoModalAberto}
@@ -3653,7 +3765,7 @@ export function Pdv() {
                         <div className="pdv-produto-card-body">
                           <span className="pdv-produto-card-nome">{label}</span>
                           <span className="pdv-produto-card-preco">
-                            R$ {(Number(f.preco) || 0).toFixed(2).replace('.', ',')}
+                            {formatMoney(Number(f.preco))}
                           </span>
                         </div>
                       </button>
@@ -3675,7 +3787,7 @@ export function Pdv() {
               placeholder="Buscar por nome, SKU ou código..."
               value={searchProdutosPanel}
               onChange={(e) => setSearchProdutosPanel(e.target.value)}
-              autoFocus
+              autoFocus={!telaDeToque()}
             />
           </div>
           {!searchProdutosPanel.trim() && produtosMaisVendidos.length > 0 && (

@@ -245,7 +245,12 @@ export function nfceCupomToHtml(
     const docCli = d.cliente_documento_cupom?.trim()
     if (nomeCli) lines.push(`<div>Cliente: <strong>${escapeHtml(nomeCli)}</strong></div>`)
     if (docCli) lines.push(`<div>CPF/CNPJ: ${escapeHtml(docCli)}</div>`)
-    if (v.data_vencimento) {
+    if ((d.parcelas?.length ?? 0) > 1) {
+      d.parcelas!.forEach((p, i) => {
+        const dv = new Date(`${p.vencimento}T12:00:00`).toLocaleDateString('pt-BR')
+        lines.push(`<div>Parcela ${i + 1}/${d.parcelas!.length} - ${dv}: <strong>R$ ${p.valor.toFixed(2).replace('.', ',')}</strong></div>`)
+      })
+    } else if (v.data_vencimento) {
       const dv = new Date(`${String(v.data_vencimento).slice(0, 10)}T12:00:00`).toLocaleDateString('pt-BR')
       lines.push(`<div>Venc.: <strong>${escapeHtml(dv)}</strong></div>`)
     }

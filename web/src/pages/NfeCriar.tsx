@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback, useRef } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import { Layout } from '../components/Layout'
-import { PageTitle, Button, Alert, Select, Dialog } from '../components/ui'
+import { CampoNumero, PageTitle, Button, Alert, Select, Dialog } from '../components/ui'
 import { useAuth } from '../hooks/useAuth'
 import type {
   AppSession,
@@ -13,6 +13,7 @@ import type {
   UsuarioSession,
 } from '../vite-env'
 import { Plus, Trash2, Printer } from 'lucide-react'
+import { lerNumero, limparNumero } from '../lib/numero-br'
 
 const FORMAS: { value: PagamentoInput['forma']; label: string }[] = [
   { value: 'DINHEIRO', label: 'Dinheiro' },
@@ -220,7 +221,7 @@ export function NfeCriar() {
   }, [updateItem])
 
   const addPagamento = useCallback(() => {
-    const v = Number(String(valorPag).replace(',', '.')) || 0
+    const v = lerNumero(valorPag) ?? 0
     if (v <= 0) return
     setPagamentos((prev) => [...prev, { forma: formaPag, valor: v }])
     setValorPag('')
@@ -701,11 +702,12 @@ export function NfeCriar() {
             />
             <input
               type="text"
+              inputMode="decimal"
               placeholder="Valor"
               className="input-el"
               style={{ width: 120 }}
               value={valorPag}
-              onChange={(e) => setValorPag(e.target.value)}
+              onChange={(e) => setValorPag(limparNumero(e.target.value))}
             />
             <Button type="button" variant="secondary" size="sm" onClick={addPagamento}>
               Adicionar
@@ -1017,23 +1019,21 @@ function NfeItemRow({ index, row, empresaId, onUpdate, onRemove, onSelectProduct
         />
       </td>
       <td style={{ padding: 4, borderBottom: '1px solid var(--color-border)' }}>
-        <input
-          type="number"
+        <CampoNumero
+          casas={3}
           min={0}
-          step={1}
-          className="input-el"
           style={{ width: 70, textAlign: 'right' }}
-          value={row.quantidade || ''}
-          onChange={(e) => onUpdate({ quantidade: Number(e.target.value) || 0 })}
+          valor={row.quantidade}
+          onValor={(n) => onUpdate({ quantidade: n ?? 0 })}
         />
       </td>
       <td style={{ padding: 4, borderBottom: '1px solid var(--color-border)' }}>
-        <input
-          type="text"
-          className="input-el"
+        <CampoNumero
+          moeda
+          aria-label="Valor unitário"
           style={{ width: 90, textAlign: 'right' }}
-          value={row.valorUnit > 0 ? row.valorUnit.toFixed(2) : ''}
-          onChange={(e) => onUpdate({ valorUnit: Number(String(e.target.value).replace(',', '.')) || 0 })}
+          valor={row.valorUnit}
+          onValor={(n) => onUpdate({ valorUnit: n ?? 0 })}
         />
       </td>
       <td style={{ padding: 4, textAlign: 'right', borderBottom: '1px solid var(--color-border)' }}>

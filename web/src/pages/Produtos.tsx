@@ -4,11 +4,13 @@ import { useNavigate } from 'react-router-dom'
 import { isCapaCustomProduto } from '../capa-custom/lib/capa-catalogo'
 import { Layout } from '../components/Layout'
 import { useAuth } from '../hooks/useAuth'
+import { lerNumero, limparNumero } from '../lib/numero-br'
 import { useEmpresaTheme } from '../hooks/useEmpresaTheme'
 import { isCapaPersonalizadaAtiva } from '../lib/modulos'
 import { useSyncDataRefresh } from '../hooks/useSyncDataRefresh'
 import type { Produto, ProdutoSaldo, CategoriaTreeNode, LabelTemplate, PrinterInfo, PrinterStatus, Marca } from '../vite-env'
 import {
+  CampoNumero,
   PageTitle,
   Button,
   Input,
@@ -518,7 +520,7 @@ export function Produtos() {
     setMovErro('')
   }
 
-  const movQtdNumero = Number(movQuantidade.replace(',', '.')) || 0
+  const movQtdNumero = lerNumero(movQuantidade, 3) ?? 0
   const movDelta =
     movTipo === 'AJUSTE' ? movQtdNumero : movTipo === 'SAIDA' ? -Math.abs(movQtdNumero) : Math.abs(movQtdNumero)
 
@@ -531,7 +533,7 @@ export function Produtos() {
       setMovErro('Informe a quantidade.')
       return
     }
-    const custo = Number(movCusto.replace(',', '.')) || 0
+    const custo = lerNumero(movCusto) ?? 0
     setMovSalvando(true)
     try {
       await window.electronAPI.estoque.registrarMovimento({
@@ -747,23 +749,18 @@ export function Produtos() {
               />
               <Input
                 label={movTipo === 'AJUSTE' ? 'Quantidade (+ ou -)' : 'Quantidade'}
-                type="number"
-                step="0.01"
-                inputMode="decimal"
+                inputMode={movTipo === 'AJUSTE' ? 'text' : 'decimal'}
                 autoFocus
                 required
                 value={movQuantidade}
-                onChange={(e) => setMovQuantidade(e.currentTarget.value)}
+                onChange={(e) => setMovQuantidade(limparNumero(e.currentTarget.value, 3, movTipo === 'AJUSTE'))}
               />
               {(movTipo === 'ENTRADA' || movTipo === 'DEVOLUCAO') && (
                 <Input
                   label="Custo unitário (R$) — opcional"
-                  type="number"
-                  step="0.01"
-                  min={0}
                   inputMode="decimal"
                   value={movCusto}
-                  onChange={(e) => setMovCusto(e.currentTarget.value)}
+                  onChange={(e) => setMovCusto(limparNumero(e.currentTarget.value))}
                 />
               )}
             </div>
@@ -830,14 +827,12 @@ export function Produtos() {
                   return (
                     <div key={id} style={{ display: 'grid', gridTemplateColumns: '1fr 90px', gap: 8, alignItems: 'center' }}>
                       <div style={{ fontSize: 'var(--text-sm)' }}>{product?.nome ?? id}</div>
-                      <input
-                        className="input-el"
-                        type="number"
+                      <CampoNumero
+                        casas={0} mostrarZero
                         min={0}
-                        step={1}
-                        value={labelQuantities[id]}
-                        onChange={(e) => {
-                          const value = Number(e.currentTarget.value)
+                        valor={labelQuantities[id]}
+                        onValor={(n) => {
+                          const value = n ?? 0
                           setLabelQuantities((prev) => ({ ...prev, [id]: Number.isFinite(value) ? value : 0 }))
                         }}
                         style={{ margin: 0 }}

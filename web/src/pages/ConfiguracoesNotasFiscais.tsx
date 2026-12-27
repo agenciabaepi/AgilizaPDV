@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { useEmpresaTheme } from '../hooks/useEmpresaTheme'
 import { Layout } from '../components/Layout'
-import { PageTitle, Card, CardHeader, CardBody, Button, Input, Alert, Select } from '../components/ui'
+import { CampoNumero, PageTitle, Card, CardHeader, CardBody, Button, Input, Alert, Select } from '../components/ui'
 import { FileCheck, Save, Upload, Info, Trash2, Plus, Shield, CheckCircle2, FileKey2 } from 'lucide-react'
 import type { EmpresaFiscalConfig, UpdateEmpresaConfigInput, UpdateFiscalConfigInput } from '../vite-env'
 import {
@@ -292,19 +292,19 @@ export function ConfiguracoesNotasFiscais() {
                 <section className="fiscal-section">
                   <h3 className="fiscal-section-title">NF-e</h3>
                   <div className="fiscal-fields-grid">
-                    <Input
+                    <CampoNumero
                       label="Série NF-e"
-                      type="number"
+                      casas={0} mostrarZero
                       min={1}
-                      value={serieNfe}
-                      onChange={(e) => setSerieNfe(parseInt(e.target.value, 10) || 1)}
+                      valor={serieNfe}
+                      onValor={(n) => setSerieNfe(n ?? 1)}
                     />
-                    <Input
+                    <CampoNumero
                       label="Última NF-e emitida"
-                      type="number"
+                      casas={0} mostrarZero
                       min={0}
-                      value={ultimoNumeroNfe}
-                      onChange={(e) => setUltimoNumeroNfe(parseInt(e.target.value, 10) || 0)}
+                      valor={ultimoNumeroNfe}
+                      onValor={(n) => setUltimoNumeroNfe(n ?? 0)}
                     />
                   </div>
                 </section>
@@ -312,19 +312,19 @@ export function ConfiguracoesNotasFiscais() {
                 <section className="fiscal-section">
                   <h3 className="fiscal-section-title">NFC-e</h3>
                   <div className="fiscal-fields-grid">
-                    <Input
+                    <CampoNumero
                       label="Série NFC-e"
-                      type="number"
+                      casas={0} mostrarZero
                       min={1}
-                      value={serieNfce}
-                      onChange={(e) => setSerieNfce(parseInt(e.target.value, 10) || 1)}
+                      valor={serieNfce}
+                      onValor={(n) => setSerieNfce(n ?? 1)}
                     />
-                    <Input
+                    <CampoNumero
                       label="Última NFC-e emitida"
-                      type="number"
+                      casas={0} mostrarZero
                       min={0}
-                      value={ultimoNumeroNfce}
-                      onChange={(e) => setUltimoNumeroNfce(parseInt(e.target.value, 10) || 0)}
+                      valor={ultimoNumeroNfce}
+                      onValor={(n) => setUltimoNumeroNfce(n ?? 0)}
                     />
                   </div>
                   <div className="fiscal-fields-grid fiscal-fields-grid--3">
@@ -458,29 +458,26 @@ export function ConfiguracoesNotasFiscais() {
                     Percentuais sobre cada item (Lei 12.741/2012). Se marcado e os três campos forem zero, usa 5,33% / 10,03% / 0% até cadastrar os oficiais.
                   </p>
                   <div className="fiscal-tributos-grid">
-                    <Input
+                    <CampoNumero
                       label="Federal (%)"
-                      type="number"
+                      casas={2}
                       min={0}
-                      step={0.01}
-                      value={tributoFederalPct || ''}
-                      onChange={(e) => setTributoFederalPct(parseFloat(e.target.value) || 0)}
+                      valor={tributoFederalPct}
+                      onValor={(n) => setTributoFederalPct(n ?? 0)}
                     />
-                    <Input
+                    <CampoNumero
                       label="Estadual (%)"
-                      type="number"
+                      casas={2}
                       min={0}
-                      step={0.01}
-                      value={tributoEstadualPct || ''}
-                      onChange={(e) => setTributoEstadualPct(parseFloat(e.target.value) || 0)}
+                      valor={tributoEstadualPct}
+                      onValor={(n) => setTributoEstadualPct(n ?? 0)}
                     />
-                    <Input
+                    <CampoNumero
                       label="Municipal (%)"
-                      type="number"
+                      casas={2}
                       min={0}
-                      step={0.01}
-                      value={tributoMunicipalPct || ''}
-                      onChange={(e) => setTributoMunicipalPct(parseFloat(e.target.value) || 0)}
+                      valor={tributoMunicipalPct}
+                      onValor={(n) => setTributoMunicipalPct(n ?? 0)}
                     />
                   </div>
                 </section>

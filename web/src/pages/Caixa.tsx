@@ -3,6 +3,7 @@ import { Layout } from '../components/Layout'
 import { useAuth } from '../hooks/useAuth'
 import type { Caixa, CaixaMovimento, Usuario, CaixaResumoFechamento } from '../vite-env'
 import {
+  CampoNumero,
   PageTitle,
   Card,
   CardHeader,
@@ -213,13 +214,11 @@ export function Caixa() {
                   handleAbrir(e)
                 }}
               >
-                <Input
+                <CampoNumero
                   label="Valor inicial (R$)"
-                  type="number"
-                  step="0.01"
-                  min={0.01}
-                  value={valorInicial || ''}
-                  onChange={(e) => setValorInicial(Number(e.currentTarget.value) || 0)}
+                  casas={2} moeda
+                  valor={valorInicial}
+                  onValor={(n) => setValorInicial(n ?? 0)}
                   required
                 />
                 {abrirError && <Alert variant="error" style={{ marginTop: 16 }}>{abrirError}</Alert>}
@@ -277,13 +276,11 @@ export function Caixa() {
                     <h4 style={{ marginTop: 0, marginBottom: 12, fontSize: 'var(--text-base)' }}>{showSangria ? 'Sangria' : 'Suprimento'}</h4>
                     <div style={{ display: 'flex', gap: 12, alignItems: 'flex-end', flexWrap: 'wrap' }}>
                       <div style={{ width: 140 }}>
-                        <Input
+                        <CampoNumero
                           label="Valor (R$)"
-                          type="number"
-                          step="0.01"
-                          min={0.01}
-                          value={movValor || ''}
-                          onChange={(e) => setMovValor(Number(e.currentTarget.value) || 0)}
+                          casas={2} moeda
+                          valor={movValor}
+                          onValor={(n) => setMovValor(n ?? 0)}
                         />
                       </div>
                       <div style={{ flex: 1, minWidth: 200 }}>

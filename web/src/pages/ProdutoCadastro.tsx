@@ -3,11 +3,13 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { isCapaCustomProduto } from '../capa-custom/lib/capa-catalogo'
 import { Layout } from '../components/Layout'
 import { useAuth } from '../hooks/useAuth'
+import { limparNumero } from '../lib/numero-br'
 import { useEmpresaTheme } from '../hooks/useEmpresaTheme'
 import { isCapaPersonalizadaAtiva } from '../lib/modulos'
 import { useSyncDataRefresh } from '../hooks/useSyncDataRefresh'
 import type { Produto, ProdutoSaldo, CategoriaTreeNode, Marca } from '../vite-env'
 import {
+  CampoNumero,
   PageTitle,
   Button,
   Input,
@@ -1324,29 +1326,26 @@ export function ProdutoCadastro() {
                         <div className="form-section">
                           <h3 className="form-section-title">Preços</h3>
                           <div className="form-grid form-grid-3">
-                            <Input
+                            <CampoNumero
                               label="Custo (R$)"
-                              type="number"
-                              step="0.01"
+                              casas={2} moeda
                               min={0}
-                              value={form.custo || ''}
-                              onChange={(e) => updateForm({ custo: Number(e.currentTarget.value) || 0 })}
+                              valor={form.custo}
+                              onValor={(n) => updateForm({ custo: n ?? 0 })}
                             />
-                            <Input
+                            <CampoNumero
                               label="Markup (%)"
-                              type="number"
-                              step="0.01"
+                              casas={2}
                               min={0}
-                              value={form.markup || ''}
-                              onChange={(e) => updateForm({ markup: Number(e.currentTarget.value) || 0 })}
+                              valor={form.markup}
+                              onValor={(n) => updateForm({ markup: n ?? 0 })}
                             />
-                            <Input
+                            <CampoNumero
                               label="Preço de venda (R$)"
-                              type="number"
-                              step="0.01"
+                              casas={2} moeda
                               min={0}
-                              value={form.preco || ''}
-                              onChange={(e) => updateForm({ preco: Number(e.currentTarget.value) || 0 })}
+                              valor={form.preco}
+                              onValor={(n) => updateForm({ preco: n ?? 0 })}
                               hint="Calculado pelo markup ou edite manualmente"
                             />
                           </div>
@@ -1374,12 +1373,11 @@ export function ProdutoCadastro() {
                             </div>
                           </label>
                           <div className="form-produto-estoque-grid">
-                            <Input
+                            <CampoNumero
                               label="Estoque atual"
-                              type="number"
-                              step="0.01"
-                              value={form.estoque_atual ?? ''}
-                              onChange={(e) => updateForm({ estoque_atual: Number(e.currentTarget.value) || 0 })}
+                              casas={3} mostrarZero
+                              valor={form.estoque_atual}
+                              onValor={(n) => updateForm({ estoque_atual: n ?? 0 })}
                               disabled={form.controla_estoque !== 1 || variacaoSkus.length > 0}
                               hint={
                                 variacaoSkus.length > 0
@@ -1395,13 +1393,12 @@ export function ProdutoCadastro() {
                               value={form.unidade}
                               onChange={(e) => updateForm({ unidade: e.currentTarget.value })}
                             />
-                            <Input
+                            <CampoNumero
                               label="Estoque mínimo"
-                              type="number"
-                              step="0.01"
+                              casas={3}
                               min={0}
-                              value={form.estoque_minimo || ''}
-                              onChange={(e) => updateForm({ estoque_minimo: Number(e.currentTarget.value) || 0 })}
+                              valor={form.estoque_minimo}
+                              onValor={(n) => updateForm({ estoque_minimo: n ?? 0 })}
                               disabled={form.controla_estoque !== 1 || form.alerta_estoque_minimo !== 1}
                               hint={
                                 form.controla_estoque !== 1
@@ -1486,13 +1483,12 @@ export function ProdutoCadastro() {
                               </label>
                               {form.loja_online_destaque === 1 && (
                                 <div style={{ marginTop: 12, maxWidth: 200 }}>
-                                  <Input
+                                  <CampoNumero
                                     label="Ordem no carrossel"
-                                    type="number"
+                                    casas={0}
                                     min={0}
-                                    step={1}
-                                    value={form.loja_online_destaque_ordem || ''}
-                                    onChange={(e) => updateForm({ loja_online_destaque_ordem: Number(e.currentTarget.value) || 0 })}
+                                    valor={form.loja_online_destaque_ordem}
+                                    onValor={(n) => updateForm({ loja_online_destaque_ordem: n ?? 0 })}
                                     hint="Menor número aparece primeiro"
                                   />
                                 </div>
@@ -1571,7 +1567,7 @@ export function ProdutoCadastro() {
                                   label="Preço anterior (de/por)"
                                   inputMode="decimal"
                                   value={form.loja_online_preco_de}
-                                  onChange={(e) => updateForm({ loja_online_preco_de: e.currentTarget.value })}
+                                  onChange={(e) => updateForm({ loja_online_preco_de: limparNumero(e.currentTarget.value) })}
                                   placeholder="Ex.: 199,90"
                                   hint="Se maior que o preço de venda, aparece riscado e a tag Promoção."
                                 />
@@ -1582,7 +1578,7 @@ export function ProdutoCadastro() {
                                   label="Selo de preço (%)"
                                   inputMode="decimal"
                                   value={form.loja_online_selo_preco_pct}
-                                  onChange={(e) => updateForm({ loja_online_selo_preco_pct: e.currentTarget.value })}
+                                  onChange={(e) => updateForm({ loja_online_selo_preco_pct: limparNumero(e.currentTarget.value) })}
                                   placeholder="Ex.: 5"
                                   hint="Opcional. Vazio = percentual padrão da loja (PIX ou cashback)."
                                 />
@@ -1593,7 +1589,7 @@ export function ProdutoCadastro() {
                                   label="Comissão parceiro UGC (%)"
                                   inputMode="decimal"
                                   value={form.comissao_ugc_percentual}
-                                  onChange={(e) => updateForm({ comissao_ugc_percentual: e.currentTarget.value })}
+                                  onChange={(e) => updateForm({ comissao_ugc_percentual: limparNumero(e.currentTarget.value) })}
                                   placeholder="Ex.: 10"
                                   hint="Percentual sobre o item nas vendas via link de afiliado. Vazio = sem comissão."
                                 />
@@ -1633,7 +1629,7 @@ export function ProdutoCadastro() {
                                   label="Peso do pacote (kg)"
                                   inputMode="decimal"
                                   value={form.peso_kg}
-                                  onChange={(e) => updateForm({ peso_kg: e.currentTarget.value })}
+                                  onChange={(e) => updateForm({ peso_kg: limparNumero(e.currentTarget.value, 3) })}
                                   placeholder="Ex.: 0.3"
                                   hint="Peso com embalagem"
                                 />
@@ -1641,21 +1637,21 @@ export function ProdutoCadastro() {
                                   label="Altura (cm)"
                                   inputMode="decimal"
                                   value={form.altura_cm}
-                                  onChange={(e) => updateForm({ altura_cm: e.currentTarget.value })}
+                                  onChange={(e) => updateForm({ altura_cm: limparNumero(e.currentTarget.value) })}
                                   placeholder="Ex.: 5"
                                 />
                                 <Input
                                   label="Largura (cm)"
                                   inputMode="decimal"
                                   value={form.largura_cm}
-                                  onChange={(e) => updateForm({ largura_cm: e.currentTarget.value })}
+                                  onChange={(e) => updateForm({ largura_cm: limparNumero(e.currentTarget.value) })}
                                   placeholder="Ex.: 15"
                                 />
                                 <Input
                                   label="Comprimento (cm)"
                                   inputMode="decimal"
                                   value={form.comprimento_cm}
-                                  onChange={(e) => updateForm({ comprimento_cm: e.currentTarget.value })}
+                                  onChange={(e) => updateForm({ comprimento_cm: limparNumero(e.currentTarget.value) })}
                                   placeholder="Ex.: 20"
                                 />
                               </div>

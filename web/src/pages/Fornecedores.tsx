@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Layout } from '../components/Layout'
 import { useAuth } from '../hooks/useAuth'
+import { limparNumero } from '../lib/numero-br'
 import type { Fornecedor, FornecedorHistoricoItem } from '../vite-env'
 import { PageTitle, Button, Input, Select, Dialog, Alert, ConfirmDialog, useOperationToast } from '../components/ui'
 import {
@@ -1064,7 +1065,7 @@ export function Fornecedores() {
               <div className="form-grid form-grid-2">
                 <Input label="Prazo médio de pagamento (dias)" value={form.prazo_medio_pagamento} onChange={(e) => updateForm({ prazo_medio_pagamento: e.currentTarget.value })} />
                 <Input label="Condição de pagamento padrão" value={form.condicao_pagamento_padrao} onChange={(e) => updateForm({ condicao_pagamento_padrao: e.currentTarget.value })} />
-                <Input label="Limite de crédito (R$)" value={form.limite_credito} onChange={(e) => updateForm({ limite_credito: e.currentTarget.value })} />
+                <Input inputMode="decimal" label="Limite de crédito (R$)" value={form.limite_credito} onChange={(e) => updateForm({ limite_credito: limparNumero(e.currentTarget.value) })} />
                 <Input label="Vendedor / representante" value={form.vendedor_representante} onChange={(e) => updateForm({ vendedor_representante: e.currentTarget.value })} />
                 <Input label="Segmento" value={form.segmento_fornecedor} onChange={(e) => updateForm({ segmento_fornecedor: e.currentTarget.value })} />
                 <Input label="Origem do fornecedor" value={form.origem_fornecedor} onChange={(e) => updateForm({ origem_fornecedor: e.currentTarget.value })} />

@@ -87,9 +87,9 @@ export async function createContaReceberVenda(
 
 export async function cancelarContaReceberVenda(client: PoolClient, vendaId: string): Promise<void> {
   const res = await client.query(`SELECT id, status FROM contas_receber WHERE venda_id = $1`, [vendaId])
-  const row = res.rows[0] as { id: string; status: string } | undefined
-  if (!row) return
-  if (row.status === 'RECEBIDA') throw new Error('Não é possível cancelar: conta a receber já foi recebida.')
+  const rows = res.rows as { id: string; status: string }[]
+  if (rows.length === 0) return
+  if (rows.some((r) => r.status === 'RECEBIDA')) throw new Error('Não é possível cancelar: conta a receber já foi recebida.')
   await client.query(`UPDATE contas_receber SET status = 'CANCELADA' WHERE venda_id = $1`, [vendaId])
 }
 

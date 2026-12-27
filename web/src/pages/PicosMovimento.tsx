@@ -1,3 +1,4 @@
+import { lerNumero, limparNumero, textoNumero } from '../lib/numero-br'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, Calendar, Clock, DollarSign, Info, Receipt, RefreshCw, Target, TrendingUp } from 'lucide-react'
 import {
@@ -112,8 +113,8 @@ export function PicosMovimento() {
 
   const metaDiaria = useMemo(() => {
     if (metaTexto != null) {
-      const n = Number(metaTexto.replace(/\./g, '').replace(',', '.'))
-      return Number.isFinite(n) && n > 0 ? n : null
+      const n = lerNumero(metaTexto)
+      return n != null && n > 0 ? n : null
     }
     return metaEmpresa
   }, [metaTexto, metaEmpresa])
@@ -298,8 +299,8 @@ export function PicosMovimento() {
                       <input
                         inputMode="decimal"
                         placeholder={metaEmpresa ? String(metaEmpresa) : 'opcional'}
-                        value={metaTexto ?? (metaEmpresa ? String(metaEmpresa) : '')}
-                        onChange={(e) => editarMeta(e.target.value)}
+                        value={metaTexto ?? (metaEmpresa ? textoNumero(metaEmpresa, 2, false) : '')}
+                        onChange={(e) => editarMeta(limparNumero(e.target.value))}
                       />
                     </span>
                   </label>
