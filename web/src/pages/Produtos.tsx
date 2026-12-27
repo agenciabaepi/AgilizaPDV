@@ -6,6 +6,7 @@ import { Layout } from '../components/Layout'
 import { useAuth } from '../hooks/useAuth'
 import { lerNumero, limparNumero } from '../lib/numero-br'
 import { useEmpresaTheme } from '../hooks/useEmpresaTheme'
+import { parseModulos } from '../lib/modulos'
 import { isCapaPersonalizadaAtiva } from '../lib/modulos'
 import { useSyncDataRefresh } from '../hooks/useSyncDataRefresh'
 import type { Produto, ProdutoSaldo, CategoriaTreeNode, LabelTemplate, PrinterInfo, PrinterStatus, Marca } from '../vite-env'
@@ -20,7 +21,7 @@ import {
   ConfirmDialog,
   useOperationToast,
 } from '../components/ui'
-import { Plus, Pencil, Tag, Package, CheckCircle, XCircle, AlertTriangle, Store, Trash2, CopyPlus, ChevronRight, ChevronDown, ArrowUpDown, Eye } from 'lucide-react'
+import { Plus, Pencil, Tag, Package, CheckCircle, XCircle, AlertTriangle, Store, Trash2, CopyPlus, ChevronRight, ChevronDown, ArrowUpDown, Eye, FileUp } from 'lucide-react'
 import {
   parseLojaOnlineMidiasExtras,
   serializeLojaOnlineMidiasExtras,
@@ -101,6 +102,8 @@ export function Produtos() {
   const { session } = useAuth()
   const { config: empresaConfig } = useEmpresaTheme()
   const empresaId = session?.empresa_id ?? ''
+  const modulosJson = (session && 'modulos_json' in session ? session.modulos_json : null) || empresaConfig?.modulos_json
+  const podeEstoque = parseModulos(modulosJson).estoque
   const capaPersonalizadaAtiva = isCapaPersonalizadaAtiva(empresaId, empresaConfig?.modulos_json ?? null)
   const syncRefreshKey = useSyncDataRefresh()
   const op = useOperationToast()
@@ -702,6 +705,11 @@ export function Produtos() {
         <Button leftIcon={<Plus size={18} />} onClick={openNew}>
           Novo produto
         </Button>
+        {podeEstoque && (
+          <Button variant="secondary" leftIcon={<FileUp size={18} />} onClick={() => navigate('/estoque/importar-nota')}>
+            Importar nota (XML)
+          </Button>
+        )}
         {selectedIds.size > 0 && (
           <Button
             variant="secondary"
