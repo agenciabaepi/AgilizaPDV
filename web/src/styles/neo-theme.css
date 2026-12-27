@@ -2420,6 +2420,12 @@ body {
     padding: 0;
   }
 
+  /* Quem rola é o .app-main (regra no fim deste arquivo): o conteúdo cresce em vez de encolher. */
+  .app-main--pdv .page-content,
+  .app-main--pdv .page-content > .pdv-pro {
+    flex: 1 0 auto;
+  }
+
   .app-main--pdv .page-content {
     overflow: visible;
     padding: 0;
@@ -3099,3 +3105,25 @@ body {
 }
 
 .receber-titulo--total strong { font-size: 18px; }
+
+/* No PDV o documento fica travado (html:has(.app-main--pdv) em index.css), então quem rola é a área do PDV.
+ * Ela precisa ter a altura que sobra da tela: com o "flex: 1 0 auto" geral de .app-main ela crescia além do
+ * visível e o resto ficava cortado, sem como arrastar. */
+.app-layout-sidebar .app-main.app-main--pdv {
+  flex: 1 1 0%;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Celular deitado: não cabe o PDV inteiro; mantém uma altura usável e rola. */
+@media (min-width: 768px) and (max-height: 600px) {
+  .app-main--pdv .page-content { flex: 1 0 620px; }
+}
+
+/* Só o meio do pagamento rola; total e botões nunca encolhem. */
+.pdv-pro .pdv-pagto-topo,
+.pdv-pro .pdv-pagto-totais,
+.pdv-pro .pdv-pagto-rodape { flex-shrink: 0; }
