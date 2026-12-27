@@ -103,12 +103,20 @@ function prazoBlocos(d: VendaDetalhes): BlocoImpressao[] {
   const doc = fmtCpfCnpj(d.cliente_documento_cupom)
   if (nome) out.push(texto(`Cliente: ${nome}`))
   if (doc) out.push(texto(`CPF/CNPJ: ${doc}`))
-  if (d.venda.data_vencimento) {
+  const parcelas = d.parcelas ?? []
+  if (parcelas.length > 1) {
+    parcelas.forEach((p, i) => {
+      const dv = new Date(`${p.vencimento}T12:00:00`).toLocaleDateString('pt-BR')
+      out.push({ t: 'linha', esq: `Parcela ${i + 1}/${parcelas.length} - ${dv}`, dir: `R$ ${moeda(p.valor)}` })
+    })
+  } else if (d.venda.data_vencimento) {
     const dv = new Date(`${String(d.venda.data_vencimento).slice(0, 10)}T12:00:00`).toLocaleDateString('pt-BR')
     out.push(texto(`Vencimento: ${dv}`, true))
   }
   out.push(
-    texto('Declaro estar ciente das condições da compra a prazo e responsabilizo-me pelo pagamento na data acima.'),
+    texto(
+      `Declaro estar ciente das condições da compra a prazo e responsabilizo-me pelo pagamento ${parcelas.length > 1 ? 'nas datas' : 'na data'} acima.`
+    ),
     { t: 'pular', n: 3 },
     { t: 'divisor', c: '_' },
     centro('Assinatura do cliente / responsável')
@@ -244,6 +252,9 @@ export function reciboRecebimentoBlocos(d: ReciboRecebimentoCupomData): Document
   if (d.cliente_doc) b.push(texto(`CPF/CNPJ: ${d.cliente_doc}`))
   b.push(
     texto(`Venda origem: #${d.venda_numero}`),
+    ...(d.parcela ? [texto(`Parcela: ${d.parcela}`)] : []),
+    ...(d.valor_juros ? [linha('Juros do atraso', `R$ ${moeda(d.valor_juros)}`)] : []),
+    ...(d.valor_excedente ? [linha('Abatido na próxima', `R$ ${moeda(d.valor_excedente)}`)] : []),
     linha('Valor recebido', `R$ ${moeda(d.valor)}`, true),
     texto(`Forma: ${labelFormaPagamento(d.forma_recebimento)}`),
     divisor(),

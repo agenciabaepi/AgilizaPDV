@@ -6,7 +6,8 @@
 -- Mesmas regras do caminho antigo (web/src/lib/web-electron-api.ts → webFinalizarVenda):
 -- caixa aberto mais recente; número = maior número da empresa + 1; baixa de estoque só para produto com
 -- controla_estoque = 1, com o custo do produto; estoque_atual recalculado pela soma dos movimentos
--- (ENTRADA/DEVOLUCAO/AJUSTE somam, SAIDA subtrai); conta a receber quando a venda é a prazo.
+-- (ENTRADA/DEVOLUCAO/AJUSTE somam, SAIDA subtrai); uma conta a receber por parcela quando a venda é a prazo
+-- (as colunas de parcela vêm de web/sql/supabase-venda-prazo-parcelas.sql, que precisa rodar antes).
 -- As validações (pagamentos = total, regras de venda a prazo) continuam no PDV, como antes.
 --
 -- SECURITY INVOKER: respeita as mesmas permissões (RLS) de quem chama. Pode rodar mais de uma vez.
@@ -27,6 +28,8 @@ declare
   v_pag jsonb;
   v_prod record;
   v_venda jsonb;
+  v_parcelas jsonb;
+  v_soma numeric;
 begin
   if v_empresa is null or v_usuario is null then
     raise exception 'Empresa e vendedor são obrigatórios.';
@@ -102,11 +105,21 @@ begin
   end loop;
 
   if coalesce((p ->> 'venda_a_prazo')::integer, 0) = 1 and nullif(p ->> 'cliente_id', '') is not null then
-    insert into contas_receber (id, empresa_id, venda_id, cliente_id, valor, vencimento, status)
-    values (
-      gen_random_uuid()::text, v_empresa, v_venda_id, p ->> 'cliente_id', (p ->> 'total')::numeric,
-      nullif(p ->> 'data_vencimento', '')::date, 'PENDENTE'
-    );
+    -- Sem a lista de parcelas (aba aberta com a versão antiga do site) continua gerando uma conta só.
+    v_parcelas := p -> 'parcelas';
+    if v_parcelas is null or jsonb_typeof(v_parcelas) <> 'array' or jsonb_array_length(v_parcelas) = 0 then
+      v_parcelas := jsonb_build_array(jsonb_build_object('valor', p -> 'total', 'vencimento', p ->> 'data_vencimento'));
+    end if;
+    select sum((x ->> 'valor')::numeric) into v_soma from jsonb_array_elements(v_parcelas) x;
+    if abs(v_soma - (p ->> 'total')::numeric) > 0.01 then
+      raise exception 'A soma das parcelas não fecha com o total da venda.';
+    end if;
+    insert into contas_receber (
+      id, empresa_id, venda_id, cliente_id, valor, valor_original, vencimento, status, parcela_numero, parcelas_total
+    )
+    select gen_random_uuid()::text, v_empresa, v_venda_id, p ->> 'cliente_id', (x ->> 'valor')::numeric,
+      (x ->> 'valor')::numeric, (x ->> 'vencimento')::date, 'PENDENTE', n, jsonb_array_length(v_parcelas)
+    from jsonb_array_elements(v_parcelas) with ordinality as t(x, n);
   end if;
 
   select to_jsonb(v) into v_venda from vendas v where v.id = v_venda_id;

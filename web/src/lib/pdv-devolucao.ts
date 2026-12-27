@@ -231,6 +231,18 @@ export async function loadDevolucaoPreview(vendaId: string): Promise<DevolucaoPr
   }
 }
 
+/** Venda cancelada não pode continuar cobrando o cliente: cancela as parcelas ainda em aberto. */
+export async function cancelarParcelasDaVenda(vendaId: string): Promise<void> {
+  const { error } = await supabase
+    .from('contas_receber')
+    .update({ status: 'CANCELADA' })
+    .eq('venda_id', vendaId)
+    .eq('status', 'PENDENTE')
+  if (error) {
+    throw new Error(`Venda cancelada, mas as parcelas continuam em aberto em Contas a receber: ${error.message}`)
+  }
+}
+
 export async function devolverVenda(input: DevolverVendaInput): Promise<DevolverVendaResult> {
   if (!input.itens.length) throw new Error('Selecione ao menos um item para devolver.')
 
@@ -374,6 +386,7 @@ export async function devolverVenda(input: DevolverVendaInput): Promise<Devolver
       )
     }
     vendaCancelada = true
+    await cancelarParcelasDaVenda(input.venda_id)
   }
 
   return {

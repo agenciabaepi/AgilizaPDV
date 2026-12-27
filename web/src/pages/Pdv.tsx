@@ -25,6 +25,9 @@ import {
   RotateCcw,
 } from 'lucide-react'
 import { lerNumero, limparNumero, selecionarAoFocar, textoNumero } from '../lib/numero-br'
+import { PdvClienteRapido } from '../components/PdvClienteRapido'
+import { PdvParcelasDialog, type Parcelamento } from '../components/PdvParcelasDialog'
+import { gerarParcelas, VENDA_PRAZO_PADRAO, type VendaPrazoConfig } from '../lib/parcelas'
 import { PdvDevolucaoDialog } from '../components/PdvDevolucaoDialog'
 import { PdvResumoDia } from '../components/PdvResumoDia'
 
@@ -45,13 +48,6 @@ type CartItem = {
 type PaymentRow = {
   forma: 'DINHEIRO' | 'PIX' | 'DEBITO' | 'CREDITO' | 'OUTROS' | 'CASHBACK' | 'A_PRAZO'
   valor: number
-}
-
-function addDaysLocal(days: number): string {
-  const d = new Date()
-  d.setHours(0, 0, 0, 0)
-  d.setDate(d.getDate() + days)
-  return d.toISOString().slice(0, 10)
 }
 
 function getHojeRange(): { dataInicio: string; dataFim: string } {
@@ -344,9 +340,10 @@ export function Pdv() {
   const [valorAberturaPdv, setValorAberturaPdv] = useState<string>('')
   const [abrindoCaixaPdv, setAbrindoCaixaPdv] = useState(false)
   const [confirmarAberturaCaixa, setConfirmarAberturaCaixa] = useState(false)
-  const [prazoTipo, setPrazoTipo] = useState<'d15' | 'd30' | 'custom'>('d15')
-  const [dataVencimentoCustom, setDataVencimentoCustom] = useState(() => addDaysLocal(15))
-  const [configPrazoAberto, setConfigPrazoAberto] = useState(false)
+  const [prazoConfig, setPrazoConfig] = useState<VendaPrazoConfig>({ ...VENDA_PRAZO_PADRAO, max_parcelas: 1 })
+  const [parcelamento, setParcelamento] = useState<Parcelamento | null>(null)
+  const [parcelasAberto, setParcelasAberto] = useState(false)
+  const [clienteRapidoAberto, setClienteRapidoAberto] = useState(false)
   const [cashbackSaldo, setCashbackSaldo] = useState<{
     saldo_disponivel: number
     prestes_expirar: number
@@ -370,6 +367,8 @@ export function Pdv() {
     confirmarAberturaCaixa ||
     previewFechamentoAberto ||
     !!itemEdit ||
+    parcelasAberto ||
+    clienteRapidoAberto ||
     vendaDetalheId !== null
   overlayBloqueiaLeitorRef.current = overlayBloqueiaLeitor
 
@@ -1050,6 +1049,7 @@ export function Pdv() {
     setTrocoVenda(0)
     setValorPag('')
     setObservacaoVenda('')
+    setParcelamento(null)
     setClienteId('')
     setClienteSearch('')
     setCpfBusca('')
@@ -1119,10 +1119,37 @@ export function Pdv() {
     }
   }, [caixaAberto, vendedorId])
 
-  const dataVencimentoCalculada = (): string => {
-    if (prazoTipo === 'd15') return addDaysLocal(15)
-    if (prazoTipo === 'd30') return addDaysLocal(30)
-    return dataVencimentoCustom
+  // Desconto dado depois de lançar "A prazo": o lançamento acompanha o total novo.
+  useEffect(() => {
+    if (!vendaTemPrazo) return
+    setPayments((prev) =>
+      prev.length === 1 && Math.abs(prev[0].valor - total) > 0.004 ? [{ ...prev[0], valor: total }] : prev
+    )
+  }, [vendaTemPrazo, total])
+
+  /** Refeitas a cada mudança no total: um desconto dado depois já entra nas parcelas. */
+  const parcelasVenda = parcelamento ? gerarParcelas(total, parcelamento.quantidade, parcelamento.primeira) : []
+
+  /** "A prazo" abre as parcelas antes de lançar. */
+  const abrirParcelas = () => {
+    setErro('')
+    if (!clienteId) {
+      setErro('Escolha ou cadastre o cliente para vender a prazo.')
+      clienteSearchRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      clienteSearchRef.current?.focus({ preventScroll: true })
+      return
+    }
+    if (payments.some((p) => p.forma !== 'A_PRAZO')) {
+      setErro('Remova os lançamentos ativos para usar apenas «A prazo» pelo valor total.')
+      return
+    }
+    if (total <= 0) return
+    // Relê as regras: podem ter mudado em Contas a receber com o PDV aberto.
+    void window.electronAPI?.contasReceber
+      ?.getVendaPrazoConfig(empresaId)
+      .then((c) => setPrazoConfig(c as VendaPrazoConfig))
+      .catch(() => {})
+      .finally(() => setParcelasAberto(true))
   }
 
   const addPayment = (forma?: PaymentRow['forma'], valorOverride?: number) => {
@@ -1222,7 +1249,7 @@ export function Pdv() {
     setFormaPag(forma)
     if (vendaQuitada) return
     if (forma === 'A_PRAZO') {
-      addPayment('A_PRAZO')
+      abrirParcelas()
       return
     }
     const restante = Math.max(0, valorRestante)
@@ -1328,7 +1355,8 @@ export function Pdv() {
         pagamentos: pagamentosFinalizados.map((p) => ({ forma: p.forma, valor: p.valor })),
         desconto_total: descontoTotal - acrescimoTotal,
         troco: temPrazo ? 0 : trocoVenda,
-        data_vencimento: temPrazo ? dataVencimentoCalculada() : undefined,
+        data_vencimento: temPrazo ? parcelasVenda[0]?.vencimento : undefined,
+        parcelas: temPrazo ? parcelasVenda : undefined,
       })
       op.saved(`Venda #${venda.numero} registrada com sucesso.`)
       setUltimaVendaId(venda.id)
@@ -1339,6 +1367,9 @@ export function Pdv() {
       setPayments([])
       setTrocoVenda(0)
       setObservacaoVenda('')
+      setParcelamento(null)
+      // Sem isto, a próxima venda saía no nome do cliente anterior com a busca vazia.
+      setClienteId('')
       setClienteSearch('')
       setCpfBusca('')
       setCpfNaoEncontrado(false)
@@ -1360,6 +1391,11 @@ export function Pdv() {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      // Com uma janela por cima, os atalhos do pagamento (1 a 5, F2, F3, Esc) ficam com ela.
+      if (parcelasAberto || clienteRapidoAberto) {
+        if (/^F\d+$/.test(e.key)) e.preventDefault()
+        return
+      }
       const el = document.activeElement
       const isInput = el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || (el as HTMLElement).getAttribute('contenteditable') === 'true')
       if (vendedorModalAberto && /^[1-9]$/.test(e.key) && !isInput) {
@@ -1518,6 +1554,8 @@ export function Pdv() {
     itemMenuAbertoId,
     itemEdit,
     search,
+    parcelasAberto,
+    clienteRapidoAberto,
   ])
 
   const handleSangria = async () => {
@@ -2464,7 +2502,8 @@ export function Pdv() {
                               onFocus={selecionarAoFocar}
                               onChange={(e) => setValorPag(limparNumero(e.target.value))}
                               onKeyDown={(e) => {
-                                if (e.key === 'Enter' && podeLancarPagamento) addPayment(formaPag)
+                                if (e.key === 'Enter' && formaPag === 'A_PRAZO') abrirParcelas()
+                                else if (e.key === 'Enter' && podeLancarPagamento) addPayment(formaPag)
                               }}
                             />
                           </div>
@@ -2531,6 +2570,19 @@ export function Pdv() {
                               )
                             })}
                           </ul>
+                        )}
+                        {vendaTemPrazo && parcelasVenda.length > 0 && (
+                          <div className="pdv-pagto-parcelas">
+                            <span>
+                              {parcelasVenda.length > 1
+                                ? `${parcelasVenda.length}x de ${formatMoney(parcelasVenda[0].valor)} · primeira em `
+                                : 'Vence em '}
+                              {new Date(`${parcelasVenda[0].vencimento}T12:00:00`).toLocaleDateString('pt-BR')}
+                            </span>
+                            <button type="button" className="pdv-link" onClick={abrirParcelas}>
+                              Alterar
+                            </button>
+                          </div>
                         )}
                         {trocoVenda > 0 && (
                           <div className="pdv-pagto-troco">
@@ -2606,9 +2658,21 @@ export function Pdv() {
                         {!clienteId &&
                           (cpfNaoEncontrado || (clienteSearch.trim() && clientesFiltrados.length === 0)) && (
                             <p className="pdv-cliente-nao-encontrado" role="status">
-                              Nenhum cliente encontrado. Confira o cadastro na tela Clientes.
+                              Nenhum cliente encontrado.
                             </p>
                           )}
+                        {!clienteId && (
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            size="sm"
+                            className="pdv-cliente-novo"
+                            leftIcon={<Plus size={16} />}
+                            onClick={() => setClienteRapidoAberto(true)}
+                          >
+                            Cadastrar novo cliente
+                          </Button>
+                        )}
 
                         {mostrarEndereco && enderecoCliente && (
                           <div className="pdv-tag-chip">
@@ -3382,6 +3446,41 @@ export function Pdv() {
           )}
         </div>
       </Dialog>
+
+      <PdvClienteRapido
+        open={clienteRapidoAberto}
+        onClose={() => setClienteRapidoAberto(false)}
+        empresaId={empresaId}
+        clientes={clientes}
+        nomeInicial={clienteSearch}
+        documentoInicial={cpfBusca}
+        onCriado={(c) => {
+          setClientes((prev) => [...prev, c].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')))
+          selecionarCliente(c)
+          setErro('')
+          setClienteRapidoAberto(false)
+          op.created(`${c.nome} cadastrado e selecionado na venda.`)
+        }}
+        onUsarExistente={(c) => {
+          selecionarCliente(c)
+          setErro('')
+          setClienteRapidoAberto(false)
+        }}
+      />
+
+      <PdvParcelasDialog
+        open={parcelasAberto}
+        onClose={() => setParcelasAberto(false)}
+        total={total}
+        clienteNome={clienteSelecionado?.nome ?? ''}
+        config={prazoConfig}
+        atual={vendaTemPrazo ? parcelamento : null}
+        onConfirmar={(p) => {
+          setParcelamento(p)
+          setParcelasAberto(false)
+          if (!vendaTemPrazo) addPayment('A_PRAZO')
+        }}
+      />
 
       <PdvDevolucaoDialog
         open={devolucaoModalAberto}

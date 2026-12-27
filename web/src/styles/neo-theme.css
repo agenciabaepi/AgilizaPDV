@@ -2969,3 +2969,133 @@ body {
   .pdv-pro .pdv-cupom-table th:nth-child(5),
   .pdv-pro .pdv-cupom-table tbody tr:not(:has(td[colspan])) td:nth-child(5) { display: none; }
 }
+
+/* Janelas curtas do PDV: novo cliente e parcelas da venda a prazo */
+.pdv-form-rapido {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.pdv-link {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--color-primary);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.pdv-cliente-novo { align-self: flex-start; }
+
+.pdv-opcoes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.pdv-opcoes--duas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+.pdv-opcao {
+  min-height: 44px;
+  padding: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.pdv-opcao--ativa {
+  border-color: var(--color-primary);
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.pdv-opcoes .input-wrap { margin: 0; }
+.pdv-opcoes .pdv-opcao-campo { height: 44px; text-align: center; }
+
+.pdv-parcelas-resumo,
+.pdv-pagto-parcelas {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+}
+
+.pdv-parcelas-resumo strong { font-size: 20px; white-space: nowrap; }
+.pdv-pagto-parcelas { font-size: 14px; }
+
+.pdv-parcelas-lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+}
+
+.pdv-parcelas-lista li {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 12px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pdv-parcelas-lista li + li { border-top: 1px solid var(--color-border); }
+
+/* Contas a receber: regras e recebimento */
+.financeiro-regras-campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  align-items: end;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.financeiro-item-valor {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.receber-titulos {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+}
+
+.receber-titulo {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.receber-titulo small {
+  display: block;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
+.receber-titulo small.financeiro-vencido { color: var(--color-danger); }
+.receber-titulo-valor { text-align: right; white-space: nowrap; }
+
+.receber-titulo--total {
+  align-items: baseline;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-border);
+}
+
+.receber-titulo--total strong { font-size: 18px; }

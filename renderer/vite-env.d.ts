@@ -456,6 +456,7 @@ export type VendaDetalhes = {
   itens: VendaItemDetalhe[]
   pagamentos: VendaPagamentoDetalhe[]
   cashback_cupom: CashbackCupomExtras | null
+  parcelas?: { valor: number; vencimento: string }[]
   cliente_nome_cupom?: string | null
   cliente_documento_cupom?: string | null
   cupom_empresa?: {
@@ -557,6 +558,8 @@ export type FinalizarVendaInput = {
   desconto_total?: number
   troco?: number
   data_vencimento?: string
+  /** Venda a prazo: uma conta a receber por parcela (só no site). */
+  parcelas?: { valor: number; vencimento: string }[]
 }
 
 export type DevolucaoItemPreview = {
@@ -863,6 +866,9 @@ declare global {
           caixa_id: string
           usuario_id: string
           forma: string
+          valor_recebido?: number
+          cobrar_juros?: boolean
+          somar_atrasadas?: boolean
         }) => Promise<unknown>
         listHistoricoPrazo: (empresaId: string, clienteId: string) => Promise<unknown[]>
         getTotalAbertoCliente: (empresaId: string, clienteId: string) => Promise<number>

@@ -170,12 +170,17 @@ export function cupomToHtml(d: VendaDetalhes, empresaInfo?: CupomEmpresaInfo | n
     lines.push('<div class="cupom-section-label">VENDA A PRAZO</div>')
     if (clienteNome) lines.push(`<div class="cupom-meta">Cliente: <strong>${escapeHtml(clienteNome)}</strong></div>`)
     if (clienteDoc) lines.push(`<div class="cupom-meta">CPF/CNPJ: ${escapeHtml(clienteDoc)}</div>`)
-    if (v.data_vencimento) {
+    if ((d.parcelas?.length ?? 0) > 1) {
+      d.parcelas!.forEach((p, i) => {
+        const dv = new Date(`${p.vencimento}T12:00:00`).toLocaleDateString('pt-BR')
+        lines.push(row(`Parcela ${i + 1}/${d.parcelas!.length} - ${dv}`, `R$ ${fmtMoeda(p.valor)}`))
+      })
+    } else if (v.data_vencimento) {
       const dv = new Date(`${String(v.data_vencimento).slice(0, 10)}T12:00:00`).toLocaleDateString('pt-BR')
       lines.push(`<div class="cupom-meta">Vencimento: <strong>${escapeHtml(dv)}</strong></div>`)
     }
     lines.push(
-      '<div class="cupom-legal">Declaro estar ciente das condições da compra a prazo e responsabilizo-me pelo pagamento na data acima.</div>'
+      `<div class="cupom-legal">Declaro estar ciente das condições da compra a prazo e responsabilizo-me pelo pagamento ${(d.parcelas?.length ?? 0) > 1 ? 'nas datas' : 'na data'} acima.</div>`
     )
     lines.push('<div class="cupom-assinatura"></div>')
     lines.push('<div class="cupom-assinatura-label">Assinatura do cliente / responsável</div>')
@@ -277,6 +282,10 @@ export type ReciboRecebimentoCupomData = {
   forma_recebimento: string
   recebido_em: string
   conta_id: string
+  /** "2/3" quando a compra foi parcelada. */
+  parcela?: string | null
+  valor_juros?: number
+  valor_excedente?: number
 }
 
 /** Cupom não fiscal — comprovante de recebimento de título (contas a receber). */
@@ -301,6 +310,10 @@ export function reciboRecebimentoToHtml(d: ReciboRecebimentoCupomData): string {
     lines.push(`<div style="margin-bottom: 6px;"><strong>CPF/CNPJ:</strong> ${escapeHtml(d.cliente_doc)}</div>`)
   }
   lines.push(`<div style="margin-bottom: 6px;"><strong>Venda origem:</strong> #${d.venda_numero}</div>`)
+  if (d.parcela) lines.push(`<div style="margin-bottom: 6px;"><strong>Parcela:</strong> ${escapeHtml(d.parcela)}</div>`)
+  if (d.valor_juros) lines.push(`<div style="margin-bottom: 6px;"><strong>Juros do atraso:</strong> R$ ${d.valor_juros.toFixed(2)}</div>`)
+  if (d.valor_excedente)
+    lines.push(`<div style="margin-bottom: 6px;"><strong>Abatido na próxima:</strong> R$ ${d.valor_excedente.toFixed(2)}</div>`)
   lines.push(`<div style="margin-bottom: 6px;"><strong>Valor recebido:</strong> R$ ${d.valor.toFixed(2)}</div>`)
   lines.push(`<div style="margin-bottom: 6px;"><strong>Forma:</strong> ${escapeHtml(formaLabel)}</div>`)
   lines.push('</div>')

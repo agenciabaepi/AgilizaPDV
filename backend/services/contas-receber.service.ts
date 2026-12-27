@@ -193,14 +193,17 @@ export function receberContaReceber(data: ReceberContaInput): ContaReceber {
 export function cancelarContaReceberVenda(vendaId: string): void {
   const db = getDb()
   if (!db) return
-  const row = db.prepare('SELECT id, status FROM contas_receber WHERE venda_id = ?').get(vendaId) as
-    | { id: string; status: string }
-    | undefined
-  if (!row) return
-  if (row.status === 'RECEBIDA') throw new Error('Não é possível cancelar: conta a receber já foi recebida.')
+  const rows = db.prepare('SELECT id, status FROM contas_receber WHERE venda_id = ?').all(vendaId) as {
+    id: string
+    status: string
+  }[]
+  if (rows.length === 0) return
+  if (rows.some((r) => r.status === 'RECEBIDA')) throw new Error('Não é possível cancelar: conta a receber já foi recebida.')
   db.prepare(`UPDATE contas_receber SET status = 'CANCELADA' WHERE venda_id = ?`).run(vendaId)
   updateSyncClock()
-  addToOutbox('contas_receber', row.id, 'UPDATE', { id: row.id, venda_id: vendaId, status: 'CANCELADA' })
+  for (const row of rows) {
+    addToOutbox('contas_receber', row.id, 'UPDATE', { id: row.id, venda_id: vendaId, status: 'CANCELADA' })
+  }
 }
 
 export type ListContasReceberOptions = {

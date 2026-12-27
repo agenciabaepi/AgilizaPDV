@@ -90,6 +90,8 @@ export function Clientes() {
     created_at: string
     conta_status: string
     valor_conta: number
+    parcelas_total?: number
+    parcelas_pagas?: number
   }
   const [historicoPrazo, setHistoricoPrazo] = useState<HistoricoPrazoRow[]>([])
   const [historicoPrazoLoading, setHistoricoPrazoLoading] = useState(false)
@@ -552,7 +554,7 @@ export function Clientes() {
                                   : '—'}
                               </td>
                               <td>{h.valor_conta.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</td>
-                              <td>{h.conta_status === 'PENDENTE' ? 'Em aberto' : h.conta_status === 'RECEBIDA' ? 'Recebida' : h.conta_status}</td>
+                              <td>{h.conta_status === 'PENDENTE' ? ((h.parcelas_total ?? 1) > 1 ? `Em aberto (${h.parcelas_pagas ?? 0}/${h.parcelas_total} pagas)` : 'Em aberto') : h.conta_status === 'RECEBIDA' ? 'Recebida' : h.conta_status}</td>
                             </tr>
                           ))}
                         </tbody>
