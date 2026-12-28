@@ -7,7 +7,7 @@ import {
 } from '../src/lib/loja-online-marcas.ts'
 
 const p = (id: string, nome: string) => ({ marca_id: id, marcas: { nome } })
-const daLoja = marcasDosProdutos([p('s', 'SONY'), p('l', 'LG'), p('l', 'LG'), p('x', 'LELONG'), { marca_id: null }])
+const daLoja = marcasDosProdutos([p('s', 'SONY'), p('l', 'LG'), p('l', 'LG'), p('x', 'MARCA SEM LOGO'), { marca_id: null }])
 const nomes = (json: string) => lojaOnlineMarcasVisiveis(parseLojaOnlineMarcasConfig(json), daLoja).map((m) => m.nome)
 
 test('nome do cadastro casa sem acento, hífen ou maiúscula, e só nome igual', () => {
