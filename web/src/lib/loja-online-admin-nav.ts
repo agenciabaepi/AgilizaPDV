@@ -233,7 +233,7 @@ export const LOJA_ONLINE_ADMIN_NAV_GROUPS: LojaOnlineAdminNavGroup[] = [
         icon: icon(createElement(BadgeCheck, { size: 18 })),
         intro: {
           title: 'Marcas que trabalhamos',
-          description: 'Carrossel com os logos das marcas na home da loja. Ative, escolha as marcas e envie os logos.',
+          description: 'Carrossel com os logos das marcas na home da loja. Os conhecidos entram sozinhos; você troca, remove e ordena.',
         },
       },
       {
