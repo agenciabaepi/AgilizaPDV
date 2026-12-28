@@ -15,6 +15,8 @@ const LOGOS: Record<string, string> = {
   boticario: 'oboticario.png',
   carrier: 'carrier.svg',
   elgin: 'elgin.svg',
+  exbom: 'exbom.png',
+  fancy: 'fancy.png',
   grasep: 'grasep.png',
   hmaston: 'hmaston.webp',
   hmastom: 'hmaston.webp',
@@ -22,6 +24,7 @@ const LOGOS: Record<string, string> = {
   kaidi: 'kaidi.svg',
   kapbom: 'kapbom.svg',
   knup: 'knup.png',
+  lelong: 'lelong.png',
   lg: 'lg.svg',
   mercusys: 'mercusys.png',
   oboticario: 'oboticario.png',
@@ -31,6 +34,7 @@ const LOGOS: Record<string, string> = {
   samsung: 'samsung.svg',
   sandisk: 'sandisk.svg',
   sony: 'sony.svg',
+  tomate: 'tomate.png',
   wiwu: 'wiwu.png',
 }
 
