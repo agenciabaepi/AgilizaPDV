@@ -135,15 +135,17 @@ import {
 import { LojaOnlineMenuEditor } from '../components/loja-online/LojaOnlineMenuEditor'
 import {
   LOJA_ONLINE_MARCAS_PADRAO,
+  marcasDosProdutos,
   parseLojaOnlineMarcasConfig,
   serializeLojaOnlineMarcasConfig,
+  type LojaOnlineMarcaDaLoja,
   type LojaOnlineMarcasConfig,
 } from '../lib/loja-online-marcas'
 import {
   LojaOnlineMarcasEditor,
   type MarcasEditorMarca,
 } from '../components/loja-online/LojaOnlineMarcasEditor'
-import { fetchLojaOnlineCategorias, fetchLojaOnlineProdutoCategoriaIds } from '../lib/loja-online-api'
+import { fetchLojaOnlineCategorias, fetchLojaOnlineProdutos, fetchLojaOnlineProdutoCategoriaIds } from '../lib/loja-online-api'
 import { buildLojaOnlineMenuCategorias } from '../lib/loja-online-categorias'
 import { subirBase64EmTexto } from '../lib/produto-midias-storage'
 import { statusSegredosLoja } from '../lib/segredos-loja-api'
@@ -287,6 +289,7 @@ export function LojaOnlineConfig() {
   const [menuConfig, setMenuConfig] = useState<LojaOnlineMenuConfig>(LOJA_ONLINE_MENU_PADRAO)
   const [marcasConfig, setMarcasConfig] = useState<LojaOnlineMarcasConfig>(LOJA_ONLINE_MARCAS_PADRAO)
   const [marcasCadastro, setMarcasCadastro] = useState<MarcasEditorMarca[]>([])
+  const [marcasDaLoja, setMarcasDaLoja] = useState<LojaOnlineMarcaDaLoja[]>([])
   const [marcasCarregando, setMarcasCarregando] = useState(false)
   /** Grupos que o menu automático mostra hoje (ponto de partida do modo personalizado). */
   const [menuAutomaticoIds, setMenuAutomaticoIds] = useState<string[] | null>(null)
@@ -516,13 +519,14 @@ export function LojaOnlineConfig() {
     if (!api?.list) return
     let cancelled = false
     setMarcasCarregando(true)
-    api
-      .list(empresaId)
-      .then((list) => {
-        if (!cancelled) setMarcasCadastro(list ?? [])
-      })
-      .catch(() => {
-        if (!cancelled) setMarcasCadastro([])
+    Promise.all([
+      api.list(empresaId).catch(() => []),
+      fetchLojaOnlineProdutos(empresaId, ocultarSemEstoque).catch(() => []),
+    ])
+      .then(([list, produtos]) => {
+        if (cancelled) return
+        setMarcasCadastro(list ?? [])
+        setMarcasDaLoja(marcasDosProdutos(produtos))
       })
       .finally(() => {
         if (!cancelled) setMarcasCarregando(false)
@@ -530,7 +534,7 @@ export function LojaOnlineConfig() {
     return () => {
       cancelled = true
     }
-  }, [section, empresaId])
+  }, [section, empresaId, ocultarSemEstoque])
 
   useEffect(() => {
     if ((section !== 'catalogo' && section !== 'menu') || !empresaId) return
@@ -1671,13 +1675,14 @@ export function LojaOnlineConfig() {
                 <CardBody className="loja-online-card-body">
                   <p className="loja-online-hint">
                     Aparece na home da loja, abaixo dos produtos, com os logos passando automaticamente. Ao
-                    clicar num logo, o cliente vê os produtos daquela marca. As marcas vêm de{' '}
-                    <strong>Cadastro → Marcas</strong>. Prefira logos em PNG com fundo transparente.
+                    clicar num logo, o cliente vê os produtos daquela marca. O sistema já traz o logo das marcas mais
+                    conhecidas; você pode trocar ou remover qualquer uma. Prefira logos em PNG com fundo transparente.
                   </p>
                   <LojaOnlineMarcasEditor
                     value={marcasConfig}
                     onChange={setMarcasConfig}
                     marcas={marcasCadastro}
+                    daLoja={marcasDaLoja}
                     carregando={marcasCarregando}
                   />
                 </CardBody>

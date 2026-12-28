@@ -1,10 +1,13 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { useLojaOnlineStore } from '../../hooks/useLojaOnlineStore'
+import { fetchLojaOnlineProdutos } from '../../lib/loja-online-api'
 import {
   LOJA_ONLINE_MARCAS_TITULO_PADRAO,
   lojaOnlineMarcasVisiveis,
+  marcasDosProdutos,
   parseLojaOnlineMarcasConfig,
+  type LojaOnlineMarcaDaLoja,
 } from '../../lib/loja-online-marcas'
 
 function isStoreHome(pathname: string, search: string, categoriaId: string | null): boolean {
@@ -23,9 +26,27 @@ export function LojaOnlineMarcasSection({ search }: { search: string }) {
     () => parseLojaOnlineMarcasConfig(store?.loja_online_marcas_json),
     [store?.loja_online_marcas_json]
   )
-  const marcas = useMemo(() => lojaOnlineMarcasVisiveis(config), [config])
+  const [daLoja, setDaLoja] = useState<LojaOnlineMarcaDaLoja[]>([])
+  const marcas = useMemo(() => lojaOnlineMarcasVisiveis(config, daLoja), [config, daLoja])
+  const naHome = isStoreHome(pathname, search, searchParams.get('categoria'))
+  const empresaId = store?.empresa_id
+  const ocultarSemEstoque = !!store?.loja_online_ocultar_sem_estoque
 
-  if (marcas.length === 0 || !isStoreHome(pathname, search, searchParams.get('categoria'))) return null
+  // Mesma lista (em cache) que a home já carrega para a vitrine.
+  useEffect(() => {
+    if (!config.ativo || !naHome || !empresaId) return
+    let cancelled = false
+    fetchLojaOnlineProdutos(empresaId, ocultarSemEstoque)
+      .then((produtos) => {
+        if (!cancelled) setDaLoja(marcasDosProdutos(produtos))
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [config.ativo, naHome, empresaId, ocultarSemEstoque])
+
+  if (marcas.length === 0 || !naHome) return null
 
   const titulo = config.titulo.trim() || LOJA_ONLINE_MARCAS_TITULO_PADRAO
   // Repete a lista para preencher a faixa e o loop não ter buraco (mínimo ~12 logos por volta).
