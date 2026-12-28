@@ -183,6 +183,10 @@ export function labelOrigemPreco(origem: string): string {
       return 'Criação'
     case 'IMPORTACAO':
       return 'Importação'
+    case 'NFE':
+      return 'Nota de compra (XML)'
+    case 'NFE_ESTORNO':
+      return 'Nota de compra desfeita'
     case 'SISTEMA':
       return 'Sistema'
     default:
@@ -193,5 +197,7 @@ export function labelOrigemPreco(origem: string): string {
 export function labelReferenciaMovimento(tipo: string | null, id: string | null): string {
   if (!tipo) return '—'
   if (tipo === 'VENDA') return id ? `Venda ${id.slice(0, 8)}` : 'Venda'
+  if (tipo === 'NFE') return 'Nota de compra (XML)'
+  if (tipo === 'NFE_ESTORNO') return 'Nota de compra desfeita'
   return id ? `${tipo} ${id.slice(0, 8)}` : tipo
 }
