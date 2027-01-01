@@ -27,6 +27,8 @@ export type LojaOnlineBanner = {
   /** Arte exclusiva para celular. Se vazia, a vitrine reutiliza `imagem`. */
   imagemMobile?: string | null
   link?: string | null
+  /** Banner animado: arquivo .html enviado ou endereço https de uma página. Toma o lugar da imagem. */
+  pagina?: string | null
   ordem?: number
   /**
    * Onde o banner aparece na home.
@@ -220,6 +222,8 @@ export function resolveLojaOnlineBannerForViewport(
   isMobile: boolean
 ): LojaOnlineBanner {
   if (!isMobile) return banner
+  // Banner animado é uma página só, que se ajusta sozinha à proporção do celular.
+  if (banner.pagina) return { ...banner, studio: null, tamanho: banner.tamanhoMobile }
   const studioMobile = hasRestorableBannerStudio(banner.studioMobile) ? banner.studioMobile : null
   if (studioMobile) {
     return {
@@ -246,7 +250,7 @@ export function isLojaOnlineBannerAdaptadoDoDesktop(
   banner: LojaOnlineBanner,
   isMobile: boolean
 ): boolean {
-  if (!isMobile) return false
+  if (!isMobile || banner.pagina) return false
   if (hasRestorableBannerStudio(banner.studioMobile)) return false
   if (banner.imagemMobile?.trim()) return false
   return Boolean(banner.imagem?.trim() || hasRestorableBannerStudio(banner.studio))
@@ -891,7 +895,7 @@ export function parseLojaOnlineBanners(
       const parsed = JSON.parse(bannersJson) as LojaOnlineBanner[]
       if (Array.isArray(parsed) && parsed.length > 0) {
         return parsed
-          .filter((b) => b?.imagem)
+          .filter((b) => b?.imagem || b?.pagina)
           .map((banner, index) => normalizeLojaOnlineBanner(banner, index))
           .sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0))
       }
@@ -924,9 +928,10 @@ function normalizeLojaOnlineBanner(banner: LojaOnlineBanner, index: number): Loj
   const slot: LojaOnlineBannerSlot = banner.slot === 'meio' ? 'meio' : 'topo'
   return {
     id: banner.id || `banner-${index}`,
-    imagem: banner.imagem,
+    imagem: banner.imagem ?? '',
     imagemMobile,
     link: banner.link?.trim() || null,
+    pagina: typeof banner.pagina === 'string' && banner.pagina.trim() ? banner.pagina.trim() : null,
     ordem: banner.ordem ?? index,
     slot,
     tamanho,

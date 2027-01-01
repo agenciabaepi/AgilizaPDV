@@ -14346,6 +14346,27 @@ a.landing-promo-endereco:hover {
 .loja-online-banner-action:hover {
   background: rgba(29, 78, 216, 1);
 }
+.loja-online-banner-preview .loja-store-banner-animado {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+/* Altura fixa: a largura sai da proporção, e a prévia mostra o layout de celular de verdade */
+.loja-online-banner-preview.loja-admin-banner-pagina-celular {
+  width: auto;
+  height: 220px;
+  max-width: 100%;
+  justify-self: start;
+  align-self: flex-start;
+}
+.loja-admin-banner-pagina {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+.loja-admin-banner-pagina > :first-child { flex: 1 1 260px; }
 .loja-admin-banner-actions-row {
   display: flex;
   flex-wrap: wrap;
@@ -18679,6 +18700,10 @@ html.loja-store-route #root::-webkit-scrollbar {
   display: block;
   background: #000;
 }
+/* Banner animado: o fundo é a cor da loja enquanto a página abre; o clique é do link por cima */
+.loja-store-carousel--animado,
+.loja-store-carousel--animado .loja-store-banner-player { background: var(--loja-cor, #1d4ed8); }
+.loja-store-banner-animado { pointer-events: none; }
 /* Proporção = arte recomendada (ex. médio 1200×400 → 3:1), sem altura fixa que corta */
 .loja-store-carousel--pequeno { aspect-ratio: 4 / 1; }
 .loja-store-carousel--medio { aspect-ratio: 3 / 1; }
@@ -26446,6 +26471,13 @@ div[style*="overflow: hidden"]:has(> table) {
   object-fit: cover;
   object-position: center;
 }
+.loja-home-mid-banner__pagina {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.loja-home-mid-banner--animado { --loja-mid-banner-h: 33.333vw; }
 .loja-home-mid-banner__hit {
   position: absolute;
   inset: 0;
@@ -26474,6 +26506,7 @@ div[style*="overflow: hidden"]:has(> table) {
     margin-top: 4px;
     margin-bottom: 4px;
   }
+  .loja-home-mid-banner--animado { --loja-mid-banner-h: 75vw; }
   .loja-home-novidades {
     padding: 20px 0 4px;
   }

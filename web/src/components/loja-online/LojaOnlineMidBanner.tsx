@@ -3,6 +3,7 @@ import type { LojaOnlineBanner } from '../../lib/loja-online-types'
 import { resolveLojaOnlineBannerForViewport } from '../../lib/loja-online-types'
 import { useIsMobile } from '../../hooks/useMediaQuery'
 import { useLojaOnlineStore } from '../../hooks/useLojaOnlineStore'
+import { LojaOnlineBannerAnimado } from './LojaOnlineBannerAnimado'
 
 function BannerHit({ href }: { href: string }) {
   const { link } = useLojaOnlineStore()
@@ -37,17 +38,25 @@ export function LojaOnlineMidBanner({ banner }: { banner: LojaOnlineBanner }) {
 
   return (
     <section
-      className={`loja-home-mid-banner${href ? ' loja-home-mid-banner--clicavel' : ''}`}
+      className={`loja-home-mid-banner${href ? ' loja-home-mid-banner--clicavel' : ''}${current.pagina ? ' loja-home-mid-banner--animado' : ''}`}
       aria-label="Banner promocional"
     >
       <div className="loja-home-mid-banner__frame">
-        <img
-          src={current.imagem}
-          alt=""
-          className="loja-home-mid-banner__img"
-          loading="lazy"
-          decoding="async"
-        />
+        {current.pagina ? (
+          <LojaOnlineBannerAnimado
+            pagina={current.pagina}
+            imagem={current.imagem}
+            className="loja-home-mid-banner__pagina"
+          />
+        ) : (
+          <img
+            src={current.imagem}
+            alt=""
+            className="loja-home-mid-banner__img"
+            loading="lazy"
+            decoding="async"
+          />
+        )}
         {href ? <BannerHit href={href} /> : null}
       </div>
     </section>

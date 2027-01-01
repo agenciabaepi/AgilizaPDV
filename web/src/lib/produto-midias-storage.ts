@@ -147,11 +147,16 @@ export async function subirBase64EmTexto<T extends string | null | undefined>(
   return out as T
 }
 
+/** Banner animado da loja: um .html só, com imagens e código dentro. */
+export async function uploadBannerAnimado(params: { empresaId: string; file: File }): Promise<string> {
+  return uploadProdutoMidiaFile({ ...params, folder: 'loja-online', kind: 'html' })
+}
+
 async function uploadProdutoMidiaFile(params: {
   empresaId: string
   file: File
   folder: 'produtos' | 'avaliacoes' | 'loja-online'
-  kind: 'image' | 'video'
+  kind: 'image' | 'video' | 'html'
 }): Promise<string> {
   const { empresaId, file, folder, kind } = params
   if (!empresaId.trim()) throw new Error('Empresa não identificada.')
@@ -166,7 +171,9 @@ async function uploadProdutoMidiaFile(params: {
 
   const imageType = file.type.startsWith('image/') ? file.type : 'image/jpeg'
   const ext =
-    kind === 'image'
+    kind === 'html'
+      ? 'html'
+      : kind === 'image'
       ? imageType.includes('png')
         ? 'png'
         : imageType.includes('webp')
@@ -175,7 +182,9 @@ async function uploadProdutoMidiaFile(params: {
       : extensionFromFile(file)
   const path = `${folder}/${empresaId}/${crypto.randomUUID()}.${ext}`
   const contentType =
-    kind === 'image'
+    kind === 'html'
+      ? 'text/html'
+      : kind === 'image'
       ? imageType
       : file.type || `video/${ext === 'mov' ? 'quicktime' : ext}`
 
