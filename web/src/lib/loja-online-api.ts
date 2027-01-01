@@ -2657,7 +2657,7 @@ export async function fetchLojaOnlineAvaliacoes(
   const { data, error } = await supabase
     .from('loja_online_avaliacoes')
     .select(
-      'id, empresa_id, produto_id, cliente_id, cliente_nome, nota, comentario, midias_json, pedido_id, created_at'
+      'id, empresa_id, produto_id, cliente_id, cliente_nome, nota, comentario, midias_json, pedido_id, origem, created_at'
     )
     .eq('empresa_id', empresaId)
     .eq('produto_id', produtoId)
