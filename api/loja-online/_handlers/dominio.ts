@@ -1,10 +1,14 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
+import { requireAdminVerificado } from '../../assinaturas/_lib/auth'
 import { assertSupabaseConfigured } from '../_lib/supabase'
 import {
   addVercelProjectDomain,
+  dominioUsadoPorOutraEmpresa,
+  emitirComprovanteDominio,
   getEmpresaCustomDomain,
   getVercelDomainStatus,
   inspectCustomDomainDns,
+  lerComprovanteDominio,
   normalizeLojaOnlineCustomDomain,
   removeVercelProjectDomain,
   vercelProvisioningEnabled,
@@ -16,6 +20,13 @@ function readDomain(req: VercelRequest): string | null {
   return normalizeLojaOnlineCustomDomain(fromQuery || body.domain)
 }
 
+/**
+ * Domínio próprio da loja. Exige o token do login (Authorization), de administrador ou gerente da empresa: o
+ * cabeçalho X-Agiliza-Session não serve aqui, porque o navegador pode montá-lo com qualquer empresa.
+ * GET  ?empresaId&domain → situação do DNS e do HTTPS.
+ * POST { empresaId, acao: 'comprovar' } → antes de salvar: comprovante do domínio gravado.
+ * POST { empresaId, comprovante? } → depois de salvar: ativa o domínio gravado e remove o comprovado.
+ */
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'GET' && req.method !== 'POST') {
     res.status(405).json({ ok: false, error: 'Método não permitido.' })
@@ -24,6 +35,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   try {
     assertSupabaseConfigured()
+
+    const body = (req.body ?? {}) as { empresaId?: string; acao?: string; comprovante?: string | null }
+    const empresaId = String((req.method === 'GET' ? req.query.empresaId : body.empresaId) ?? '').trim()
+    if (!empresaId) {
+      res.status(400).json({ ok: false, error: 'empresaId é obrigatório.' })
+      return
+    }
+    const admin = await requireAdminVerificado(req, empresaId)
+    if (typeof admin === 'string') {
+      res.status(401).json({ ok: false, error: admin })
+      return
+    }
 
     if (req.method === 'GET') {
       const domain = readDomain(req)
@@ -51,20 +74,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return
     }
 
-    const body = (req.body ?? {}) as { empresaId?: string; previousDomain?: string | null }
-    const empresaId = String(body.empresaId ?? '').trim()
-    if (!empresaId) {
-      res.status(400).json({ ok: false, error: 'empresaId é obrigatório.' })
+    const current = await getEmpresaCustomDomain(empresaId)
+    if (body.acao === 'comprovar') {
+      res.status(200).json({ ok: true, comprovante: current ? emitirComprovanteDominio(empresaId, current) : null })
       return
     }
 
-    const current = await getEmpresaCustomDomain(empresaId)
-    const previous = normalizeLojaOnlineCustomDomain(body.previousDomain)
+    const previous = lerComprovanteDominio(empresaId, body.comprovante)
     const provisioned: string[] = []
     const removed: string[] = []
     const errors: string[] = []
 
-    if (previous && previous !== current) {
+    if (previous && previous !== current && !(await dominioUsadoPorOutraEmpresa(previous, empresaId))) {
       await removeVercelProjectDomain(previous)
       const previousWww = previous.startsWith('www.') ? previous.slice(4) : `www.${previous}`
       if (previousWww !== current) await removeVercelProjectDomain(previousWww)

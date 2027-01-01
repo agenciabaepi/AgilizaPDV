@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "test:dominio-loja": "node --test tests/dominio-loja.test.mjs",
     "test:dominios": "node --test tests/dominios-plataforma.test.mjs",
     "preview": "vite preview"
   },
