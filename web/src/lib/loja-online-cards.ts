@@ -32,6 +32,8 @@ export type LojaOnlineCardsConfig = {
   categoria: LojaOnlineCardStyleConfig
   /** Colunas do grid de produtos no catálogo (desktop) */
   catalogoColunas: LojaOnlineCatalogoColunas
+  /** Esconde as estrelas do card quando o produto ainda não tem avaliação */
+  ocultarAvaliacoesZeradas: boolean
 }
 
 export const LOJA_ONLINE_CATALOGO_COLUNAS_PADRAO: LojaOnlineCatalogoColunas = 4
@@ -145,6 +147,7 @@ export function defaultLojaOnlineCardsConfig(): LojaOnlineCardsConfig {
       corCta: LOJA_ONLINE_CARD_COR_CTA_PADRAO,
     },
     catalogoColunas: LOJA_ONLINE_CATALOGO_COLUNAS_PADRAO,
+    ocultarAvaliacoesZeradas: false,
   }
 }
 
@@ -208,6 +211,7 @@ export function parseLojaOnlineCardsConfig(
       produto: normalizeSlot(parsed.produto, 'produto', defaults.produto),
       categoria: normalizeSlot(parsed.categoria, 'categoria', defaults.categoria),
       catalogoColunas: normalizeCatalogoColunas(parsed.catalogoColunas, defaults.catalogoColunas),
+      ocultarAvaliacoesZeradas: parsed.ocultarAvaliacoesZeradas === true,
     }
   } catch {
     return defaults
