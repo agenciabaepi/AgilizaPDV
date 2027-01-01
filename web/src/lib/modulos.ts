@@ -19,6 +19,7 @@ export type ModuloId =
   | 'comissoes'
   | 'demonstrativos'
   | 'pdv'
+  | 'ordens_servico'
   | 'loja_online'
   | 'configuracoes'
   | 'capa_personalizada'
@@ -72,6 +73,7 @@ export function sanitizeModulosCapaPersonalizada(
 export const MODULOS_USUARIO: { id: ModuloId; label: string }[] = [
   { id: 'dashboard', label: 'Dashboard' },
   { id: 'pdv', label: 'PDV' },
+  { id: 'ordens_servico', label: 'Ordens de serviço' },
   { id: 'produtos', label: 'Produtos' },
   { id: 'etiquetas', label: 'Etiquetas' },
   { id: 'categorias', label: 'Categorias' },
@@ -126,6 +128,8 @@ export function defaultModulosRecord(allEnabled = true): Record<ModuloId, boolea
 
 /** Herda sub-módulos financeiros de `vendas` e admin de `dashboard` em JSON legado. */
 function applyLegacyModuloDefaults(parsed: Record<string, boolean>, result: Record<ModuloId, boolean>) {
+  // OS mostra dados de clientes e senhas de aparelhos: permissão salva antes do módulo existir não libera.
+  if (!('ordens_servico' in parsed)) result.ordens_servico = false
   if ('vendas' in parsed) {
     for (const id of FINANCE_SUB_MODULOS) {
       if (!(id in parsed)) result[id] = parsed.vendas
