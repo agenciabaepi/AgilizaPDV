@@ -148,7 +148,9 @@ export function LojaOnlineProductCard({
   const isGrid = variant === 'grid'
   const isList = variant === 'list'
   const isAligned = isCarousel || isGrid || isList
-  const ratingValue = avaliacao && avaliacao.total > 0 ? avaliacao.media : 0
+  const totalAvaliacoes = avaliacao?.total ?? 0
+  const ratingValue = avaliacao && totalAvaliacoes > 0 ? avaliacao.media : 0
+  const mostrarAvaliacoes = totalAvaliacoes > 0 || !cardsConfig.ocultarAvaliacoesZeradas
   const hasDiscount = precoOriginal != null && descontoValor > 0
   const seloTipo = resolveLojaOnlineSeloPrecoTipo(store?.loja_online_selo_preco_tipo)
   const seloPct = resolveLojaOnlineSeloPrecoPct(
@@ -229,15 +231,17 @@ export function LojaOnlineProductCard({
       <Link to={produtoHref} className="loja-joog-card-content">
         <h3 className="loja-joog-card-title">{produto.nome}</h3>
 
-        <div className="loja-joog-card-rate">
-          <LojaOnlineGalaxyStars value={ratingValue} size={14} />
-          <span
-            className="loja-joog-rate-count"
-            aria-label={`${avaliacao?.total ?? 0} avaliaç${(avaliacao?.total ?? 0) === 1 ? 'ão' : 'ões'}`}
-          >
-            ({avaliacao?.total ?? 0})
-          </span>
-        </div>
+        {mostrarAvaliacoes && (
+          <div className="loja-joog-card-rate">
+            <LojaOnlineGalaxyStars value={ratingValue} size={14} />
+            <span
+              className="loja-joog-rate-count"
+              aria-label={`${totalAvaliacoes} avaliaç${totalAvaliacoes === 1 ? 'ão' : 'ões'}`}
+            >
+              ({totalAvaliacoes})
+            </span>
+          </div>
+        )}
 
         {coresExibir && coresExibir.length > 0 && (
           <div className="loja-joog-card-options">
