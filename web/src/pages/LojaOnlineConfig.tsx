@@ -97,6 +97,7 @@ import {
   serializeLojaOnlineCardsConfig,
   type LojaOnlineCardsConfig,
 } from '../lib/loja-online-cards'
+import { LojaCategoriasVisualEditor } from '../components/loja-online/LojaCategoriasVisualEditor'
 import { LojaOnlineCardsConfigEditor } from '../components/loja-online/LojaOnlineCardsConfigEditor'
 import { LojaOnlineHeaderMobileEditor } from '../components/loja-online/LojaOnlineHeaderMobileEditor'
 import {
@@ -1555,7 +1556,7 @@ export function LojaOnlineConfig() {
                 <CardHeader><span><LayoutGrid size={20} /> Carrossel de categorias da home</span></CardHeader>
                 <CardBody className="loja-online-card-body">
                   <p className="loja-online-hint">
-                    Título e conteúdo do carrossel de categorias na home. Ícone, capa e “Exibir na vitrine”
+                    Título, conteúdo e visual da faixa de categorias na home. Capa e “Exibir na vitrine”
                     ficam em <strong>Cadastro → Categorias</strong>.
                   </p>
                   <Input
@@ -1624,6 +1625,14 @@ export function LojaOnlineConfig() {
                       )}
                     </div>
                   )}
+                  <LojaCategoriasVisualEditor
+                    empresaId={empresaId}
+                    carrossel={categoriasCarrossel}
+                    ids={categoriasCarrosselIds}
+                    corLoja={corPrimaria}
+                    value={cardsConfig.categoriaIcones}
+                    onChange={(categoriaIcones) => setCardsConfig((prev) => ({ ...prev, categoriaIcones }))}
+                  />
                 </CardBody>
               </Card>
             </>

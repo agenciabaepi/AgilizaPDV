@@ -1,3 +1,5 @@
+import { CATEGORIA_ICONES_PADRAO, normalizeCategoriaIcones, type CategoriaIconesConfig } from './icones-categoria.ts'
+
 export type LojaOnlineCardSlot = 'produto' | 'categoria'
 
 export type LojaOnlineCardTemplateId =
@@ -32,6 +34,8 @@ export type LojaOnlineCardsConfig = {
   categoria: LojaOnlineCardStyleConfig
   /** Colunas do grid de produtos no catálogo (desktop) */
   catalogoColunas: LojaOnlineCatalogoColunas
+  /** Visual da faixa de categorias da home */
+  categoriaIcones: CategoriaIconesConfig
   /** Esconde as estrelas do card quando o produto ainda não tem avaliação */
   ocultarAvaliacoesZeradas: boolean
 }
@@ -147,6 +151,7 @@ export function defaultLojaOnlineCardsConfig(): LojaOnlineCardsConfig {
       corCta: LOJA_ONLINE_CARD_COR_CTA_PADRAO,
     },
     catalogoColunas: LOJA_ONLINE_CATALOGO_COLUNAS_PADRAO,
+    categoriaIcones: { ...CATEGORIA_ICONES_PADRAO },
     ocultarAvaliacoesZeradas: false,
   }
 }
@@ -211,6 +216,7 @@ export function parseLojaOnlineCardsConfig(
       produto: normalizeSlot(parsed.produto, 'produto', defaults.produto),
       categoria: normalizeSlot(parsed.categoria, 'categoria', defaults.categoria),
       catalogoColunas: normalizeCatalogoColunas(parsed.catalogoColunas, defaults.catalogoColunas),
+      categoriaIcones: normalizeCategoriaIcones(parsed.categoriaIcones),
       ocultarAvaliacoesZeradas: parsed.ocultarAvaliacoesZeradas === true,
     }
   } catch {

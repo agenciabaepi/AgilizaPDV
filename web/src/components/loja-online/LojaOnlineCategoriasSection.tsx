@@ -47,7 +47,7 @@ const AUTOPLAY_PX_POR_SEGUNDO = 30
 const AUTOPLAY_RETOMAR_MS = 3000
 
 function getTrackSizes(el: HTMLDivElement) {
-  const firstCard = el.querySelector<HTMLElement>('.loja-joog-cat-card')
+  const firstCard = el.querySelector<HTMLElement>('.loja-joog-cat-link')
   const gap = parseFloat(getComputedStyle(el).columnGap || getComputedStyle(el).gap) || 12
   const cardW = firstCard?.offsetWidth ?? 110
   const scrollStep = cardW + gap

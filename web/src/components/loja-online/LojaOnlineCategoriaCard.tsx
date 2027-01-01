@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FolderOpen } from 'lucide-react'
+import { imagemDaCategoria, lerIcone, type CategoriaIconesConfig } from '../../lib/icones-categoria'
 import type { LojaOnlineCategoria } from '../../lib/loja-online-types'
 import { useLojaOnlineStore } from '../../hooks/useLojaOnlineStore'
 
 /**
- * Foto (sem transparência) preenche o círculo; PNG/WebP recortado fica inteiro sobre o cinza.
+ * Foto (sem transparência) preenche o círculo; PNG/WebP recortado fica inteiro, solto ou sobre o círculo.
  * Decide pelos quatro cantos da imagem. Se não der para ler, mantém o modo recortado.
  */
 function useImagemOpaca(src: string | null | undefined): boolean {
@@ -13,7 +14,7 @@ function useImagemOpaca(src: string | null | undefined): boolean {
   const [opacaSrc, setOpacaSrc] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!src || jpeg) return
+    if (!src || jpeg || lerIcone(src)) return
     let ativo = true
     const img = new Image()
     img.crossOrigin = 'anonymous'
@@ -40,18 +41,30 @@ function useImagemOpaca(src: string | null | undefined): boolean {
   return jpeg || (!!src && opacaSrc === src)
 }
 
-/** Categoria estilo Joog: imagem dentro de um círculo. */
-export function LojaOnlineCategoriaCard({ categoria }: { categoria: LojaOnlineCategoria }) {
-  const { link } = useLojaOnlineStore()
-  const href = `${link()}?categoria=${encodeURIComponent(categoria.id)}`
-  const opaca = useImagemOpaca(categoria.imagem)
+/** Desenho da categoria (imagem + nome), igual na loja e na prévia do painel. */
+export function CategoriaVisual({
+  categoria,
+  config,
+  corLoja,
+}: {
+  categoria: Pick<LojaOnlineCategoria, 'nome' | 'imagem'>
+  config: CategoriaIconesConfig
+  corLoja: string | null | undefined
+}) {
+  const imagem = imagemDaCategoria(categoria, config, corLoja)
+  const opaca = useImagemOpaca(imagem)
+  const solta = config.fundo === 'sem' && !!imagem && !opaca
 
   return (
-    <Link to={href} className="loja-joog-cat-card" aria-label={categoria.nome}>
-      <span className="loja-joog-cat-circle" aria-hidden={!categoria.imagem}>
-        {categoria.imagem ? (
+    <span className={`loja-joog-cat-card${config.tamanho === 'grande' ? ' loja-joog-cat-card--grande' : ''}`}>
+      <span
+        className={`loja-joog-cat-circle${solta ? ' loja-joog-cat-circle--sem' : ''}`}
+        style={config.fundo === 'circulo' ? { background: config.corFundo } : undefined}
+        aria-hidden
+      >
+        {imagem ? (
           <img
-            src={categoria.imagem}
+            src={imagem}
             alt=""
             loading="lazy"
             decoding="async"
@@ -62,6 +75,18 @@ export function LojaOnlineCategoriaCard({ categoria }: { categoria: LojaOnlineCa
         )}
       </span>
       <span className="loja-joog-cat-label">{categoria.nome}</span>
+    </span>
+  )
+}
+
+/** Categoria da faixa da home e das subcategorias. */
+export function LojaOnlineCategoriaCard({ categoria }: { categoria: LojaOnlineCategoria }) {
+  const { link, cardsConfig, corPrimaria } = useLojaOnlineStore()
+  const href = `${link()}?categoria=${encodeURIComponent(categoria.id)}`
+
+  return (
+    <Link to={href} className="loja-joog-cat-link" aria-label={categoria.nome}>
+      <CategoriaVisual categoria={categoria} config={cardsConfig.categoriaIcones} corLoja={corPrimaria} />
     </Link>
   )
 }
