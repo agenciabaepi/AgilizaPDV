@@ -243,7 +243,7 @@ export const LOJA_ONLINE_ADMIN_NAV_GROUPS: LojaOnlineAdminNavGroup[] = [
         icon: icon(createElement(Image, { size: 18 })),
         intro: {
           title: 'Banners da vitrine',
-          description: 'Carrossel principal: Banner Studio ou imagens prontas para desktop e celular.',
+          description: 'Escolha o que aparece no topo e no meio da home, em que ordem e por quanto tempo.',
         },
       },
       {

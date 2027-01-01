@@ -1,72 +1,93 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { LojaOnlineBanner, LojaOnlineBannerTamanho } from '../../lib/loja-online-types'
+import { resolveLojaOnlineBannerForViewport } from '../../lib/loja-online-types'
 import {
-  isLojaOnlineBannerAdaptadoDoDesktop,
-  resolveLojaOnlineBannerForViewport,
-} from '../../lib/loja-online-types'
+  celularSegueComputador,
+  duracaoDoBannerMs,
+  encaixeDoBanner,
+  focoCss,
+  molduraDosBanners,
+  temVersaoCelular,
+} from '../../lib/loja-online-banner-exibicao'
 import { hasRestorableBannerStudio } from '../../lib/loja-online-banner-studio'
 import { useIsMobile } from '../../hooks/useMediaQuery'
 import { useLojaOnlineStore } from '../../hooks/useLojaOnlineStore'
 import { LojaOnlineBannerAnimado } from './LojaOnlineBannerAnimado'
 import { LojaOnlineBannerPlayer } from './LojaOnlineBannerPlayer'
 
-const TEMPO_IMAGEM_MS = 5000
-/** Banner animado fica mais tempo: precisa de espaço para a animação acontecer. */
-const TEMPO_ANIMADO_MS = 11000
+/** Endereço da própria loja vira caminho interno, para abrir na mesma aba. */
+function caminhoInterno(href: string): string | null {
+  if (!/^https?:/i.test(href)) return /^(mailto:|tel:)/i.test(href) ? null : href.replace(/^\//, '')
+  try {
+    const url = new URL(href)
+    if (url.host !== window.location.host || url.hash) return null
+    return `${url.pathname.replace(/^\//, '')}${url.search}`
+  } catch {
+    return null
+  }
+}
 
-function BannerClickTarget({
-  href,
-  className,
-}: {
-  href: string
-  className?: string
-}) {
+function BannerClickTarget({ href }: { href: string }) {
   const { link } = useLojaOnlineStore()
-  const trimmed = href.trim()
-  const isExternal = /^(https?:|mailto:|tel:)/i.test(trimmed)
+  const caminho = caminhoInterno(href)
 
-  if (isExternal) {
+  if (caminho === null) {
     return (
       <a
-        href={trimmed}
+        href={href}
         target="_blank"
         rel="noopener noreferrer"
-        className={className}
+        className="loja-store-carousel-hit"
         aria-label="Abrir link do banner"
       />
     )
   }
+  const to = caminho.startsWith('?') ? `${link()}${caminho}` : link(caminho)
+  return <Link to={to} className="loja-store-carousel-hit" aria-label="Abrir página do banner" />
+}
 
-  const path = trimmed.replace(/^\//, '')
-  return <Link to={link(path)} className={className} aria-label="Abrir página do banner" />
+export type BannerPrevia = {
+  isMobile: boolean
+  /** Banner em exibição, escolhido no painel. */
+  indice: number
+  onIndice: (i: number) => void
 }
 
 export function LojaOnlineBannerCarousel({
   banners,
   tamanho = 'medio',
   tamanhoMobile = 'medio',
+  prioritario = true,
+  previa,
 }: {
   banners: LojaOnlineBanner[]
   tamanho?: LojaOnlineBannerTamanho
   tamanhoMobile?: LojaOnlineBannerTamanho
+  /** false = fora da primeira tela, carrega só ao chegar perto. */
+  prioritario?: boolean
+  /** No painel: troca manual, sem clique e sem o player do Banner Studio. */
+  previa?: BannerPrevia
 }) {
-  const [index, setIndex] = useState(0)
-  const isMobile = useIsMobile()
+  const [indiceProprio, setIndiceProprio] = useState(0)
+  const telaMobile = useIsMobile()
+  const isMobile = previa ? previa.isMobile : telaMobile
+  const pedido = previa ? previa.indice : indiceProprio
+  const index = pedido >= 0 && pedido < banners.length ? pedido : 0
+  const irPara = previa ? previa.onIndice : setIndiceProprio
 
   const [animadosVistos, setAnimadosVistos] = useState<string[]>([])
-  const source: LojaOnlineBanner | undefined = banners[index] ?? banners[0]
+  const source: LojaOnlineBanner | undefined = banners[index]
   const sourceId = source?.id
   const sourceAnimado = Boolean(source?.pagina)
+  const duracao = source ? duracaoDoBannerMs(source) : 0
+  const automatico = !previa && banners.length > 1
 
   useEffect(() => {
-    if (banners.length <= 1) return
-    const t = setTimeout(
-      () => setIndex((i) => (i + 1) % banners.length),
-      sourceAnimado ? TEMPO_ANIMADO_MS : TEMPO_IMAGEM_MS
-    )
+    if (!automatico) return
+    const t = setTimeout(() => setIndiceProprio((index + 1) % banners.length), duracao)
     return () => clearTimeout(t)
-  }, [banners.length, index, sourceAnimado])
+  }, [automatico, banners.length, index, duracao])
 
   // Depois de aberto, o banner animado fica montado (oculto) para não recarregar a cada volta.
   useEffect(() => {
@@ -77,49 +98,49 @@ export function LojaOnlineBannerCarousel({
 
   if (!source) return null
 
-  const adaptadoDoDesktop = isLojaOnlineBannerAdaptadoDoDesktop(source, isMobile)
+  const moldura = molduraDosBanners(banners, isMobile, tamanho, tamanhoMobile)
   const current = resolveLojaOnlineBannerForViewport(source, isMobile)
   const isAnimado = Boolean(current.pagina)
-  const isInteractive = isAnimado || hasRestorableBannerStudio(current.studio)
-  const bannerHref = current.link?.trim() || ''
-
-  // Sem arte mobile: mantém proporção do computador para não cortar a mesma imagem.
-  const viewportTamanho = adaptadoDoDesktop
-    ? (current.tamanho ?? tamanho)
-    : isMobile
-      ? tamanhoMobile
-      : tamanho
-  const useMobileAspect = isMobile && !adaptadoDoDesktop
-
-  const content = isAnimado ? null : isInteractive ? (
-    <LojaOnlineBannerPlayer
-      banner={current}
-      tamanho={viewportTamanho}
-      variant={useMobileAspect ? 'mobile' : 'desktop'}
-    />
-  ) : (
-    <img
-      src={current.imagem}
-      alt=""
-      className="loja-store-carousel-img"
-      // React 18 ainda não tipa fetchPriority; atributo HTML é lowercase
-      {...{ fetchpriority: 'high' }}
-      decoding="async"
-    />
-  )
+  const comPlayer = !isAnimado && !previa && hasRestorableBannerStudio(current.studio)
+  const inteira = encaixeDoBanner(source, isMobile && !celularSegueComputador(banners)) === 'inteira'
+  const foco = isMobile ? source.focoMobile ?? (temVersaoCelular(source) ? null : source.foco) : source.foco
+  const bannerHref = previa ? '' : current.link?.trim() || ''
+  const carregamento = prioritario ? { fetchpriority: 'high' } : { loading: 'lazy' as const }
 
   return (
     <section
-      className={`loja-store-carousel loja-store-carousel--${viewportTamanho}${useMobileAspect ? ' loja-store-carousel--mobile' : ''}${adaptadoDoDesktop ? ' loja-store-carousel--adaptado' : ''}${!isInteractive ? ' loja-store-carousel--static' : ''}${isAnimado ? ' loja-store-carousel--animado' : ''}${bannerHref ? ' loja-store-carousel--clicavel' : ''}`}
+      className={`loja-store-carousel${!isAnimado && !comPlayer ? ' loja-store-carousel--imagem' : ''}${isAnimado ? ' loja-store-carousel--animado' : ''}`}
+      style={{ aspectRatio: `${moldura.w} / ${moldura.h}` }}
       aria-label="Banners da loja"
     >
-      {content}
+      {comPlayer ? (
+        <LojaOnlineBannerPlayer
+          banner={current}
+          tamanho={current.tamanho ?? tamanho}
+          variant={isMobile && temVersaoCelular(source) ? 'mobile' : 'desktop'}
+        />
+      ) : null}
+      {!comPlayer && !isAnimado && current.imagem ? (
+        <>
+          {inteira ? <img src={current.imagem} alt="" aria-hidden className="loja-store-carousel-fundo" /> : null}
+          <img
+            key={`${source.id}-${current.imagem.length}`}
+            src={current.imagem}
+            alt=""
+            className={`loja-store-carousel-img${inteira ? ' loja-store-carousel-img--inteira' : ''}`}
+            style={inteira ? undefined : { objectPosition: focoCss(foco) }}
+            decoding="async"
+            // React 18 ainda não tipa fetchPriority; atributo HTML é lowercase
+            {...carregamento}
+          />
+        </>
+      ) : null}
       {banners.map((b) =>
         b.pagina && (b.id === source.id || animadosVistos.includes(b.id)) ? (
           <LojaOnlineBannerAnimado key={b.id} pagina={b.pagina} imagem={b.imagem} oculto={b.id !== source.id} />
         ) : null
       )}
-      {bannerHref ? <BannerClickTarget href={bannerHref} className="loja-store-carousel-hit" /> : null}
+      {bannerHref ? <BannerClickTarget href={bannerHref} /> : null}
       {banners.length > 1 && (
         <div className="loja-store-carousel-dots">
           {banners.map((b, i) => (
@@ -127,7 +148,7 @@ export function LojaOnlineBannerCarousel({
               key={b.id}
               type="button"
               className={i === index ? 'is-active' : ''}
-              onClick={() => setIndex(i)}
+              onClick={() => irPara(i)}
               aria-label={`Banner ${i + 1}`}
             />
           ))}

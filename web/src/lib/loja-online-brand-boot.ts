@@ -1,4 +1,5 @@
 import type { LojaOnlineBannerTamanho, LojaOnlineStoreConfig } from './loja-online-types'
+import { bannersNoAr } from './loja-online-banner-exibicao'
 import { parseLojaOnlineBanners, resolveLojaOnlineBannerTamanho } from './loja-online-types'
 import {
   resolveLojaOnlineCorFundo,
@@ -58,7 +59,7 @@ function writeJson(storage: Storage | undefined, key: string, data: unknown) {
 
 function firstBannerUrl(store: LojaOnlineStoreConfig): string | null {
   const banners = parseLojaOnlineBanners(store.loja_online_banners_json, store.loja_online_banner)
-  const first = banners[0]
+  const first = bannersNoAr(banners, 'topo')[0]
   if (!first || first.pagina) return null
   const mobile = typeof window !== 'undefined' && window.matchMedia('(max-width: 768px)').matches
   const url = (mobile ? first.imagemMobile || first.imagem : first.imagem)?.trim()
