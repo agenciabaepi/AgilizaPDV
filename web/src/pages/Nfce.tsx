@@ -390,6 +390,17 @@ export function Nfce() {
               onChange={(e) => setDataFim(e.target.value)}
             />
           </div>
+          <Button
+            variant={dataInicio === dataFim && dataFim === toDateInputValueLocal(new Date()) ? 'primary' : 'secondary'}
+            size="sm"
+            onClick={() => {
+              const hoje = toDateInputValueLocal(new Date())
+              setDataInicio(hoje)
+              setDataFim(hoje)
+            }}
+          >
+            Hoje
+          </Button>
           <Select
             value={situacao}
             onChange={(e) => setSituacao((e.target.value || '') as '' | NfceStatus)}

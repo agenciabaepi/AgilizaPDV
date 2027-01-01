@@ -21,8 +21,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return
   }
   try {
-    const { requireAdminSession } = await import('./_lib/auth')
-    const auth = requireAdminSession(req, String(empresaId))
+    const { requireEmpresaSession } = await import('./_lib/auth')
+    const auth = requireEmpresaSession(req, String(empresaId))
     if (typeof auth === 'string') {
       res.status(401).json({ ok: false, error: auth })
       return
