@@ -44,6 +44,24 @@ export type LojaOnlineBanner = {
   studio?: BannerStudioDocument | null
   /** Projeto do Banner Studio na versão celular */
   studioMobile?: BannerStudioDocument | null
+  /** Nome só para o painel. */
+  nome?: string | null
+  /** false = guardado, mas fora da loja. */
+  ativo?: boolean
+  /** Período em que aparece (ISO). Vazio = sem limite. */
+  inicio?: string | null
+  fim?: string | null
+  /** Tempo na tela, quando há mais de um no mesmo lugar. */
+  segundos?: number | null
+  /** 'preencher' ocupa a área toda e corta a sobra; 'inteira' mostra a arte sem cortar. */
+  encaixe?: 'preencher' | 'inteira'
+  encaixeMobile?: 'preencher' | 'inteira'
+  /** Ponto da arte que nunca é cortado, em % da largura e da altura. */
+  foco?: { x: number; y: number } | null
+  focoMobile?: { x: number; y: number } | null
+  /** Tamanho da área do meio da home (igual em todos os banners de lá). */
+  tamanhoMeio?: LojaOnlineBannerTamanho
+  tamanhoMeioMobile?: LojaOnlineBannerTamanho
 }
 
 export type LojaOnlineFaixaAviso = {
@@ -243,17 +261,6 @@ export function resolveLojaOnlineBannerForViewport(
   }
   // Sem arte de celular: reutiliza o computador (mesma proporção, sem forçar crop mobile).
   return banner
-}
-
-/** True quando o celular está usando a arte do computador (sem arte mobile dedicada). */
-export function isLojaOnlineBannerAdaptadoDoDesktop(
-  banner: LojaOnlineBanner,
-  isMobile: boolean
-): boolean {
-  if (!isMobile || banner.pagina) return false
-  if (hasRestorableBannerStudio(banner.studioMobile)) return false
-  if (banner.imagemMobile?.trim()) return false
-  return Boolean(banner.imagem?.trim() || hasRestorableBannerStudio(banner.studio))
 }
 
 /** @deprecated Use getLojaOnlineBannerSpec('medio') */
@@ -938,20 +945,32 @@ function normalizeLojaOnlineBanner(banner: LojaOnlineBanner, index: number): Loj
     tamanhoMobile,
     studio,
     studioMobile,
+    ...normalizeBannerExibicao(banner),
   }
 }
 
-export function splitLojaOnlineBannersBySlot(banners: LojaOnlineBanner[]): {
-  topo: LojaOnlineBanner[]
-  meio: LojaOnlineBanner[]
-} {
-  const topo: LojaOnlineBanner[] = []
-  const meio: LojaOnlineBanner[] = []
-  for (const b of banners) {
-    if (b.slot === 'meio') meio.push(b)
-    else topo.push(b)
+function normalizeBannerExibicao(b: LojaOnlineBanner): Partial<LojaOnlineBanner> {
+  const data = (v: unknown) => (typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? v : null)
+  const foco = (v: LojaOnlineBanner['foco']) => {
+    if (!v || !Number.isFinite(v.x) || !Number.isFinite(v.y)) return null
+    const pct = (n: number) => Math.round(Math.min(100, Math.max(0, n)))
+    return { x: pct(v.x), y: pct(v.y) }
   }
-  return { topo, meio }
+  const encaixe = (v: unknown) => (v === 'preencher' || v === 'inteira' ? v : undefined)
+  const segundos = Number(b.segundos)
+  return {
+    nome: typeof b.nome === 'string' && b.nome.trim() ? b.nome : null,
+    ativo: b.ativo !== false,
+    inicio: data(b.inicio),
+    fim: data(b.fim),
+    segundos: segundos >= 2 && segundos <= 60 ? segundos : null,
+    encaixe: encaixe(b.encaixe),
+    encaixeMobile: encaixe(b.encaixeMobile),
+    foco: foco(b.foco),
+    focoMobile: foco(b.focoMobile),
+    tamanhoMeio: b.tamanhoMeio ? resolveLojaOnlineBannerTamanho(b.tamanhoMeio) : undefined,
+    tamanhoMeioMobile: b.tamanhoMeioMobile ? resolveLojaOnlineBannerTamanho(b.tamanhoMeioMobile) : undefined,
+  }
 }
 
 export function parseLojaOnlineFaixaConfig(json: string | null | undefined): LojaOnlineFaixaConfig {

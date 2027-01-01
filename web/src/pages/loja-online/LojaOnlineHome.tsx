@@ -25,7 +25,6 @@ import {
   type LojaOnlineFiltrosState,
 } from '../../lib/loja-online-filtros'
 import {
-  splitLojaOnlineBannersBySlot,
   type LojaOnlineCategoria,
   type LojaOnlineProduto,
 } from '../../lib/loja-online-types'
@@ -33,6 +32,7 @@ import { useLojaOnlineStore } from '../../hooks/useLojaOnlineStore'
 import { useLojaOnlineCatalogView } from '../../hooks/useLojaOnlineCatalogView'
 import { LojaOnlineProductCard } from '../../components/loja-online/LojaOnlineProductCard'
 import { LojaOnlineFeaturedCarousel } from '../../components/loja-online/LojaOnlineFeaturedCarousel'
+import { bannersNoAr } from '../../lib/loja-online-banner-exibicao'
 import { LojaOnlineMidBanner } from '../../components/loja-online/LojaOnlineMidBanner'
 import { LojaOnlineFiltrosSidebar } from '../../components/loja-online/LojaOnlineFiltrosSidebar'
 import { LojaOnlineCategoriaCard } from '../../components/loja-online/LojaOnlineCategoriaCard'
@@ -86,7 +86,7 @@ export function LojaOnlineHome() {
   const [searchParams, setSearchParams] = useSearchParams()
   const categoriaId = searchParams.get('categoria')
   const filtros = useMemo(() => parseLojaOnlineFiltros(searchParams), [searchParams])
-  const midBanner = useMemo(() => splitLojaOnlineBannersBySlot(banners).meio[0] ?? null, [banners])
+  const bannersMeio = useMemo(() => bannersNoAr(banners, 'meio'), [banners])
   const [produtos, setProdutos] = useState<LojaOnlineProduto[]>(() => {
     if (!store?.empresa_id) return []
     return peekLojaOnlineProdutosCache(lojaProdutosCacheKey(store.empresa_id, ocultarSemEstoque, false)) ?? []
@@ -276,7 +276,7 @@ export function LojaOnlineHome() {
         shelfSkeleton
       )}
 
-      {midBanner ? <LojaOnlineMidBanner banner={midBanner} /> : null}
+      {bannersMeio.length > 0 ? <LojaOnlineMidBanner banners={bannersMeio} /> : null}
 
       {ultimosProdutos.length > 0 && (
         <section className="loja-home-novidades" aria-label="Últimos produtos">
