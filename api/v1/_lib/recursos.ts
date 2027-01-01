@@ -250,6 +250,64 @@ const pContas = (statusValidos: string[]): Record<string, ParamDef> => ({
   ...PAG,
 })
 
+/* ───────── Avaliações (loja online) ───────── */
+
+const AVALIACAO_COLS = 'id, produto_id, cliente_nome, nota, comentario, midias_json, pedido_id, created_at'
+
+/** Endereços das fotos e vídeos enviados com a avaliação. */
+function midiasDaAvaliacao(json: unknown): { tipo: string; url: string }[] {
+  try {
+    const lista = JSON.parse(String(json || '[]'))
+    if (!Array.isArray(lista)) return []
+    return lista
+      .filter((m) => m && typeof m.url === 'string' && m.url)
+      .map((m) => ({ tipo: m.tipo === 'video' ? 'video' : 'imagem', url: m.url as string }))
+  } catch {
+    return []
+  }
+}
+
+/** Lista avaliações com a média de TODO o filtro (não só da página). */
+async function listarAvaliacoes(empresaId: string, p: Params) {
+  const produtoId = texto(p, 'produto_id')
+  const nota = texto(p, 'nota') === undefined ? undefined : Number(texto(p, 'nota'))
+  if (nota !== undefined && (!Number.isInteger(nota) || nota < 1 || nota > 5)) {
+    throw new ApiErro(400, 'parametro_invalido', '"nota" deve ser de 1 a 5.')
+  }
+  const de = data(p, 'de')
+  const ate = data(p, 'ate')
+  const filtrar = (cols: string, opcoes?: { count: 'exact' }) => {
+    let q = db().from('loja_online_avaliacoes').select(cols, opcoes).eq('empresa_id', empresaId)
+    if (produtoId) q = q.eq('produto_id', produtoId)
+    if (nota !== undefined) q = q.eq('nota', nota)
+    if (de) q = q.gte('created_at', inicioDoDia(de))
+    if (ate) q = q.lt('created_at', fimDoDia(ate))
+    return q.order('created_at', { ascending: false }).order('id')
+  }
+  const [pagina, soma] = await Promise.all([
+    listar(filtrar(AVALIACAO_COLS, { count: 'exact' }), p, async (rows) => {
+      const produtos = await nomes('produtos', rows.map((r) => r.produto_id), empresaId)
+      return rows.map((r) => ({
+        id: r.id,
+        produto_id: r.produto_id,
+        produto_nome: produtos.get(String(r.produto_id)) || null,
+        cliente_nome: r.cliente_nome,
+        nota: num(r.nota),
+        comentario: str(r.comentario),
+        midias: midiasDaAvaliacao(r.midias_json),
+        pedido_id: str(r.pedido_id),
+        criado_em: r.created_at,
+      }))
+    }),
+    todas(() => filtrar('id, nota')),
+  ])
+  const porNota: Record<string, number> = { '1': 0, '2': 0, '3': 0, '4': 0, '5': 0 }
+  for (const r of soma.linhas) porNota[String(r.nota)] = (porNota[String(r.nota)] ?? 0) + 1
+  const total = soma.linhas.length
+  const media = total ? arred(soma.linhas.reduce((s, r) => s + num(r.nota), 0) / total) : null
+  return { ...pagina, totais: { avaliacoes: total, media, por_nota: porNota, truncado: soma.truncado } }
+}
+
 /* ───────── Cadastros ───────── */
 
 function cadastro(tabela: string, colunas: string, ordem: string, camposBusca: string[]) {
@@ -492,6 +550,20 @@ export const RECURSOS: Recurso[] = [
       const r = await umDaEmpresa('contas_receber', RECEBER_COLS, idDe(p), empresaId, 'Conta a receber')
       return { dados: (await mapReceber([r], empresaId))[0] }
     },
+  },
+  {
+    nome: 'listar_avaliacoes',
+    caminho: '/avaliacoes',
+    descricao:
+      'Avaliações que os clientes deixaram nos produtos da loja online, das mais novas para as mais antigas, com média e contagem por nota. Em produto com variações, use o id do produto principal.',
+    params: {
+      produto_id: { tipo: 'string', descricao: 'Só as avaliações deste produto.' },
+      nota: { tipo: 'integer', descricao: 'Só com esta nota (1 a 5).' },
+      de: { tipo: 'string', descricao: 'Feitas a partir desta data (AAAA-MM-DD).' },
+      ate: { tipo: 'string', descricao: 'Feitas até esta data (AAAA-MM-DD).' },
+      ...PAG,
+    },
+    executar: listarAvaliacoes,
   },
   {
     nome: 'listar_clientes',

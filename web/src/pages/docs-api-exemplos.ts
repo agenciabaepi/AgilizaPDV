@@ -192,6 +192,26 @@ export const EXEMPLOS: Record<string, Exemplo> = {
       dados: { id: 'forn-1', razao_social: 'Torrefação Exemplo Ltda', cnpj: '11.222.333/0001-81', ativo: 1 },
     },
   },
+  listar_avaliacoes: {
+    caminho: '/avaliacoes?nota=5',
+    resposta: {
+      dados: [
+        {
+          id: 'av-1',
+          produto_id: 'prod-1',
+          produto_nome: 'CABO TIPO C',
+          cliente_nome: 'Maria S.',
+          nota: 5,
+          comentario: 'Chegou rápido e funciona muito bem.',
+          midias: [],
+          pedido_id: 'ped-1',
+          criado_em: '2027-01-01T14:20:00Z',
+        },
+      ],
+      paginacao: { pagina: 1, limite: 50, total_registros: 1, total_paginas: 1 },
+      totais: { avaliacoes: 1, media: 5, por_nota: { '1': 0, '2': 0, '3': 0, '4': 0, '5': 1 }, truncado: false },
+    },
+  },
   cadastrar_cliente: {
     caminho: '/clientes',
     corpo: { nome: 'Maria Souza', cpf_cnpj: '111.444.777-35', telefone: '(12) 98888-7777', email: 'maria@exemplo.com.br' },

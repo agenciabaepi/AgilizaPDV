@@ -65,6 +65,7 @@ Outros clientes MCP que permitem enviar cabeçalho usam a mesma URL. Clientes qu
 | `/contas-pagar`, `/contas-pagar/{id}` | contas a pagar | `de`, `ate`, `status`, `vencidas` |
 | `/contas-receber`, `/contas-receber/{id}` | contas a receber | `de`, `ate`, `status`, `vencidas` |
 | `/contas-fixas` | despesas recorrentes | |
+| `/avaliacoes` | avaliações dos produtos da loja online, com fotos/vídeos, média e contagem por nota (só leitura) | `produto_id`, `nota`, `de`, `ate` |
 | `/clientes` | clientes | `busca` |
 | `/fornecedores` | fornecedores (sem dados bancários) | `busca` |
 | `/categorias`, `/marcas` | cadastros | |
