@@ -593,6 +593,8 @@ export type LojaOnlineAvaliacao = {
   comentario: string | null
   midias_json?: string | null
   pedido_id?: string | null
+  /** Preenchido quando a avaliação foi deixada fora da loja online e trazida para cá. */
+  origem?: string | null
   created_at: string
 }
 

@@ -10,6 +10,7 @@ import { ajustarEstoque, atualizarProduto, criarProduto, PARAMS_ATUALIZAR, PARAM
 import { enviarImagem, PARAMS_IMAGEM } from './imagem'
 import { cadastrarCategoria, cadastrarFornecedor, FORNECEDOR_COLS, PARAMS_CATEGORIA, PARAMS_FORNECEDOR } from './cadastros'
 import { CLIENTE_COLS, PARAMS_CLIENTE, PARAMS_CONTA_RECEBER, cadastrarCliente, cadastrarContaReceber } from './clientes-receber'
+import { PARAMS_AVALIACAO, adicionarAvaliacao } from './avaliacoes'
 import { PRODUTO_COLS, analisarEstoqueBaixo, mapProdutos } from './produto'
 
 export type ParamDef = { tipo: 'string' | 'integer' | 'number' | 'boolean'; descricao: string; valores?: string[]; obrigatorio?: boolean }
@@ -252,7 +253,7 @@ const pContas = (statusValidos: string[]): Record<string, ParamDef> => ({
 
 /* ───────── Avaliações (loja online) ───────── */
 
-const AVALIACAO_COLS = 'id, produto_id, cliente_nome, nota, comentario, midias_json, pedido_id, created_at'
+const AVALIACAO_COLS = 'id, produto_id, cliente_nome, nota, comentario, midias_json, pedido_id, origem, created_at'
 
 /** Endereços das fotos e vídeos enviados com a avaliação. */
 function midiasDaAvaliacao(json: unknown): { tipo: string; url: string }[] {
@@ -296,6 +297,7 @@ async function listarAvaliacoes(empresaId: string, p: Params) {
         comentario: str(r.comentario),
         midias: midiasDaAvaliacao(r.midias_json),
         pedido_id: str(r.pedido_id),
+        origem: str(r.origem),
         criado_em: r.created_at,
       }))
     }),
@@ -564,6 +566,15 @@ export const RECURSOS: Recurso[] = [
       ...PAG,
     },
     executar: listarAvaliacoes,
+  },
+  {
+    nome: 'adicionar_avaliacao',
+    caminho: '/avaliacoes',
+    metodo: 'POST',
+    descricao:
+      'Traz para a loja online uma avaliação que um cliente REAL deixou em outro lugar (marketplace, WhatsApp, balcão). Copie nome, nota e texto como o cliente escreveu e informe a origem, que aparece na página do produto. Nunca invente, reescreva ou gere avaliações: se não houver uma avaliação real, não use esta ferramenta.',
+    params: PARAMS_AVALIACAO,
+    executar: adicionarAvaliacao,
   },
   {
     nome: 'listar_clientes',

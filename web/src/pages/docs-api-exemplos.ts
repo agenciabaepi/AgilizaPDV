@@ -212,6 +212,14 @@ export const EXEMPLOS: Record<string, Exemplo> = {
       totais: { avaliacoes: 1, media: 5, por_nota: { '1': 0, '2': 0, '3': 0, '4': 0, '5': 1 }, truncado: false },
     },
   },
+  adicionar_avaliacao: {
+    caminho: '/avaliacoes',
+    corpo: { produto_id: 'prod-1', cliente_nome: 'Maria S.', nota: 5, comentario: 'Funciona muito bem.', origem: 'mercado_livre', data: '2026-12-20' },
+    resposta: {
+      ok: true,
+      dados: { id: 'av-2', produto_id: 'prod-1', cliente_nome: 'Maria S.', nota: 5, origem: 'mercado_livre', midias: [] },
+    },
+  },
   cadastrar_cliente: {
     caminho: '/clientes',
     corpo: { nome: 'Maria Souza', cpf_cnpj: '111.444.777-35', telefone: '(12) 98888-7777', email: 'maria@exemplo.com.br' },

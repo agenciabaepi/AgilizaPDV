@@ -40,6 +40,7 @@ Outros clientes MCP que permitem enviar cabeçalho usam a mesma URL. Clientes qu
 | `cadastrar_fornecedor` | `POST /fornecedores` | `razao_social`, `cnpj` (CPF ou CNPJ), contato, endereço, condição de pagamento |
 | `cadastrar_cliente` | `POST /clientes` | `nome`; `cpf_cnpj` (CPF ou CNPJ), `telefone`, `email`, endereço, `limite_credito`, `observacoes` |
 | `cadastrar_conta_a_receber` | `POST /contas-receber` | `cliente_id` (ou `cliente_cpf_cnpj`), `valor`, `vencimento`, `descricao`; `parcelas` (1 a 24, mensais) |
+| `adicionar_avaliacao` | `POST /avaliacoes` | avaliação **real** deixada em outro canal: `produto_id`, `cliente_nome`, `nota`, `origem` (obrigatória, aparece na loja); `comentario`, `data`, `fotos`, `video`. Exige `web/sql/supabase-api-avaliacoes-origem.sql` |
 | `enviar_imagem` | `POST /imagens` | arquivo (multipart, campo `arquivo`; binário; ou `arquivo_base64`) **ou** `url`; `produto_id`, `galeria` |
 | `movimentar_estoque` | `POST /movimentos-estoque` | `produto_id`, `operacao` (`entrada`, `saida`, `saldo`), `quantidade`, `custo_unitario` |
 
@@ -65,7 +66,7 @@ Outros clientes MCP que permitem enviar cabeçalho usam a mesma URL. Clientes qu
 | `/contas-pagar`, `/contas-pagar/{id}` | contas a pagar | `de`, `ate`, `status`, `vencidas` |
 | `/contas-receber`, `/contas-receber/{id}` | contas a receber | `de`, `ate`, `status`, `vencidas` |
 | `/contas-fixas` | despesas recorrentes | |
-| `/avaliacoes` | avaliações dos produtos da loja online, com fotos/vídeos, média e contagem por nota (só leitura) | `produto_id`, `nota`, `de`, `ate` |
+| `/avaliacoes` | avaliações dos produtos da loja online, com fotos/vídeos, média e contagem por nota | `produto_id`, `nota`, `de`, `ate` |
 | `/clientes` | clientes | `busca` |
 | `/fornecedores` | fornecedores (sem dados bancários) | `busca` |
 | `/categorias`, `/marcas` | cadastros | |

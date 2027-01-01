@@ -15,6 +15,16 @@ function Stars({ value, size = 16 }: { value: number; size?: number }) {
   )
 }
 
+const ORIGENS: Record<string, string> = {
+  mercado_livre: 'Avaliação trazida do Mercado Livre',
+  shopee: 'Avaliação trazida da Shopee',
+  whatsapp: 'Avaliação recebida pelo WhatsApp',
+  instagram: 'Avaliação recebida pelo Instagram',
+  google: 'Avaliação trazida do Google',
+  loja_fisica: 'Avaliação recebida na loja física',
+}
+const rotuloOrigem = (origem: string) => ORIGENS[origem] ?? 'Avaliação recebida fora da loja online'
+
 export function ReviewMidiaThumb({
   midia,
   onOpen,
@@ -154,6 +164,7 @@ export function LojaOnlineProductReviews({ avaliacoes }: { avaliacoes: LojaOnlin
                 <Stars value={a.nota} size={14} />
               </div>
               {a.cliente_id ? <p className="loja-galaxy-pdp-reviews-badge">Compra verificada</p> : null}
+              {a.origem ? <p className="loja-galaxy-pdp-reviews-origem">{rotuloOrigem(a.origem)}</p> : null}
               {a.comentario && <p>{a.comentario}</p>}
               {midias.length > 0 ? (
                 <div className="loja-galaxy-pdp-reviews-midias">
