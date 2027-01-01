@@ -11,7 +11,7 @@ import { lojaOnlineFreteGratisProgress, resolveLojaOnlineLogoHeader } from '../.
 import { LojaOnlineAnnouncementBar } from './LojaOnlineAnnouncementBar'
 import { LojaOnlineAnalytics } from './LojaOnlineAnalytics'
 import { LojaOnlineTracker } from './LojaOnlineTracker'
-import { splitLojaOnlineBannersBySlot } from '../../lib/loja-online-types'
+import { bannersNoAr } from '../../lib/loja-online-banner-exibicao'
 import { LojaOnlineBannerCarousel } from './LojaOnlineBannerCarousel'
 import { LojaOnlineFeaturedSection } from './LojaOnlineFeaturedSection'
 import { LojaOnlineCategoriasSection } from './LojaOnlineCategoriasSection'
@@ -79,7 +79,7 @@ export function LojaOnlineLayout() {
     mostrarTodos: menuMostrarTodos,
   } = useLojaOnlineMenuCategorias()
   const logoHeader = resolveLojaOnlineLogoHeader(store)
-  const bannersTopo = useMemo(() => splitLojaOnlineBannersBySlot(banners).topo, [banners])
+  const bannersTopo = useMemo(() => bannersNoAr(banners, 'topo'), [banners])
 
   useLojaOnlineSeo(
     store

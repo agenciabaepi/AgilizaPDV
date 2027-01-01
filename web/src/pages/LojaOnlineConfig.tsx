@@ -30,20 +30,14 @@ import {
   BarChart3,
   Sparkles,
   Layers,
-  Pencil,
   Copy,
   Check,
   RefreshCw,
-  Monitor,
-  Smartphone,
 } from 'lucide-react'
 import { WEB_SESSION_KEY } from '../lib/auth-session'
 import type { EmpresaConfig, UpdateEmpresaConfigInput } from '../vite-env'
-import type { LojaOnlineBanner, LojaOnlineFaixaAviso, LojaOnlineBannerTamanho, LojaOnlineBannerVariant, LojaOnlineFaixaEfeito, LojaOnlineFaixaSentido, LojaOnlineFaixaVelocidade } from '../lib/loja-online-types'
+import type { LojaOnlineBanner, LojaOnlineFaixaAviso, LojaOnlineBannerSlot, LojaOnlineBannerTamanho, LojaOnlineBannerVariant, LojaOnlineFaixaEfeito, LojaOnlineFaixaSentido, LojaOnlineFaixaVelocidade } from '../lib/loja-online-types'
 import {
-  LOJA_ONLINE_BANNER_TAMANHOS,
-  LOJA_ONLINE_BANNER_TAMANHOS_MOBILE,
-  getLojaOnlineBannerSpec,
   parseLojaOnlineBanners,
   parseLojaOnlineFaixaConfig,
   serializeLojaOnlineFaixaConfig,
@@ -93,7 +87,6 @@ import { LojaOnlineInteligenciaPage } from './LojaOnlineInteligenciaPage'
 import { BannerStudioModal, type BannerStudioSavePayload } from '../components/loja-online/BannerStudioModal'
 import {
   estimateBannerJsonBytes,
-  formatBannerDimensions,
   formatBannerJsonLimitLabel,
   LOJA_ONLINE_BANNERS_JSON_MAX_BYTES,
 } from '../lib/loja-online-banner-studio'
@@ -125,15 +118,8 @@ import {
   type LojaOnlineDominioStatus,
 } from '../lib/loja-online-dominio-api'
 import { appendLojaOnlineInternalQuery } from '../lib/loja-online-internal-analytics'
-import { readBannerImagemFile } from '../lib/produto-imagem'
-import {
-  BANNER_ANIMADO_MAX_MB,
-  isArquivoDeBannerAnimado,
-  normalizarPaginaDeBanner,
-  validarHtmlDeBanner,
-} from '../lib/loja-online-banner-animado'
-import { uploadBannerAnimado } from '../lib/produto-midias-storage'
-import { LojaOnlineBannerAnimado } from '../components/loja-online/LojaOnlineBannerAnimado'
+import { tamanhosDoMeio } from '../lib/loja-online-banner-exibicao'
+import { LojaBannersEditor } from '../components/loja-online/LojaBannersEditor'
 import {
   LOJA_ONLINE_MENU_PADRAO,
   parseLojaOnlineMenuConfig,
@@ -237,10 +223,6 @@ function readImageFile(file: File, maxKb: number): Promise<string> {
 }
 
 /** Banner: mantém a resolução alta (vai para o Storage, não fica no JSON). */
-async function readBannerImageFile(file: File): Promise<string> {
-  return readBannerImagemFile(file)
-}
-
 function mpCredentialMode(value: string): 'test' | 'live' | null {
   const v = value.trim()
   if (v.startsWith('TEST-')) return 'test'
@@ -363,8 +345,8 @@ export function LojaOnlineConfig() {
   const [mpAccessToken, setMpAccessToken] = useState('')
   const [mpTokenConfigured, setMpTokenConfigured] = useState(false)
   const [bannerStudioOpen, setBannerStudioOpen] = useState(false)
-  const [paginaBanner, setPaginaBanner] = useState('')
-  const [enviandoPagina, setEnviandoPagina] = useState(false)
+  const [bannerStudioSlot, setBannerStudioSlot] = useState<LojaOnlineBannerSlot>('topo')
+  const [bannersOriginais, setBannersOriginais] = useState<string | null>(null)
   const [bannerStudioEditId, setBannerStudioEditId] = useState<string | null>(null)
   const [bannerStudioVariant, setBannerStudioVariant] = useState<LojaOnlineBannerVariant>('desktop')
 
@@ -389,9 +371,13 @@ export function LojaOnlineConfig() {
           setSlug(c.loja_online_slug ?? '')
           setTitulo(c.loja_online_titulo ?? '')
           setDescricao(c.loja_online_descricao ?? '')
-          setBanners(parseLojaOnlineBanners(c.loja_online_banners_json, c.loja_online_banner))
-          setBannerTamanho(resolveLojaOnlineBannerTamanho(c.loja_online_banner_tamanho))
-          setBannerTamanhoMobile(resolveLojaOnlineBannerTamanho(c.loja_online_banner_tamanho_mobile))
+          const bannersLidos = parseLojaOnlineBanners(c.loja_online_banners_json, c.loja_online_banner)
+          const tamanhoLido = resolveLojaOnlineBannerTamanho(c.loja_online_banner_tamanho)
+          const tamanhoMobileLido = resolveLojaOnlineBannerTamanho(c.loja_online_banner_tamanho_mobile)
+          setBanners(bannersLidos)
+          setBannerTamanho(tamanhoLido)
+          setBannerTamanhoMobile(tamanhoMobileLido)
+          setBannersOriginais(JSON.stringify([bannersLidos, tamanhoLido, tamanhoMobileLido]))
           setFaixaAtiva(c.loja_online_faixa_ativa === 1)
           const faixa = parseLojaOnlineFaixaConfig(c.loja_online_faixa_avisos_json)
           setFaixaAvisos(faixa.avisos)
@@ -692,104 +678,17 @@ export function LojaOnlineConfig() {
     }
   }
 
-  const addBanner = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
-    try {
-      const imagem = await readBannerImageFile(file)
-      const nextBanners = [
-        ...banners,
-        { id: crypto.randomUUID(), imagem, ordem: banners.length },
-      ]
-      if (estimateBannerJsonBytes(nextBanners) > LOJA_ONLINE_BANNERS_JSON_MAX_BYTES) {
-        setMessage({
-          type: 'error',
-          text: `Os banners excedem o limite de ${formatBannerJsonLimitLabel()}. Reduza imagens ou remova banners antigos.`,
-        })
-      } else {
-        setBanners(nextBanners)
-        setMessage(null)
-      }
-    } catch (err) {
-      setMessage({ type: 'error', text: err instanceof Error ? err.message : 'Erro no upload.' })
-    }
-    e.target.value = ''
-  }
-
-  const salvarPaginaNoBanner = (pagina: string, id?: string) => {
-    setBanners((prev) =>
-      id
-        ? prev.map((b) => (b.id === id ? { ...b, pagina } : b))
-        : [...prev, { id: crypto.randomUUID(), imagem: '', pagina, ordem: prev.length }]
-    )
-    setMessage({
-      type: 'success',
-      text: 'Banner animado adicionado. Confira a prévia e clique em "Salvar loja online" para publicar no site.',
-    })
-  }
-
-  /** Envia o .html; com `id`, troca o arquivo de um banner que já existe. */
-  const enviarBannerAnimado = async (e: React.ChangeEvent<HTMLInputElement>, id?: string) => {
-    const input = e.target
-    const file = input.files?.[0]
-    if (!file || !empresaId) return
-    setEnviandoPagina(true)
-    try {
-      const erro = validarHtmlDeBanner(file.name, file.size, await file.text())
-      if (erro) throw new Error(erro)
-      salvarPaginaNoBanner(await uploadBannerAnimado({ empresaId, file }), id)
-    } catch (err) {
-      setMessage({ type: 'error', text: err instanceof Error ? err.message : 'Erro no upload.' })
-    } finally {
-      setEnviandoPagina(false)
-      input.value = ''
-    }
-  }
-
-  const addPaginaBanner = () => {
-    const pagina = normalizarPaginaDeBanner(paginaBanner)
-    if (!pagina) {
-      setMessage({ type: 'error', text: 'Informe o endereço completo da página, começando com https://' })
-      return
-    }
-    salvarPaginaNoBanner(pagina)
-    setPaginaBanner('')
-  }
-
-  const openBannerStudio = (editId?: string, variant: LojaOnlineBannerVariant = 'desktop') => {
-    setBannerStudioEditId(editId ?? null)
-    setBannerStudioVariant(variant)
+  const openBannerStudio = (p: { id?: string; variant: LojaOnlineBannerVariant; slot: LojaOnlineBannerSlot }) => {
+    setBannerStudioEditId(p.id ?? null)
+    setBannerStudioVariant(p.variant)
+    setBannerStudioSlot(p.slot)
     setBannerStudioOpen(true)
   }
 
-  const setBannerMobileImage = async (id: string, e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
-    try {
-      const imagemMobile = await readBannerImageFile(file)
-      const nextBanners = banners.map((b) =>
-        b.id === id ? { ...b, imagemMobile, studioMobile: null } : b
-      )
-      if (estimateBannerJsonBytes(nextBanners) > LOJA_ONLINE_BANNERS_JSON_MAX_BYTES) {
-        setMessage({
-          type: 'error',
-          text: `Os banners excedem o limite de ${formatBannerJsonLimitLabel()}. Reduza imagens ou remova banners antigos.`,
-        })
-      } else {
-        setBanners(nextBanners)
-        setMessage(null)
-      }
-    } catch (err) {
-      setMessage({ type: 'error', text: err instanceof Error ? err.message : 'Erro no upload.' })
-    }
-    e.target.value = ''
-  }
-
-  const clearBannerMobileImage = (id: string) => {
-    setBanners((prev) =>
-      prev.map((b) => (b.id === id ? { ...b, imagemMobile: null, studioMobile: null } : b))
-    )
-  }
+  const bannersPendentes =
+    bannersOriginais !== null &&
+    section === 'banners' &&
+    JSON.stringify([banners, bannerTamanho, bannerTamanhoMobile]) !== bannersOriginais
 
   const handleBannerStudioSave = (payload: BannerStudioSavePayload) => {
     const studioForDb = expandStudioFromTransfer(payload.studio, payload.imagem)
@@ -826,9 +725,19 @@ export function LojaOnlineConfig() {
           link: existing?.link ?? null,
         }
 
+    const meio = tamanhosDoMeio(banners)
     const nextBanners = existing
       ? banners.map((b) => (b.id === existing.id ? { ...b, ...nextBanner } : b))
-      : [...banners, nextBanner]
+      : [
+          ...banners,
+          {
+            ...nextBanner,
+            slot: bannerStudioSlot,
+            ...(bannerStudioSlot === 'meio'
+              ? { tamanhoMeio: meio.tamanho, tamanhoMeioMobile: meio.tamanhoMobile }
+              : {}),
+          },
+        ]
 
     if (estimateBannerJsonBytes(nextBanners) > LOJA_ONLINE_BANNERS_JSON_MAX_BYTES) {
       setMessage({
@@ -848,6 +757,10 @@ export function LojaOnlineConfig() {
 
   const handleSave = async () => {
     if (!empresaId) return
+    if (banners.some((b) => b.inicio && b.fim && Date.parse(b.fim) <= Date.parse(b.inicio))) {
+      setMessage({ type: 'error', text: 'Há um banner com a data de saída antes da data de início. Corrija para salvar.' })
+      return
+    }
     const normalizedSlug = slug.trim() ? normalizeLojaOnlineSlug(slug) : ''
     const err = normalizedSlug ? validateLojaOnlineSlug(normalizedSlug) : null
     if (ativa && !normalizedSlug) {
@@ -1048,6 +961,7 @@ export function LojaOnlineConfig() {
       if (melhorEnvioToken.trim()) data.loja_online_melhor_envio_token = melhorEnvioToken.trim()
       const previousDomain = config?.loja_online_dominio_custom ?? null
       await window.electronAPI.empresas.updateConfig(empresaId, data)
+      setBannersOriginais(JSON.stringify([bannersSalvos, bannerTamanho, bannerTamanhoMobile]))
       setDominioCustom(normalizedDomain ?? '')
       try {
         const status = await syncLojaOnlineCustomDomain({
@@ -1096,8 +1010,6 @@ export function LojaOnlineConfig() {
     !!mpAccessTokenMode &&
     mpPublicKeyMode !== mpAccessTokenMode
 
-  const bannerSpec = getLojaOnlineBannerSpec(bannerTamanho)
-  const bannerSpecMobile = getLojaOnlineBannerSpec(bannerTamanhoMobile, 'mobile')
 
   return (
     <>
@@ -1743,366 +1655,17 @@ export function LojaOnlineConfig() {
           {section === 'banners' && (
             <>
               <LojaAdminSectionIntro section="banners" />
-              <Card className="page-card config-loja-card loja-online-grid-full">
-                <CardHeader><span><LayoutTemplate size={20} /> Banners da vitrine</span></CardHeader>
-                <CardBody className="loja-online-card-body">
-                  <p className="loja-online-subsection-title">
-                    <Monitor size={16} /> Computador
-                  </p>
-                  <p className="loja-online-hint">Escolha a altura do banner no computador e telas grandes.</p>
-                  <div className="loja-admin-banner-tamanhos" role="radiogroup" aria-label="Tamanho do banner no computador">
-                    {LOJA_ONLINE_BANNER_TAMANHOS.map((opt) => (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        role="radio"
-                        aria-checked={bannerTamanho === opt.id}
-                        className={`loja-admin-banner-tamanho${bannerTamanho === opt.id ? ' is-active' : ''}`}
-                        onClick={() => setBannerTamanho(opt.id)}
-                      >
-                        <span
-                          className={`loja-admin-banner-tamanho-preview loja-admin-banner-tamanho-preview--${opt.id}`}
-                          aria-hidden
-                        />
-                        <span className="loja-admin-banner-tamanho-label">{opt.label}</span>
-                        <span className="loja-admin-banner-tamanho-ratio">{opt.ratioLabel}</span>
-                        <span className="loja-admin-banner-tamanho-desc">{opt.description}</span>
-                      </button>
-                    ))}
-                  </div>
-                  <p className="loja-online-banner-spec">
-                    <span className="loja-online-banner-spec-ratio">{bannerSpec.ratioLabel}</span>
-                    <span>
-                      Proporção ideal no computador. Recomendado:{' '}
-                      <strong>
-                        {bannerSpec.recommendedPx.width} × {bannerSpec.recommendedPx.height} px
-                      </strong>
-                      . Na loja o banner mantém a proporção {bannerSpec.ratioLabel} em toda a largura da tela;
-                      use essa medida na arte para não cortar.
-                    </span>
-                  </p>
-
-                  <p className="loja-online-subsection-title loja-online-subsection-title--spaced">
-                    <Smartphone size={16} /> Celular
-                  </p>
-                  <p className="loja-online-hint">
-                    Opcional: envie uma arte exclusiva para o celular. Se ficar vazio, a loja reutiliza a imagem do
-                    computador na mesma proporção (sem cortar).
-                  </p>
-                  <div className="loja-admin-banner-tamanhos" role="radiogroup" aria-label="Tamanho do banner no celular">
-                    {LOJA_ONLINE_BANNER_TAMANHOS_MOBILE.map((opt) => (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        role="radio"
-                        aria-checked={bannerTamanhoMobile === opt.id}
-                        className={`loja-admin-banner-tamanho${bannerTamanhoMobile === opt.id ? ' is-active' : ''}`}
-                        onClick={() => setBannerTamanhoMobile(opt.id)}
-                      >
-                        <span
-                          className={`loja-admin-banner-tamanho-preview loja-admin-banner-tamanho-preview--mobile-${opt.id}`}
-                          aria-hidden
-                        />
-                        <span className="loja-admin-banner-tamanho-label">{opt.label}</span>
-                        <span className="loja-admin-banner-tamanho-ratio">{opt.ratioLabel}</span>
-                        <span className="loja-admin-banner-tamanho-desc">{opt.description}</span>
-                      </button>
-                    ))}
-                  </div>
-                  <p className="loja-online-banner-spec">
-                    <span className="loja-online-banner-spec-ratio">{bannerSpecMobile.ratioLabel}</span>
-                    <span>
-                      Proporção ideal no celular. Recomendado:{' '}
-                      <strong>
-                        {bannerSpecMobile.recommendedPx.width} × {bannerSpecMobile.recommendedPx.height} px
-                      </strong>
-                      . No telefone, se houver arte exclusiva, usa a proporção {bannerSpecMobile.ratioLabel}.
-                      Sem arte de celular, a loja adapta a imagem do computador sem cortar.
-                    </span>
-                  </p>
-
-                  <div className="loja-admin-banners">
-                    {banners.map((b) => {
-                      const previewTamanho = b.tamanho ?? bannerTamanho
-                      const previewTamanhoMobile = b.tamanhoMobile ?? bannerTamanhoMobile
-                      const dims = formatBannerDimensions(b.studio)
-                      const dimsMobile = formatBannerDimensions(b.studioMobile)
-                      const spec = getLojaOnlineBannerSpec(previewTamanho)
-                      const specMobile = getLojaOnlineBannerSpec(previewTamanhoMobile, 'mobile')
-                      const hasMobileArt = Boolean(b.imagemMobile)
-                      return (
-                      <div key={b.id} className="loja-admin-banner-item">
-                        {b.pagina ? (
-                        <>
-                          <div className="loja-admin-banner-variants">
-                            <div className="loja-admin-banner-variant">
-                              <span className="loja-admin-banner-variant-label">
-                                <Monitor size={14} /> Computador
-                              </span>
-                              <div className={`loja-online-banner-preview loja-online-banner-preview--${bannerTamanho}`}>
-                                <LojaOnlineBannerAnimado pagina={b.pagina} />
-                                <div className="loja-online-banner-actions">
-                                  <button
-                                    type="button"
-                                    className="loja-online-banner-remove"
-                                    onClick={() => setBanners((p) => p.filter((x) => x.id !== b.id))}
-                                    aria-label="Remover banner"
-                                  >
-                                    <X size={16} />
-                                  </button>
-                                </div>
-                              </div>
-                            </div>
-                            <div className="loja-admin-banner-variant">
-                              <span className="loja-admin-banner-variant-label">
-                                <Smartphone size={14} /> Celular
-                              </span>
-                              <div
-                                className={`loja-online-banner-preview loja-online-banner-preview--mobile-${bannerTamanhoMobile} loja-admin-banner-pagina-celular`}
-                              >
-                                <LojaOnlineBannerAnimado pagina={b.pagina} />
-                              </div>
-                            </div>
-                          </div>
-                          <div className="loja-admin-banner-meta">
-                            <span className="loja-admin-banner-badge">Banner animado</span>
-                            {isArquivoDeBannerAnimado(b.pagina) ? (
-                              <label className="loja-admin-banner-replace">
-                                Trocar arquivo
-                                <input
-                                  type="file"
-                                  accept=".html,.htm"
-                                  hidden
-                                  disabled={enviandoPagina}
-                                  onChange={(e) => void enviarBannerAnimado(e, b.id)}
-                                />
-                              </label>
-                            ) : (
-                              <span className="loja-admin-banner-meta-text">{b.pagina}</span>
-                            )}
-                          </div>
-                        </>
-                        ) : (
-                        <div className="loja-admin-banner-variants">
-                          <div className="loja-admin-banner-variant">
-                            <span className="loja-admin-banner-variant-label">
-                              <Monitor size={14} /> Computador
-                            </span>
-                            <div
-                              className={`loja-online-banner-preview loja-online-banner-preview--${previewTamanho}`}
-                            >
-                              <img src={b.imagem} alt="" />
-                              <div className="loja-online-banner-actions">
-                                <button
-                                  type="button"
-                                  className="loja-online-banner-action"
-                                  onClick={() => openBannerStudio(b.id, 'desktop')}
-                                  aria-label="Editar no Banner Studio"
-                                  title="Editar no Banner Studio"
-                                >
-                                  <Pencil size={14} />
-                                </button>
-                                <button
-                                  type="button"
-                                  className="loja-online-banner-remove"
-                                  onClick={() => setBanners((p) => p.filter((x) => x.id !== b.id))}
-                                  aria-label="Remover banner"
-                                >
-                                  <X size={16} />
-                                </button>
-                              </div>
-                            </div>
-                            <div className="loja-admin-banner-meta">
-                              {b.studio ? (
-                                <span className="loja-admin-banner-badge">Banner Studio</span>
-                              ) : (
-                                <span className="loja-admin-banner-badge loja-admin-banner-badge--upload">Imagem</span>
-                              )}
-                              <span className="loja-admin-banner-meta-text">
-                                {dims ?? `${spec.recommendedPx.width} × ${spec.recommendedPx.height} px`}
-                                {' · '}
-                                {spec.label}
-                              </span>
-                            </div>
-                          </div>
-                          <div className="loja-admin-banner-variant">
-                            <span className="loja-admin-banner-variant-label">
-                              <Smartphone size={14} /> Celular
-                            </span>
-                            {hasMobileArt ? (
-                              <>
-                                <div
-                                  className={`loja-online-banner-preview loja-online-banner-preview--mobile-${previewTamanhoMobile}`}
-                                >
-                                  <img src={b.imagemMobile ?? ''} alt="" />
-                                  <div className="loja-online-banner-actions">
-                                    <button
-                                      type="button"
-                                      className="loja-online-banner-action"
-                                      onClick={() => openBannerStudio(b.id, 'mobile')}
-                                      aria-label="Editar versão celular no Banner Studio"
-                                      title="Editar no Banner Studio"
-                                    >
-                                      <Pencil size={14} />
-                                    </button>
-                                    <button
-                                      type="button"
-                                      className="loja-online-banner-remove"
-                                      onClick={() => clearBannerMobileImage(b.id)}
-                                      aria-label="Remover imagem do celular"
-                                      title="Remover imagem do celular"
-                                    >
-                                      <X size={16} />
-                                    </button>
-                                  </div>
-                                </div>
-                                <div className="loja-admin-banner-meta">
-                                  {b.studioMobile ? (
-                                    <span className="loja-admin-banner-badge">Banner Studio</span>
-                                  ) : (
-                                    <span className="loja-admin-banner-badge loja-admin-banner-badge--upload">Imagem</span>
-                                  )}
-                                  <span className="loja-admin-banner-meta-text">
-                                    {dimsMobile ?? `${specMobile.recommendedPx.width} × ${specMobile.recommendedPx.height} px`}
-                                    {' · '}
-                                    {specMobile.label}
-                                  </span>
-                                  <label className="loja-admin-banner-replace">
-                                    Trocar imagem
-                                    <input
-                                      type="file"
-                                      accept="image/*,.heic,.heif"
-                                      hidden
-                                      onChange={(e) => void setBannerMobileImage(b.id, e)}
-                                    />
-                                  </label>
-                                </div>
-                              </>
-                            ) : (
-                              <div
-                                className={`loja-online-banner-preview loja-online-banner-preview--mobile-${previewTamanhoMobile} loja-online-banner-preview--empty`}
-                              >
-                                <label className="loja-online-banner-empty">
-                                  <Smartphone size={22} />
-                                  <span>Enviar imagem do celular</span>
-                                  <span className="loja-online-banner-empty-hint">
-                                    {specMobile.recommendedPx.width} × {specMobile.recommendedPx.height} px
-                                  </span>
-                                  <input
-                                    type="file"
-                                    accept="image/*,.heic,.heif"
-                                    hidden
-                                    onChange={(e) => void setBannerMobileImage(b.id, e)}
-                                  />
-                                </label>
-                                <button
-                                  type="button"
-                                  className="loja-online-banner-empty-studio"
-                                  onClick={() => openBannerStudio(b.id, 'mobile')}
-                                >
-                                    <Sparkles size={14} /> Criar no Banner Studio
-                                  </button>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                        )}
-                        <div className="loja-admin-banner-slot">
-                          <label className="input-label" htmlFor={`banner-slot-${b.id}`}>
-                            Posição na home
-                          </label>
-                          <select
-                            id={`banner-slot-${b.id}`}
-                            className="input-el"
-                            value={b.slot === 'meio' ? 'meio' : 'topo'}
-                            onChange={(e) =>
-                              setBanners((prev) =>
-                                prev.map((x) =>
-                                  x.id === b.id
-                                    ? { ...x, slot: e.target.value === 'meio' ? 'meio' : 'topo' }
-                                    : x
-                                )
-                              )
-                            }
-                          >
-                            <option value="topo">Topo (carrossel)</option>
-                            <option value="meio">Meio da home (estático)</option>
-                          </select>
-                          <span className="input-hint">
-                            Meio da home: faixa full-width abaixo de “Conheça nossos produtos”.
-                          </span>
-                        </div>
-                        <Input
-                          label="Link ao clicar (opcional)"
-                          value={b.link ?? ''}
-                          onChange={(e) =>
-                            setBanners((prev) =>
-                              prev.map((x) => (x.id === b.id ? { ...x, link: e.target.value } : x))
-                            )
-                          }
-                          placeholder="https://… ou carrinho"
-                          hint="URL completa ou caminho da loja (ex.: carrinho, produto/abc). Vazio = só imagem."
-                        />
-                      </div>
-                    )})}
-                  </div>
-                  <div className="loja-admin-banner-actions-row">
-                    <Button
-                      type="button"
-                      variant="primary"
-                      size="sm"
-                      leftIcon={<Sparkles size={16} />}
-                      onClick={() => openBannerStudio()}
-                    >
-                      Criar com Banner Studio
-                    </Button>
-                    <label className="loja-online-upload loja-online-upload--inline">
-                      <Upload size={18} /><span>Enviar imagem (computador)</span>
-                      <input type="file" accept="image/*,.heic,.heif" onChange={addBanner} hidden />
-                    </label>
-                  </div>
-                  <p className="loja-online-hint">
-                    Aceita fotos grandes (até 15 MB): a imagem é redimensionada e comprimida automaticamente.
-                  </p>
-                </CardBody>
-              </Card>
-
-              <Card className="page-card config-loja-card loja-online-grid-full">
-                <CardHeader><span><Sparkles size={20} /> Banner animado</span></CardHeader>
-                <CardBody className="loja-online-card-body">
-                  <p className="loja-online-hint">
-                    Um banner que se mexe, feito em HTML. Envie o arquivo pronto ou informe o endereço de uma página. Ele
-                    usa os mesmos tamanhos escolhidos acima, no computador e no celular.
-                  </p>
-                  <div className="loja-admin-banner-pagina">
-                    <Input
-                      label="Endereço da página"
-                      value={paginaBanner}
-                      onChange={(e) => setPaginaBanner(e.target.value)}
-                      placeholder="https://…"
-                    />
-                    <Button type="button" variant="secondary" onClick={addPaginaBanner} disabled={!paginaBanner.trim()}>
-                      Usar página
-                    </Button>
-                    <label className="loja-online-upload loja-online-upload--inline">
-                      <Upload size={18} />
-                      <span>{enviandoPagina ? 'Enviando…' : 'Enviar arquivo HTML'}</span>
-                      <input
-                        type="file"
-                        accept=".html,.htm"
-                        hidden
-                        disabled={enviandoPagina}
-                        onChange={(e) => void enviarBannerAnimado(e)}
-                      />
-                    </label>
-                  </div>
-                  <p className="loja-online-hint">
-                    Arquivo de até {BANNER_ANIMADO_MAX_MB} MB, com imagens e fontes dentro dele. Use só arquivos e páginas em
-                    que você confia. Alguns sites não permitem aparecer dentro de outro: confira na prévia antes de salvar.
-                    Botões dentro do banner não abrem nada; use o campo “Link ao clicar”.
-                  </p>
-                </CardBody>
-              </Card>
+              <LojaBannersEditor
+                empresaId={empresaId}
+                banners={banners}
+                onBanners={setBanners}
+                tamanho={bannerTamanho}
+                tamanhoMobile={bannerTamanhoMobile}
+                onTamanho={setBannerTamanho}
+                onTamanhoMobile={setBannerTamanhoMobile}
+                onStudio={openBannerStudio}
+                onMensagem={setMessage}
+              />
             </>
           )}
 
@@ -2644,12 +2207,21 @@ export function LojaOnlineConfig() {
           <Button onClick={handleSave} disabled={saving || loading} leftIcon={<Save size={18} />}>
             {saving ? 'Salvando…' : 'Salvar loja online'}
           </Button>
+          {section === 'banners' && bannersPendentes && !saving ? (
+            <span className="bn-pendente" role="status">Há alterações que ainda não estão na loja.</span>
+          ) : null}
         </div>
       )}
 
       <BannerStudioModal
         open={bannerStudioOpen}
-        tamanho={bannerStudioVariant === 'mobile' ? bannerTamanhoMobile : bannerTamanho}
+        tamanho={
+          bannerStudioSlot === 'meio'
+            ? tamanhosDoMeio(banners)[bannerStudioVariant === 'mobile' ? 'tamanhoMobile' : 'tamanho']
+            : bannerStudioVariant === 'mobile'
+              ? bannerTamanhoMobile
+              : bannerTamanho
+        }
         variant={bannerStudioVariant}
         banner={
           bannerStudioEditId
