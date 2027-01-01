@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { useAuth } from '../../hooks/useAuth'
 import { useSyncDataRefresh } from '../../hooks/useSyncDataRefresh'
 import { Button, Input, Alert, Dialog, useOperationToast } from '../../components/ui'
+import { CategoriaIconeEscolha } from '../../components/loja-online/CategoriaIconeEscolha'
 import type { CategoriaTreeNode } from '../../vite-env'
 import { Plus, Pencil, Trash2, FolderOpen, ChevronRight, ChevronDown, Tag, Upload, X } from 'lucide-react'
 
@@ -257,10 +258,7 @@ export function CategoriasArvore() {
             <p style={{ fontSize: 'var(--text-sm)', fontWeight: 600, margin: '0 0 8px' }}>
               Ícone do carrossel
             </p>
-            <p style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--text-sm)', margin: '0 0 12px' }}>
-              PNG com fundo transparente, usado no círculo do carrossel de categorias.
-            </p>
-            <div className="form-produto-imagem-block">
+            <div className="form-produto-imagem-block" style={{ marginBottom: 12 }}>
               <div className="form-produto-imagem-preview">
                 {imagem ? (
                   <img
@@ -270,28 +268,17 @@ export function CategoriasArvore() {
                   />
                 ) : (
                   <span style={{ color: 'var(--color-text-muted)', fontSize: 'var(--text-sm)', padding: 8, textAlign: 'center' }}>
-                    Sem ícone
+                    Sem ícone próprio
                   </span>
                 )}
               </div>
-              <div className="form-produto-imagem-actions">
-                <label className="btn btn--secondary btn--md" style={{ cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 8, width: 'fit-content' }}>
-                  <input
-                    type="file"
-                    accept="image/png,image/jpeg,image/jpg,image/webp,image/gif"
-                    onChange={(e) => readImagemFile(e, setImagem)}
-                    style={{ display: 'none' }}
-                  />
-                  <Upload size={18} />
-                  Enviar ícone
-                </label>
-                {imagem ? (
-                  <Button variant="secondary" leftIcon={<X size={18} />} type="button" onClick={() => setImagem('')}>
-                    Remover
-                  </Button>
-                ) : null}
-              </div>
+              {imagem ? (
+                <Button variant="secondary" leftIcon={<X size={18} />} type="button" onClick={() => setImagem('')}>
+                  Remover
+                </Button>
+              ) : null}
             </div>
+            <CategoriaIconeEscolha key={editing?.id ?? 'nova'} nome={nome} imagem={imagem} onChange={setImagem} />
             <Input
               label="Ou URL do ícone"
               value={imagem.startsWith('data:') ? '' : imagem}
