@@ -278,7 +278,7 @@ export function CategoriasArvore() {
                 </Button>
               ) : null}
             </div>
-            <CategoriaIconeEscolha key={editing?.id ?? 'nova'} nome={nome} imagem={imagem} onChange={setImagem} />
+            <CategoriaIconeEscolha key={editing?.id ?? 'nova'} nome={nome} imagem={imagem} empresaId={empresaId} categoriaId={editing?.id ?? null} onChange={setImagem} />
             <Input
               label="Ou URL do ícone"
               value={imagem.startsWith('data:') ? '' : imagem}

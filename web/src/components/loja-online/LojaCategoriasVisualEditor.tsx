@@ -190,6 +190,8 @@ export function LojaCategoriasVisualEditor({
               key={editando.id}
               nome={editando.nome}
               imagem={imagem}
+              empresaId={empresaId}
+              categoriaId={editando.id}
               corInicial={corAtual}
               onChange={setImagem}
             />
