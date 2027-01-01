@@ -1720,6 +1720,19 @@ export function LojaOnlineConfig() {
                     <input type="checkbox" checked={ocultarSemEstoque} onChange={(e) => setOcultarSemEstoque(e.target.checked)} />
                     <span>Ocultar produtos sem estoque</span>
                   </label>
+                  <label className="loja-online-toggle">
+                    <input
+                      type="checkbox"
+                      checked={cardsConfig.ocultarAvaliacoesZeradas}
+                      onChange={(e) =>
+                        setCardsConfig((prev) => ({ ...prev, ocultarAvaliacoesZeradas: e.target.checked }))
+                      }
+                    />
+                    <span>Ocultar as estrelas de produtos sem avaliação</span>
+                  </label>
+                  <p className="loja-online-hint">
+                    Produtos com 0 avaliações aparecem sem as estrelas nos grids e no carrossel. Quem já tem avaliação continua mostrando.
+                  </p>
                   <p className="loja-online-hint">
                     Para exibir um produto na loja, marque <strong>Exibir na loja online</strong> em Produtos → editar produto.
                   </p>
