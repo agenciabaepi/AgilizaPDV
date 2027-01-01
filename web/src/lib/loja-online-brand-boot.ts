@@ -59,7 +59,7 @@ function writeJson(storage: Storage | undefined, key: string, data: unknown) {
 function firstBannerUrl(store: LojaOnlineStoreConfig): string | null {
   const banners = parseLojaOnlineBanners(store.loja_online_banners_json, store.loja_online_banner)
   const first = banners[0]
-  if (!first) return null
+  if (!first || first.pagina) return null
   const mobile = typeof window !== 'undefined' && window.matchMedia('(max-width: 768px)').matches
   const url = (mobile ? first.imagemMobile || first.imagem : first.imagem)?.trim()
   return url || null

@@ -127,6 +127,14 @@ import {
 import { appendLojaOnlineInternalQuery } from '../lib/loja-online-internal-analytics'
 import { readBannerImagemFile } from '../lib/produto-imagem'
 import {
+  BANNER_ANIMADO_MAX_MB,
+  isArquivoDeBannerAnimado,
+  normalizarPaginaDeBanner,
+  validarHtmlDeBanner,
+} from '../lib/loja-online-banner-animado'
+import { uploadBannerAnimado } from '../lib/produto-midias-storage'
+import { LojaOnlineBannerAnimado } from '../components/loja-online/LojaOnlineBannerAnimado'
+import {
   LOJA_ONLINE_MENU_PADRAO,
   parseLojaOnlineMenuConfig,
   serializeLojaOnlineMenuConfig,
@@ -355,6 +363,8 @@ export function LojaOnlineConfig() {
   const [mpAccessToken, setMpAccessToken] = useState('')
   const [mpTokenConfigured, setMpTokenConfigured] = useState(false)
   const [bannerStudioOpen, setBannerStudioOpen] = useState(false)
+  const [paginaBanner, setPaginaBanner] = useState('')
+  const [enviandoPagina, setEnviandoPagina] = useState(false)
   const [bannerStudioEditId, setBannerStudioEditId] = useState<string | null>(null)
   const [bannerStudioVariant, setBannerStudioVariant] = useState<LojaOnlineBannerVariant>('desktop')
 
@@ -706,6 +716,46 @@ export function LojaOnlineConfig() {
     e.target.value = ''
   }
 
+  const salvarPaginaNoBanner = (pagina: string, id?: string) => {
+    setBanners((prev) =>
+      id
+        ? prev.map((b) => (b.id === id ? { ...b, pagina } : b))
+        : [...prev, { id: crypto.randomUUID(), imagem: '', pagina, ordem: prev.length }]
+    )
+    setMessage({
+      type: 'success',
+      text: 'Banner animado adicionado. Confira a prévia e clique em "Salvar loja online" para publicar no site.',
+    })
+  }
+
+  /** Envia o .html; com `id`, troca o arquivo de um banner que já existe. */
+  const enviarBannerAnimado = async (e: React.ChangeEvent<HTMLInputElement>, id?: string) => {
+    const input = e.target
+    const file = input.files?.[0]
+    if (!file || !empresaId) return
+    setEnviandoPagina(true)
+    try {
+      const erro = validarHtmlDeBanner(file.name, file.size, await file.text())
+      if (erro) throw new Error(erro)
+      salvarPaginaNoBanner(await uploadBannerAnimado({ empresaId, file }), id)
+    } catch (err) {
+      setMessage({ type: 'error', text: err instanceof Error ? err.message : 'Erro no upload.' })
+    } finally {
+      setEnviandoPagina(false)
+      input.value = ''
+    }
+  }
+
+  const addPaginaBanner = () => {
+    const pagina = normalizarPaginaDeBanner(paginaBanner)
+    if (!pagina) {
+      setMessage({ type: 'error', text: 'Informe o endereço completo da página, começando com https://' })
+      return
+    }
+    salvarPaginaNoBanner(pagina)
+    setPaginaBanner('')
+  }
+
   const openBannerStudio = (editId?: string, variant: LojaOnlineBannerVariant = 'desktop') => {
     setBannerStudioEditId(editId ?? null)
     setBannerStudioVariant(variant)
@@ -933,7 +983,7 @@ export function LojaOnlineConfig() {
         loja_online_whatsapp_flutuante_msg: whatsappFlutuanteMsg.trim() || null,
         loja_online_mostrar_preco: mostrarPreco,
         loja_online_ocultar_sem_estoque: ocultarSemEstoque,
-        loja_online_banner: bannersSalvos[0]?.imagem ?? null,
+        loja_online_banner: bannersSalvos.find((b) => b.imagem)?.imagem ?? null,
         loja_online_banners_json: bannersJson,
         loja_online_banner_tamanho: bannerTamanho,
         loja_online_banner_tamanho_mobile: bannerTamanhoMobile,
@@ -1782,6 +1832,57 @@ export function LojaOnlineConfig() {
                       const hasMobileArt = Boolean(b.imagemMobile)
                       return (
                       <div key={b.id} className="loja-admin-banner-item">
+                        {b.pagina ? (
+                        <>
+                          <div className="loja-admin-banner-variants">
+                            <div className="loja-admin-banner-variant">
+                              <span className="loja-admin-banner-variant-label">
+                                <Monitor size={14} /> Computador
+                              </span>
+                              <div className={`loja-online-banner-preview loja-online-banner-preview--${bannerTamanho}`}>
+                                <LojaOnlineBannerAnimado pagina={b.pagina} />
+                                <div className="loja-online-banner-actions">
+                                  <button
+                                    type="button"
+                                    className="loja-online-banner-remove"
+                                    onClick={() => setBanners((p) => p.filter((x) => x.id !== b.id))}
+                                    aria-label="Remover banner"
+                                  >
+                                    <X size={16} />
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                            <div className="loja-admin-banner-variant">
+                              <span className="loja-admin-banner-variant-label">
+                                <Smartphone size={14} /> Celular
+                              </span>
+                              <div
+                                className={`loja-online-banner-preview loja-online-banner-preview--mobile-${bannerTamanhoMobile} loja-admin-banner-pagina-celular`}
+                              >
+                                <LojaOnlineBannerAnimado pagina={b.pagina} />
+                              </div>
+                            </div>
+                          </div>
+                          <div className="loja-admin-banner-meta">
+                            <span className="loja-admin-banner-badge">Banner animado</span>
+                            {isArquivoDeBannerAnimado(b.pagina) ? (
+                              <label className="loja-admin-banner-replace">
+                                Trocar arquivo
+                                <input
+                                  type="file"
+                                  accept=".html,.htm"
+                                  hidden
+                                  disabled={enviandoPagina}
+                                  onChange={(e) => void enviarBannerAnimado(e, b.id)}
+                                />
+                              </label>
+                            ) : (
+                              <span className="loja-admin-banner-meta-text">{b.pagina}</span>
+                            )}
+                          </div>
+                        </>
+                        ) : (
                         <div className="loja-admin-banner-variants">
                           <div className="loja-admin-banner-variant">
                             <span className="loja-admin-banner-variant-label">
@@ -1905,6 +2006,7 @@ export function LojaOnlineConfig() {
                             )}
                           </div>
                         </div>
+                        )}
                         <div className="loja-admin-banner-slot">
                           <label className="input-label" htmlFor={`banner-slot-${b.id}`}>
                             Posição na home
@@ -1961,6 +2063,43 @@ export function LojaOnlineConfig() {
                   </div>
                   <p className="loja-online-hint">
                     Aceita fotos grandes (até 15 MB): a imagem é redimensionada e comprimida automaticamente.
+                  </p>
+                </CardBody>
+              </Card>
+
+              <Card className="page-card config-loja-card loja-online-grid-full">
+                <CardHeader><span><Sparkles size={20} /> Banner animado</span></CardHeader>
+                <CardBody className="loja-online-card-body">
+                  <p className="loja-online-hint">
+                    Um banner que se mexe, feito em HTML. Envie o arquivo pronto ou informe o endereço de uma página. Ele
+                    usa os mesmos tamanhos escolhidos acima, no computador e no celular.
+                  </p>
+                  <div className="loja-admin-banner-pagina">
+                    <Input
+                      label="Endereço da página"
+                      value={paginaBanner}
+                      onChange={(e) => setPaginaBanner(e.target.value)}
+                      placeholder="https://…"
+                    />
+                    <Button type="button" variant="secondary" onClick={addPaginaBanner} disabled={!paginaBanner.trim()}>
+                      Usar página
+                    </Button>
+                    <label className="loja-online-upload loja-online-upload--inline">
+                      <Upload size={18} />
+                      <span>{enviandoPagina ? 'Enviando…' : 'Enviar arquivo HTML'}</span>
+                      <input
+                        type="file"
+                        accept=".html,.htm"
+                        hidden
+                        disabled={enviandoPagina}
+                        onChange={(e) => void enviarBannerAnimado(e)}
+                      />
+                    </label>
+                  </div>
+                  <p className="loja-online-hint">
+                    Arquivo de até {BANNER_ANIMADO_MAX_MB} MB, com imagens e fontes dentro dele. Use só arquivos e páginas em
+                    que você confia. Alguns sites não permitem aparecer dentro de outro: confira na prévia antes de salvar.
+                    Botões dentro do banner não abrem nada; use o campo “Link ao clicar”.
                   </p>
                 </CardBody>
               </Card>
